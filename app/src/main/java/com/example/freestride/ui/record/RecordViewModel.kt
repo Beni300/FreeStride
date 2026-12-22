@@ -1,0 +1,219 @@
+package com.example.freestride.ui.record
+
+import android.content.Context
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.freestride.data.ActivityRepository
+import com.example.freestride.data.local.ActivityEntity
+import com.example.freestride.data.local.GearDao
+import com.example.freestride.data.local.GearEntity
+import com.example.freestride.data.local.TrackPointEntity
+import com.example.freestride.data.local.UserPreferences
+import com.example.freestride.data.local.UserPreferencesRepository
+import com.example.freestride.data.model.LiveTrackingState
+import com.example.freestride.data.model.MapLayer
+import com.example.freestride.data.model.SportType
+import com.example.freestride.data.model.TrackingStatus
+import com.example.freestride.location.LocationTrackingService
+import com.example.freestride.location.TrackingStateHolder
+import com.example.freestride.util.PolylineEncoder
+import com.example.freestride.util.WorkoutMetricsCalculator
+import com.example.freestride.widget.FreeStrideGlanceWidget
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class RecordViewModel(
+    private val activityRepository: ActivityRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val trackingStateHolder: TrackingStateHolder,
+    private val gearDao: GearDao? = null
+) : ViewModel() {
+
+    val trackingState: StateFlow<LiveTrackingState> = trackingStateHolder.state
+
+    val activeGear: StateFlow<List<GearEntity>> = (gearDao?.observeActiveGear() ?: flowOf(emptyList()))
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = emptyList()
+        )
+
+    val preferences: StateFlow<UserPreferences> = userPreferencesRepository.preferences
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000L),
+            initialValue = UserPreferences()
+        )
+
+    private val _showSaveSheet = MutableStateFlow(false)
+    val showSaveSheet: StateFlow<Boolean> = _showSaveSheet.asStateFlow()
+
+    private val _isSaving = MutableStateFlow(false)
+    val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            val prefs = userPreferencesRepository.preferences.first()
+            trackingStateHolder.update { state ->
+                if (state.status == TrackingStatus.IDLE && state.trackPoints.isEmpty()) {
+                    state.copy(sportType = prefs.preferredSport)
+                } else {
+                    state
+                }
+            }
+        }
+    }
+
+    fun selectSport(context: Context, sportType: SportType) {
+        trackingStateHolder.update { it.copy(sportType = sportType) }
+        if (trackingStateHolder.state.value.elapsedMillis > 0L) {
+            LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_SET_SPORT, sportType)
+        }
+    }
+
+    fun setMapLayer(mapLayer: MapLayer) {
+        viewModelScope.launch {
+            userPreferencesRepository.setMapLayer(mapLayer)
+        }
+    }
+
+    fun setAutoPauseEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAutoPauseEnabled(enabled)
+        }
+    }
+
+    fun updatePreviewLocation(
+        latitude: Double,
+        longitude: Double,
+        accuracyMeters: Float?,
+        altitudeMeters: Double? = null
+    ) {
+        trackingStateHolder.update { state ->
+            if (state.status == TrackingStatus.IDLE) {
+                state.copy(
+                    currentLatitude = latitude,
+                    currentLongitude = longitude,
+                    lastAccuracyMeters = accuracyMeters,
+                    currentAltitudeMeters = altitudeMeters ?: state.currentAltitudeMeters
+                )
+            } else {
+                state
+            }
+        }
+    }
+
+    fun startRecording(context: Context) {
+        val sport = trackingStateHolder.state.value.sportType
+        LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_START, sport)
+    }
+
+    fun pauseRecording(context: Context) {
+        LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_PAUSE)
+    }
+
+    fun resumeRecording(context: Context) {
+        LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_RESUME)
+    }
+
+    fun finishAndOpenSheet(context: Context) {
+        LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_STOP)
+        _showSaveSheet.value = true
+    }
+
+    fun dismissSaveSheet() {
+        _showSaveSheet.value = false
+    }
+
+    fun discardWorkout(context: Context) {
+        _showSaveSheet.value = false
+        LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_DISCARD)
+        trackingStateHolder.reset()
+    }
+
+    fun saveWorkout(
+        context: Context? = null,
+        title: String,
+        sportType: SportType,
+        gearId: Long? = null,
+        onSaved: (Long) -> Unit
+    ) {
+        if (_isSaving.value) return
+        _isSaving.value = true
+
+        viewModelScope.launch {
+            val snapshot = trackingStateHolder.state.value
+            val encoded = PolylineEncoder.encode(
+                snapshot.trackPoints.map { it.latitude to it.longitude }
+            )
+            val duration = snapshot.elapsedMillis.coerceAtLeast(1000L)
+            val avgPace = if (snapshot.distanceMeters >= 10.0) {
+                (duration / 1000.0) / (snapshot.distanceMeters / 1000.0)
+            } else {
+                0.0
+            }
+
+            val eleSummary = WorkoutMetricsCalculator.calculateElevationSummary(
+                snapshot.trackPoints.map { it.altitude }
+            )
+            val filteredMaxSpeed = WorkoutMetricsCalculator.calculateFilteredMaxSpeedMps(
+                speedsMps = snapshot.trackPoints.map { it.speedMps.toDouble() },
+                sportType = sportType
+            )
+            val movingMillis = if (snapshot.movingMillis > 0L) snapshot.movingMillis else duration
+
+            val entity = ActivityEntity(
+                title = title.trim().ifBlank { "${sportType.displayName} Activity" },
+                sportType = sportType.name,
+                startTimeMillis = if (snapshot.startTimeMillis > 0L) snapshot.startTimeMillis else System.currentTimeMillis(),
+                durationMillis = duration,
+                distanceMeters = snapshot.distanceMeters,
+                elevationGainMeters = maxOf(snapshot.elevationGainMeters, eleSummary.gainMeters),
+                avgPaceSecondsPerKm = avgPace,
+                encodedPolyline = encoded,
+                movingDurationMillis = movingMillis,
+                elevationLossMeters = maxOf(snapshot.elevationLossMeters, eleSummary.lossMeters),
+                minElevationMeters = if (eleSummary.hasValidAltitude) eleSummary.minMeters else snapshot.minElevationMeters,
+                maxElevationMeters = if (eleSummary.hasValidAltitude) eleSummary.maxMeters else snapshot.maxElevationMeters,
+                maxSpeedMps = maxOf(snapshot.maxSpeedMps, filteredMaxSpeed),
+                runsCount = snapshot.runsCount,
+                downhillDistanceMeters = snapshot.downhillDistanceMeters,
+                downhillDurationMillis = snapshot.downhillDurationMillis,
+                verticalDropMeters = snapshot.verticalDropMeters,
+                maxDownhillSpeedMps = snapshot.maxDownhillSpeedMps,
+                gearId = gearId
+            )
+            val trackEntities = snapshot.trackPoints.map { pt ->
+                TrackPointEntity(
+                    activityId = 0L,
+                    latitude = pt.latitude,
+                    longitude = pt.longitude,
+                    altitude = pt.altitude,
+                    timestampMillis = pt.timestampMillis,
+                    speedMps = pt.speedMps,
+                    accuracyMeters = pt.accuracyMeters,
+                    isLiftSegment = pt.isLiftSegment
+                )
+            }
+
+            val savedId = activityRepository.saveActivityWithPoints(entity, trackEntities)
+            if (gearId != null && gearDao != null) {
+                val verticalAdd = if (sportType.isWinterSport) entity.verticalDropMeters else entity.elevationGainMeters
+                gearDao.addMileage(gearId, entity.distanceMeters, verticalAdd)
+            }
+            if (context != null) {
+                FreeStrideGlanceWidget.refreshAll(context)
+            }
+            trackingStateHolder.reset()
+            _showSaveSheet.value = false
+            _isSaving.value = false
+            onSaved(savedId)
+        }
+    }
+}

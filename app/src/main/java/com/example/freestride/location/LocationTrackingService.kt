@@ -1,0 +1,715 @@
+package com.example.freestride.location
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.os.Build
+import android.os.Looper
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
+import com.example.freestride.FreeStrideApp
+import com.example.freestride.MainActivity
+import com.example.freestride.R
+import com.example.freestride.data.model.RecordedPoint
+import com.example.freestride.data.model.SportType
+import com.example.freestride.data.model.TrackingStatus
+import com.example.freestride.util.AudioCueManager
+import com.example.freestride.util.FormatUtils
+import com.example.freestride.util.RouteNavigator
+import com.example.freestride.util.WorkoutMetricsCalculator
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+
+class LocationTrackingService : LifecycleService(), SensorEventListener {
+
+    private lateinit var fusedClient: FusedLocationProviderClient
+    private lateinit var stateHolder: TrackingStateHolder
+    private lateinit var notificationManager: NotificationManager
+    private lateinit var audioCueManager: AudioCueManager
+    private var sensorManager: SensorManager? = null
+    private var barometerSensor: Sensor? = null
+
+    private val skiLiftDetector = SkiLiftDetector()
+    private val autoPauseController = AutoPauseController()
+    private val routeNavigator = RouteNavigator()
+
+    private var timerJob: Job? = null
+    private var locationProcessorJob: Job? = null
+    private val locationChannel = Channel<Location>(Channel.UNLIMITED)
+    private var locationUpdatesActive = false
+    private var lowPowerMode = false
+    private var useMiles = false
+    private var autoPauseEnabled = true
+    private var audioCuesEnabled = false
+    private var nextSplitIndex = 1
+    private var latestBarometerAltitude: Double? = null
+
+    private var accumulatedElapsedMillis = 0L
+    private var activeSegmentStartRealtime = 0L
+    private var lastAcceptedLocation: Location? = null
+    private var elevationAnchor: Double? = null
+    private var minElevationSeen: Double? = null
+    private var maxElevationSeen: Double? = null
+    private val recentSpeedSamples = ArrayList<Double>()
+
+    private val locationCallback = object : LocationCallback() {
+        override fun onLocationResult(result: LocationResult) {
+            for (location in result.locations) {
+                locationChannel.trySend(location)
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val app = application as FreeStrideApp
+        stateHolder = app.container.trackingStateHolder
+        fusedClient = LocationServices.getFusedLocationProviderClient(this)
+        notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        audioCueManager = AudioCueManager(this).also { it.initialize() }
+        sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        barometerSensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PRESSURE)
+        createNotificationChannel()
+
+        lifecycleScope.launch {
+            app.container.userPreferencesRepository.preferences.collect { prefs ->
+                useMiles = prefs.useMiles
+                autoPauseEnabled = prefs.autoPauseEnabled
+                audioCuesEnabled = prefs.audioCuesEnabled
+            }
+        }
+
+        locationProcessorJob = lifecycleScope.launch {
+            for (location in locationChannel) {
+                val resolvedMsl = MslAltitudeResolver.resolveMslAltitudeMeters(
+                    context = this@LocationTrackingService,
+                    location = location,
+                    barometerFallback = latestBarometerAltitude
+                )
+                handleLocationUpdate(location, resolvedMsl)
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+        when (intent?.action) {
+            ACTION_START -> {
+                val sportName = intent.getStringExtra(EXTRA_SPORT_TYPE)
+                val sport = sportName?.let { SportType.fromString(it) } ?: stateHolder.state.value.sportType
+                startTracking(sport)
+            }
+            ACTION_PAUSE -> pauseTracking(manual = true)
+            ACTION_RESUME -> resumeTracking()
+            ACTION_STOP -> stopForReview()
+            ACTION_DISCARD -> discardAndStop()
+            ACTION_SET_SPORT -> {
+                val sportName = intent.getStringExtra(EXTRA_SPORT_TYPE)
+                if (sportName != null) {
+                    val sport = SportType.fromString(sportName)
+                    stateHolder.update { it.copy(sportType = sport) }
+                }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        if (event?.sensor?.type == Sensor.TYPE_PRESSURE) {
+            val pressureHpa = event.values.firstOrNull() ?: return
+            val alt = SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE, pressureHpa).toDouble()
+            latestBarometerAltitude = if (latestBarometerAltitude == null) alt else (latestBarometerAltitude!! * 0.8 + alt * 0.2)
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
+    private fun startTracking(sport: SportType) {
+        if (!hasLocationPermission()) {
+            stopSelf()
+            return
+        }
+
+        accumulatedElapsedMillis = 0L
+        activeSegmentStartRealtime = SystemClock.elapsedRealtime()
+        lastAcceptedLocation = null
+        elevationAnchor = null
+        minElevationSeen = null
+        maxElevationSeen = null
+        recentSpeedSamples.clear()
+        skiLiftDetector.reset()
+        autoPauseController.reset()
+        routeNavigator.reset()
+        nextSplitIndex = 1
+        latestBarometerAltitude = null
+
+        val now = System.currentTimeMillis()
+        stateHolder.update {
+            it.copy(
+                status = TrackingStatus.RECORDING,
+                sportType = sport,
+                elapsedMillis = 0L,
+                movingMillis = 0L,
+                distanceMeters = 0.0,
+                elevationGainMeters = 0.0,
+                elevationLossMeters = 0.0,
+                minElevationMeters = 0.0,
+                maxElevationMeters = 0.0,
+                maxSpeedMps = 0.0,
+                runsCount = 0,
+                downhillDistanceMeters = 0.0,
+                downhillDurationMillis = 0L,
+                verticalDropMeters = 0.0,
+                maxDownhillSpeedMps = 0.0,
+                currentPaceSecondsPerKm = 0.0,
+                avgPaceSecondsPerKm = 0.0,
+                trackPoints = emptyList(),
+                startTimeMillis = now,
+                manualPauseOverride = false,
+                offCourseMeters = null,
+                isOffCourse = false
+            )
+        }
+
+        lifecycleScope.launch {
+            val prefs = (application as FreeStrideApp).container.userPreferencesRepository.preferences.first()
+            useMiles = prefs.useMiles
+            autoPauseEnabled = prefs.autoPauseEnabled
+            audioCuesEnabled = prefs.audioCuesEnabled
+        }
+
+        barometerSensor?.let {
+            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+        }
+        startForegroundWithType()
+        startLocationUpdates(lowPower = false)
+        startTimerLoop()
+    }
+
+    private fun pauseTracking(manual: Boolean) {
+        val current = stateHolder.state.value
+        if (current.status == TrackingStatus.IDLE || current.status == TrackingStatus.PAUSED) return
+
+        if (current.status == TrackingStatus.RECORDING) {
+            accumulatedElapsedMillis += SystemClock.elapsedRealtime() - activeSegmentStartRealtime
+        }
+        stopTimerLoop()
+        if (manual) {
+            autoPauseController.onManualPause()
+            stopLocationUpdates()
+        } else {
+            startLocationUpdates(lowPower = true)
+        }
+        lastAcceptedLocation = null
+
+        stateHolder.update {
+            it.copy(
+                status = if (manual) TrackingStatus.PAUSED else TrackingStatus.AUTO_PAUSED,
+                elapsedMillis = accumulatedElapsedMillis,
+                currentPaceSecondsPerKm = 0.0,
+                manualPauseOverride = manual
+            )
+        }
+        updateNotification()
+    }
+
+    private fun resumeTracking() {
+        val current = stateHolder.state.value
+        if (current.status == TrackingStatus.IDLE || !hasLocationPermission()) return
+
+        autoPauseController.onManualResume()
+        activeSegmentStartRealtime = SystemClock.elapsedRealtime()
+        stateHolder.update {
+            it.copy(
+                status = TrackingStatus.RECORDING,
+                manualPauseOverride = false
+            )
+        }
+        startForegroundWithType()
+        startLocationUpdates(lowPower = false)
+        startTimerLoop()
+        updateNotification()
+    }
+
+    private fun stopForReview() {
+        val current = stateHolder.state.value
+        if (current.status == TrackingStatus.RECORDING) {
+            accumulatedElapsedMillis += SystemClock.elapsedRealtime() - activeSegmentStartRealtime
+        }
+        stopTimerLoop()
+        stopLocationUpdates()
+        sensorManager?.unregisterListener(this)
+        lastAcceptedLocation = null
+
+        stateHolder.update {
+            it.copy(
+                status = TrackingStatus.PAUSED,
+                elapsedMillis = accumulatedElapsedMillis,
+                currentPaceSecondsPerKm = 0.0
+            )
+        }
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun discardAndStop() {
+        stopTimerLoop()
+        stopLocationUpdates()
+        sensorManager?.unregisterListener(this)
+        accumulatedElapsedMillis = 0L
+        lastAcceptedLocation = null
+        elevationAnchor = null
+        minElevationSeen = null
+        maxElevationSeen = null
+        recentSpeedSamples.clear()
+        skiLiftDetector.reset()
+        autoPauseController.reset()
+        routeNavigator.reset()
+        stateHolder.reset()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun startForegroundWithType() {
+        val notification = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun startLocationUpdates(lowPower: Boolean) {
+        if (!hasLocationPermission()) return
+        if (locationUpdatesActive && lowPowerMode == lowPower) return
+        if (locationUpdatesActive) {
+            fusedClient.removeLocationUpdates(locationCallback)
+            locationUpdatesActive = false
+        }
+        lowPowerMode = lowPower
+        val request = if (lowPower) {
+            LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 7000L)
+                .setMinUpdateIntervalMillis(4000L)
+                .build()
+        } else {
+            LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
+                .setMinUpdateIntervalMillis(1000L)
+                .setMinUpdateDistanceMeters(2f)
+                .build()
+        }
+        fusedClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+        locationUpdatesActive = true
+    }
+
+    private fun stopLocationUpdates() {
+        if (!locationUpdatesActive) return
+        fusedClient.removeLocationUpdates(locationCallback)
+        locationUpdatesActive = false
+    }
+
+    private fun startTimerLoop() {
+        timerJob?.cancel()
+        timerJob = lifecycleScope.launch {
+            while (isActive) {
+                val elapsed = accumulatedElapsedMillis + (SystemClock.elapsedRealtime() - activeSegmentStartRealtime)
+                stateHolder.update { current ->
+                    val avgPace = if (current.distanceMeters >= 10.0) {
+                        (elapsed / 1000.0) / (current.distanceMeters / 1000.0)
+                    } else 0.0
+                    current.copy(elapsedMillis = elapsed, avgPaceSecondsPerKm = avgPace)
+                }
+                updateNotification()
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun stopTimerLoop() {
+        timerJob?.cancel()
+        timerJob = null
+    }
+
+    private fun handleLocationUpdate(location: Location, resolvedMslAltitude: Double?) {
+        if (!location.hasAccuracy() || location.accuracy > MAX_ACCURACY_METERS) {
+            stateHolder.update { it.copy(lastAccuracyMeters = if (location.hasAccuracy()) location.accuracy else null) }
+            return
+        }
+
+        val current = stateHolder.state.value
+        val sampleTime = if (location.time > 0L) location.time else System.currentTimeMillis()
+        val effectiveAltitude = resolvedMslAltitude ?: latestBarometerAltitude ?: 0.0
+
+        if (current.status == TrackingStatus.PAUSED && current.manualPauseOverride) {
+            return
+        }
+
+        val prev = lastAcceptedLocation
+        val deltaMeters = if (prev != null) prev.distanceTo(location).toDouble() else 0.0
+        val computedSpeedMps = when {
+            location.hasSpeed() && location.speed >= 0f -> location.speed
+            prev != null -> {
+                val dtSec = (sampleTime - prev.time).coerceAtLeast(1L) / 1000.0
+                (deltaMeters / dtSec).toFloat()
+            }
+            else -> 0f
+        }
+
+        // Auto-Pause / Auto-Resume (never overrides manual pause)
+        if (!current.manualPauseOverride && current.status != TrackingStatus.ON_LIFT) {
+            when (autoPauseController.onSpeedSample(computedSpeedMps, current.sportType, autoPauseEnabled)) {
+                AutoPauseTransition.AUTO_PAUSE -> {
+                    pauseTracking(manual = false)
+                    return
+                }
+                AutoPauseTransition.AUTO_RESUME -> {
+                    resumeTracking()
+                }
+                AutoPauseTransition.NONE -> Unit
+            }
+        }
+
+        // Ski / Snowboard lift detection
+        var isOnLiftNow = current.status == TrackingStatus.ON_LIFT
+        if (current.sportType.isWinterSport && !current.manualPauseOverride) {
+            val liftEvent = skiLiftDetector.onSample(
+                MotionSample(
+                    timestampMillis = sampleTime,
+                    speedMps = computedSpeedMps,
+                    altitudeMeters = effectiveAltitude,
+                    bearingDegrees = if (location.hasBearing()) location.bearing else null
+                )
+            )
+            when (liftEvent) {
+                LiftEvent.ENTERED_LIFT -> {
+                    isOnLiftNow = true
+                    startLocationUpdates(lowPower = true)
+                    stateHolder.update { it.copy(status = TrackingStatus.ON_LIFT) }
+                    updateNotification()
+                }
+                LiftEvent.EXITED_LIFT_NEW_RUN -> {
+                    isOnLiftNow = false
+                    startLocationUpdates(lowPower = false)
+                    stateHolder.update {
+                        it.copy(
+                            status = TrackingStatus.RECORDING,
+                            runsCount = skiLiftDetector.runsCount
+                        )
+                    }
+                    if (audioCuesEnabled) {
+                        val vertText = FormatUtils.formatElevation(stateHolder.state.value.verticalDropMeters, useMiles)
+                        audioCueManager.speak(getString(R.string.tts_ski_run_cue, skiLiftDetector.runsCount, vertText))
+                    }
+                    updateNotification()
+                }
+                LiftEvent.NONE -> Unit
+            }
+        }
+
+        // Breadcrumb off-course navigation check (if target route loaded)
+        val app = application as FreeStrideApp
+        val targetRoute = app.container.targetBreadcrumbRoute.value
+        if (targetRoute.size >= 2) {
+            val nav = routeNavigator.evaluate(location.latitude, location.longitude, targetRoute, sampleTime)
+            stateHolder.update { it.copy(offCourseMeters = nav.crossTrackMeters, isOffCourse = nav.isOffCourse) }
+            if (nav.shouldAlert) vibrateGentle()
+        }
+
+        if (prev != null) {
+            val dtMillis = (sampleTime - prev.time).coerceAtLeast(1L)
+            if (deltaMeters > 100.0 && dtMillis < 2000L) return
+            if (deltaMeters < 1.5 && !isOnLiftNow) {
+                stateHolder.update {
+                    it.copy(
+                        lastAccuracyMeters = location.accuracy,
+                        currentLatitude = location.latitude,
+                        currentLongitude = location.longitude,
+                        currentAltitudeMeters = effectiveAltitude
+                    )
+                }
+                return
+            }
+        }
+
+        lastAcceptedLocation = location
+        val capMps = WorkoutMetricsCalculator.maxPlausibleSpeedMps(current.sportType)
+        val filteredSpeed = if (computedSpeedMps.isFinite() && computedSpeedMps in 0f..capMps.toFloat()) {
+            computedSpeedMps
+        } else 0f
+
+        val point = RecordedPoint(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            altitude = effectiveAltitude,
+            timestampMillis = sampleTime,
+            speedMps = filteredSpeed,
+            accuracyMeters = location.accuracy,
+            isLiftSegment = isOnLiftNow
+        )
+
+        // Do NOT count lift distance/time/vertical/max-speed into ski downhill stats
+        if (isOnLiftNow) {
+            stateHolder.update {
+                it.copy(
+                    currentLatitude = location.latitude,
+                    currentLongitude = location.longitude,
+                    currentAltitudeMeters = effectiveAltitude,
+                    lastAccuracyMeters = location.accuracy,
+                    trackPoints = it.trackPoints + point
+                )
+            }
+            return
+        }
+
+        var elevationGainToAdd = 0.0
+        var elevationLossToAdd = 0.0
+        if (location.hasAltitude() || latestBarometerAltitude != null) {
+            minElevationSeen = minOf(minElevationSeen ?: effectiveAltitude, effectiveAltitude)
+            maxElevationSeen = maxOf(maxElevationSeen ?: effectiveAltitude, effectiveAltitude)
+            val anchor = elevationAnchor
+            if (anchor == null) {
+                elevationAnchor = effectiveAltitude
+            } else {
+                val diff = effectiveAltitude - anchor
+                if (diff >= ELEVATION_HYSTERESIS_METERS) {
+                    elevationGainToAdd = diff
+                    elevationAnchor = effectiveAltitude
+                } else if (diff <= -ELEVATION_HYSTERESIS_METERS) {
+                    elevationLossToAdd = -diff
+                    elevationAnchor = effectiveAltitude
+                }
+            }
+        }
+
+        recentSpeedSamples.add(filteredSpeed.toDouble())
+        val filteredMaxSpeed = WorkoutMetricsCalculator.calculateFilteredMaxSpeedMps(recentSpeedSamples, current.sportType)
+        val dtMillis = if (prev != null) (sampleTime - prev.time).coerceAtLeast(0L) else 0L
+        val movingDelta = if (dtMillis in 1..WorkoutMetricsCalculator.MAX_MOVING_SEGMENT_GAP_MILLIS &&
+            filteredSpeed >= WorkoutMetricsCalculator.DEFAULT_MIN_MOVING_SPEED_MPS
+        ) dtMillis else 0L
+
+        stateHolder.update { state ->
+            val updatedPoints = state.trackPoints + point
+            val newDistance = state.distanceMeters + deltaMeters
+            val elapsed = accumulatedElapsedMillis + (SystemClock.elapsedRealtime() - activeSegmentStartRealtime)
+            val avgPace = if (newDistance >= 10.0) (elapsed / 1000.0) / (newDistance / 1000.0) else 0.0
+            val currentPace = computeCurrentPace(updatedPoints, location)
+
+            val isWinter = state.sportType.isWinterSport
+            val newDownhillDist = if (isWinter && elevationLossToAdd >= 0.0) state.downhillDistanceMeters + deltaMeters else state.downhillDistanceMeters
+            val newDownhillDur = if (isWinter) state.downhillDurationMillis + movingDelta else state.downhillDurationMillis
+            val newVertDrop = if (isWinter) state.verticalDropMeters + elevationLossToAdd else state.verticalDropMeters
+            val newMaxDownhill = if (isWinter) maxOf(state.maxDownhillSpeedMps, filteredMaxSpeed) else state.maxDownhillSpeedMps
+
+            // Audio split cue every km/mi
+            val splitLen = if (useMiles) FormatUtils.METERS_PER_MILE else FormatUtils.METERS_PER_KM
+            if (audioCuesEnabled && newDistance >= nextSplitIndex * splitLen) {
+                val distLabel = "$nextSplitIndex ${FormatUtils.distanceUnit(useMiles)}"
+                val paceLabel = FormatUtils.formatPace(avgPace, useMiles, false)
+                audioCueManager.speak(getString(R.string.tts_split_cue, distLabel, paceLabel))
+                nextSplitIndex++
+            }
+
+            state.copy(
+                distanceMeters = newDistance,
+                elevationGainMeters = state.elevationGainMeters + elevationGainToAdd,
+                elevationLossMeters = state.elevationLossMeters + elevationLossToAdd,
+                minElevationMeters = minElevationSeen ?: state.minElevationMeters,
+                maxElevationMeters = maxElevationSeen ?: state.maxElevationMeters,
+                maxSpeedMps = maxOf(state.maxSpeedMps, filteredMaxSpeed),
+                downhillDistanceMeters = newDownhillDist,
+                downhillDurationMillis = newDownhillDur,
+                verticalDropMeters = newVertDrop,
+                maxDownhillSpeedMps = newMaxDownhill,
+                movingMillis = state.movingMillis + movingDelta,
+                elapsedMillis = elapsed,
+                avgPaceSecondsPerKm = avgPace,
+                currentPaceSecondsPerKm = currentPace,
+                lastAccuracyMeters = location.accuracy,
+                currentLatitude = location.latitude,
+                currentLongitude = location.longitude,
+                currentAltitudeMeters = effectiveAltitude,
+                trackPoints = updatedPoints
+            )
+        }
+    }
+
+    private fun vibrateGentle() {
+        runCatching {
+            val effect = VibrationEffect.createOneShot(180L, VibrationEffect.DEFAULT_AMPLITUDE)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vm?.defaultVibrator?.vibrate(effect)
+            } else {
+                @Suppress("DEPRECATION")
+                val v = getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                v?.vibrate(effect)
+            }
+        }
+    }
+
+    private fun computeCurrentPace(points: List<RecordedPoint>, latest: Location): Double {
+        if (points.size >= 2) {
+            val last = points.last()
+            val windowStartTime = last.timestampMillis - 15_000L
+            val anchor = points.firstOrNull { it.timestampMillis >= windowStartTime } ?: points.first()
+            val anchorIndex = points.indexOf(anchor)
+            if (anchorIndex in 0 until points.lastIndex) {
+                var windowDist = 0.0
+                val res = FloatArray(1)
+                for (i in anchorIndex + 1..points.lastIndex) {
+                    Location.distanceBetween(
+                        points[i - 1].latitude, points[i - 1].longitude,
+                        points[i].latitude, points[i].longitude,
+                        res
+                    )
+                    windowDist += res[0].toDouble()
+                }
+                val dtSec = (last.timestampMillis - anchor.timestampMillis) / 1000.0
+                if (windowDist >= 10.0 && dtSec >= 3.0) {
+                    val speedMps = windowDist / dtSec
+                    if (speedMps > 0.4) return 1000.0 / speedMps
+                }
+            }
+        }
+        return if (latest.hasSpeed() && latest.speed > 0.4f) 1000.0 / latest.speed.toDouble() else 0.0
+    }
+
+    private fun createNotificationChannel() {
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.notification_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.notification_channel_desc)
+            setShowBadge(false)
+        }
+        notificationManager.createNotificationChannel(channel)
+    }
+
+    private fun buildNotification(): Notification {
+        val state = stateHolder.state.value
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val distanceText = FormatUtils.formatDistance(state.distanceMeters, useMiles)
+        val timeText = FormatUtils.formatDuration(state.elapsedMillis)
+        val statusLabel = when (state.status) {
+            TrackingStatus.PAUSED -> getString(R.string.notif_status_paused)
+            TrackingStatus.AUTO_PAUSED -> getString(R.string.notif_status_auto_paused)
+            TrackingStatus.ON_LIFT -> getString(R.string.notif_status_on_lift)
+            else -> getString(R.string.notif_status_recording, state.sportType.displayName)
+        }
+
+        val isPausedLike = state.status == TrackingStatus.PAUSED || state.status == TrackingStatus.AUTO_PAUSED
+        val toggleAction = if (isPausedLike) {
+            val resumeIntent = Intent(this, LocationTrackingService::class.java).apply { action = ACTION_RESUME }
+            val pi = PendingIntent.getService(this, 1, resumeIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            NotificationCompat.Action.Builder(android.R.drawable.ic_media_play, getString(R.string.action_resume), pi).build()
+        } else {
+            val pauseIntent = Intent(this, LocationTrackingService::class.java).apply { action = ACTION_PAUSE }
+            val pi = PendingIntent.getService(this, 2, pauseIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            NotificationCompat.Action.Builder(android.R.drawable.ic_media_pause, getString(R.string.action_pause), pi).build()
+        }
+
+        return NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification_freestride)
+            .setContentTitle("${getString(R.string.app_name)} • $statusLabel")
+            .setContentText("$distanceText  •  $timeText")
+            .setContentIntent(contentPendingIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setCategory(NotificationCompat.CATEGORY_WORKOUT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .addAction(toggleAction)
+            .build()
+    }
+
+    private fun updateNotification() {
+        notificationManager.notify(NOTIFICATION_ID, buildNotification())
+    }
+
+    override fun onDestroy() {
+        stopTimerLoop()
+        locationProcessorJob?.cancel()
+        locationChannel.close()
+        stopLocationUpdates()
+        sensorManager?.unregisterListener(this)
+        audioCueManager.shutdown()
+        super.onDestroy()
+    }
+
+    companion object {
+        const val CHANNEL_ID = "freestride_tracking_channel"
+        const val NOTIFICATION_ID = 1001
+        const val MAX_ACCURACY_METERS = 20f
+        const val ELEVATION_HYSTERESIS_METERS = 2.0
+
+        const val ACTION_START = "com.example.freestride.action.START"
+        const val ACTION_PAUSE = "com.example.freestride.action.PAUSE"
+        const val ACTION_RESUME = "com.example.freestride.action.RESUME"
+        const val ACTION_STOP = "com.example.freestride.action.STOP"
+        const val ACTION_DISCARD = "com.example.freestride.action.DISCARD"
+        const val ACTION_SET_SPORT = "com.example.freestride.action.SET_SPORT"
+        const val EXTRA_SPORT_TYPE = "extra_sport_type"
+
+        fun sendAction(context: Context, action: String, sportType: SportType? = null) {
+            val intent = Intent(context, LocationTrackingService::class.java).apply {
+                this.action = action
+                if (sportType != null) putExtra(EXTRA_SPORT_TYPE, sportType.name)
+            }
+            if (action == ACTION_START || action == ACTION_RESUME) {
+                ContextCompat.startForegroundService(context, intent)
+            } else {
+                context.startService(intent)
+            }
+        }
+    }
+}

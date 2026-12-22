@@ -1,0 +1,803 @@
+package com.example.freestride.ui.theme
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.RenderEffect
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.os.Build
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.annotation.RequiresApi
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+
+/**
+ * Pure-Kotlin sparse pixel-grid + optical-state hash used by Stage B (Dirty Hash Check)
+ * to skip GPU blur & AGSL shader updates completely when the backdrop and sensors are static.
+ */
+object LiquidGlassDirtyHash {
+    fun compute(
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        cols: Int = 6,
+        rows: Int = 5,
+        stateBits: Long = 0L
+    ): Long {
+        if (width <= 0 || height <= 0 || pixels.isEmpty()) return stateBits
+        var h = -0x340d631b7bdddcdbL // FNV-1a 64-bit offset basis
+        val prime = 0x100000001b3L
+
+        val safeCols = cols.coerceAtLeast(1)
+        val safeRows = rows.coerceAtLeast(1)
+        for (ry in 0 until safeRows) {
+            val y = (((ry + 0.5f) / safeRows) * height).toInt().coerceIn(0, height - 1)
+            val rowOffset = y * width
+            for (cx in 0 until safeCols) {
+                val x = (((cx + 0.5f) / safeCols) * width).toInt().coerceIn(0, width - 1)
+                val idx = rowOffset + x
+                if (idx in pixels.indices) {
+                    val argb = pixels[idx]
+                    h = h xor (argb.toLong() and 0xFFFFFFFFL)
+                    h *= prime
+                }
+            }
+        }
+        h = h xor stateBits
+        h *= prime
+        return h
+    }
+
+    fun packStateBits(
+        tiltX: Float,
+        tiltY: Float,
+        motionAmount: Float,
+        touchX: Float,
+        touchY: Float,
+        cornerRadiusPx: Float,
+        tintColor: Int,
+        isDarkMode: Boolean,
+        depthEffect: Boolean
+    ): Long {
+        val tx = (tiltX * 50f).toInt() and 0xFF
+        val ty = (tiltY * 50f).toInt() and 0xFF
+        val m = (motionAmount * 100f).toInt() and 0xFF
+        val px = (touchX * 50f).toInt() and 0xFF
+        val py = (touchY * 50f).toInt() and 0xFF
+        val r = cornerRadiusPx.toInt() and 0x3FF
+        var bits = tx.toLong()
+        bits = (bits shl 8) or ty.toLong()
+        bits = (bits shl 8) or m.toLong()
+        bits = (bits shl 8) or px.toLong()
+        bits = (bits shl 8) or py.toLong()
+        bits = (bits shl 10) or r.toLong()
+        bits = bits xor (tintColor.toLong() shl 2)
+        if (isDarkMode) bits = bits or 1L
+        if (depthEffect) bits = bits or 2L
+        return bits
+    }
+}
+
+/**
+ * Ref-counted gravity/accelerometer tilt tracker providing low-pass filtered normalized tilt
+ * `(tiltX, tiltY)` in `[-1f, 1f]` for sensor-driven specular highlights. Registers only while
+ * at least one [LiquidGlassView] is attached.
+ */
+object LiquidGlassSensorTracker : SensorEventListener {
+    @Volatile
+    var tiltX: Float = -0.35f
+        private set
+
+    @Volatile
+    var tiltY: Float = -0.60f
+        private set
+
+    private var refCount = 0
+    private var sensorManager: SensorManager? = null
+    private var activeSensor: Sensor? = null
+    private val listeners = mutableSetOf<() -> Unit>()
+
+    @Synchronized
+    fun attach(context: Context, onChanged: () -> Unit) {
+        listeners.add(onChanged)
+        refCount++
+        if (refCount == 1) {
+            val sm = context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+            sensorManager = sm
+            activeSensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+                ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            activeSensor?.let { sensor ->
+                sm?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+            }
+        }
+    }
+
+    @Synchronized
+    fun detach(onChanged: () -> Unit) {
+        listeners.remove(onChanged)
+        refCount = (refCount - 1).coerceAtLeast(0)
+        if (refCount == 0) {
+            sensorManager?.unregisterListener(this)
+            sensorManager = null
+            activeSensor = null
+        }
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        val e = event ?: return
+        val gx = (-e.values[0] / 9.81f).coerceIn(-1f, 1f)
+        val gy = (e.values[1] / 9.81f).coerceIn(-1f, 1f)
+        val alpha = 0.14f
+        val newX = tiltX + (gx - tiltX) * alpha
+        val newY = tiltY + (gy - tiltY) * alpha
+        val changed = abs(newX - tiltX) > 0.015f || abs(newY - tiltY) > 0.015f
+        tiltX = newX
+        tiltY = newY
+        if (changed) {
+            val snapshot = synchronized(this) { listeners.toList() }
+            snapshot.forEach { it() }
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+}
+
+/**
+ * Single-pass AGSL optical Liquid Glass refraction shader (API 33+).
+ *
+ * Implements:
+ * 1. SDF rounded-rect / pill geometry (`sdRoundRect`).
+ * 2. Finite-difference surface normal (`gx`, `gy`).
+ * 3. Inward lens refraction via `circleMap(x) = 1.0 - sqrt(max(0.0, 1.0 - x * x))`
+ *    plus optional radial `depthEffect` for thick cards/sheets.
+ * 4. Motion-only 7-band spectral chromatic dispersion weighted stronger at corners.
+ * 5. Grazing-angle Fresnel rim + sensor/touch-driven specular highlight.
+ */
+private const val LIQUID_GLASS_REFRACTION_AGSL = """
+uniform shader content;
+uniform float2 uSize;
+uniform float uCornerRadius;
+uniform float uRefractionHeight;
+uniform float uRefractionStrength;
+uniform float uDepthEffect;
+uniform float uDispersion;
+uniform float2 uLightDir;
+uniform half4 uTintColor;
+uniform float uIsDark;
+
+float sdRoundRect(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + float2(r);
+    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+
+float circleMap(float x) {
+    float c = clamp(x, 0.0, 1.0);
+    return 1.0 - sqrt(max(0.0, 1.0 - c * c));
+}
+
+half4 sampleClamped(float2 uv) {
+    float2 clamped = clamp(uv, float2(1.0), max(uSize - float2(1.0), float2(1.0)));
+    return content.eval(clamped);
+}
+
+half4 main(float2 fragCoord) {
+    float2 halfSize = max(uSize * 0.5, float2(1.0));
+    float maxR = min(halfSize.x, halfSize.y);
+    float radius = clamp(uCornerRadius, 1.0, maxR);
+    float2 p = fragCoord - halfSize;
+
+    float d = sdRoundRect(p, halfSize, radius);
+    if (d > 1.5) {
+        return half4(0.0);
+    }
+
+    // Surface normal via finite differences of the rounded-rect SDF
+    float eps = 1.5;
+    float gx = sdRoundRect(p + float2(eps, 0.0), halfSize, radius) - sdRoundRect(p - float2(eps, 0.0), halfSize, radius);
+    float gy = sdRoundRect(p + float2(0.0, eps), halfSize, radius) - sdRoundRect(p - float2(0.0, eps), halfSize, radius);
+    float2 grad = float2(gx, gy);
+    float gLen = length(grad);
+    float2 normal = gLen > 0.0001 ? (grad / gLen) : float2(0.0, -1.0);
+
+    // Distance inward from edge (0 at rim, grows inward)
+    float distIn = max(-d, 0.0);
+    float edgeT = clamp(1.0 - distIn / max(uRefractionHeight, 1.0), 0.0, 1.0);
+    float lensCurve = circleMap(edgeT);
+
+    // Optional radial depth bend for thick glass cards/sheets
+    float2 radialDir = length(p) > 0.001 ? normalize(p) : float2(0.0);
+    float depthBend = uDepthEffect * (1.0 - smoothstep(0.0, maxR * 0.9, distIn)) * 0.14;
+
+    // Push sample coordinates inward along the normal near curved edges/corners
+    float2 refractOffset = -normal * (lensCurve * uRefractionStrength) - radialDir * (depthBend * uRefractionStrength);
+    float2 baseUv = fragCoord + refractOffset;
+
+    half3 rgb;
+    if (uDispersion > 0.001) {
+        // Motion-only 7-band spectral chromatic dispersion, stronger at rounded corners
+        float cornerWeight = clamp((abs(p.x) * abs(p.y)) / max(halfSize.x * halfSize.y, 1.0), 0.15, 1.0);
+        float dispScale = uDispersion * lensCurve * cornerWeight * (uRefractionStrength * 0.28 + 2.5);
+        float2 dispDir = normal * dispScale;
+
+        // 7 spectral bands: Red, Orange, Yellow, Green, Cyan, Blue, Violet
+        half3 c0 = sampleClamped(baseUv + dispDir * 1.00).rgb;
+        half3 c1 = sampleClamped(baseUv + dispDir * 0.66).rgb;
+        half3 c2 = sampleClamped(baseUv + dispDir * 0.33).rgb;
+        half3 c3 = sampleClamped(baseUv).rgb;
+        half3 c4 = sampleClamped(baseUv - dispDir * 0.33).rgb;
+        half3 c5 = sampleClamped(baseUv - dispDir * 0.66).rgb;
+        half3 c6 = sampleClamped(baseUv - dispDir * 1.00).rgb;
+
+        half rCh = (c0.r * 0.45 + c1.r * 0.35 + c2.r * 0.20);
+        half gCh = (c2.g * 0.25 + c3.g * 0.50 + c4.g * 0.25);
+        half bCh = (c4.b * 0.20 + c5.b * 0.35 + c6.b * 0.45);
+        rgb = half3(rCh, gCh, bCh);
+    } else {
+        rgb = sampleClamped(baseUv).rgb;
+    }
+
+    // Subtle vibrancy lift so map streets & routes glow richly through glass
+    float luma = dot(float3(rgb), float3(0.2126, 0.7152, 0.0722));
+    float3 boosted = mix(float3(luma), float3(rgb), 1.24);
+    rgb = half3(clamp(boosted, float3(0.0), float3(1.0)));
+
+    // Readable surface tint
+    rgb = mix(rgb, uTintColor.rgb, uTintColor.a);
+
+    // Grazing-angle Fresnel rim + sensor/touch-driven specular highlight
+    float2 lightDir = length(uLightDir) > 0.001 ? normalize(uLightDir) : normalize(float2(-0.5, -0.8));
+    float ndl = max(dot(normal, lightDir), 0.0);
+    float fresnel = pow(edgeT, 3.0);
+    float spec = pow(ndl, 6.0) * smoothstep(0.35, 1.0, edgeT);
+    float oppositeSpec = pow(max(dot(normal, -lightDir), 0.0), 8.0) * smoothstep(0.55, 1.0, edgeT);
+
+    float rimGain = uIsDark > 0.5 ? 0.30 : 0.48;
+    float specGain = uIsDark > 0.5 ? 0.52 : 0.72;
+    rgb += half3(1.0) * half(fresnel * rimGain * 0.38 + spec * specGain + oppositeSpec * rimGain * 0.45);
+
+    // Crisp 1.2px inner specular edge hairline
+    float hairline = smoothstep(2.0, 0.4, distIn);
+    float hairlineShade = 0.22 + 0.78 * ndl;
+    rgb += half3(1.0) * half(hairline * hairlineShade * (uIsDark > 0.5 ? 0.26 : 0.48));
+
+    float coverage = 1.0 - smoothstep(-0.75, 0.75, d);
+    return half4(clamp(rgb, half3(0.0), half3(1.0)) * half(coverage), half(coverage));
+}
+"""
+
+/**
+ * Single-pass shared backdrop capturer per `rootView`.
+ *
+ * Captures `rootView` into ONE downscaled software `Bitmap` per `onPreDraw` frame with a strict
+ * recursion guard (`activeCaptureDepth > 0`), then dispatches that shared frame to EVERY attached
+ * [LiquidGlassView]. This both eliminates the ~N× redundant software captures (major FPS win)
+ * and prevents sibling `root.draw()` calls from clearing earlier glass views' pending `invalidate()`
+ * state so every floating pill, button, card, and bottom bar renders its optical glass consistently.
+ */
+private object LiquidGlassBackdropCache {
+    private const val SHARED_CAPTURE_SCALE = 0.30f
+    private const val MAX_DIM = 900
+
+    private class RootEntry(root: View) {
+        val rootRef = WeakReference(root)
+        val views = linkedSetOf<LiquidGlassView>()
+        var sharedBitmap: Bitmap? = null
+        var sharedCanvas: Canvas? = null
+        val rootLoc = IntArray(2)
+        var actualScaleX = SHARED_CAPTURE_SCALE
+        var actualScaleY = SHARED_CAPTURE_SCALE
+
+        val preDrawListener = ViewTreeObserver.OnPreDrawListener {
+            captureAndDispatch(this)
+            true
+        }
+
+        fun attachListener() {
+            val root = rootRef.get() ?: return
+            if (root.viewTreeObserver.isAlive) {
+                root.viewTreeObserver.addOnPreDrawListener(preDrawListener)
+            }
+        }
+
+        fun detachListener() {
+            val root = rootRef.get() ?: return
+            runCatching {
+                if (root.viewTreeObserver.isAlive) {
+                    root.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+                }
+            }
+            sharedBitmap?.recycle()
+            sharedBitmap = null
+            sharedCanvas = null
+        }
+    }
+
+    private val entries = WeakHashMap<View, RootEntry>()
+
+    @Volatile
+    var activeCaptureDepth: Int = 0
+        private set
+
+    fun register(view: LiquidGlassView) {
+        val root = view.rootView ?: return
+        val entry = entries.getOrPut(root) {
+            RootEntry(root).also { it.attachListener() }
+        }
+        entry.views.add(view)
+    }
+
+    fun unregister(view: LiquidGlassView) {
+        val root = view.rootView
+        if (root != null) {
+            entries[root]?.let { entry ->
+                entry.views.remove(view)
+                if (entry.views.isEmpty()) {
+                    entry.detachListener()
+                    entries.remove(root)
+                }
+            }
+            return
+        }
+        // Fallback cleanup if rootView already cleared
+        val it = entries.entries.iterator()
+        while (it.hasNext()) {
+            val (_, entry) = it.next()
+            entry.views.remove(view)
+            if (entry.views.isEmpty()) {
+                entry.detachListener()
+                it.remove()
+            }
+        }
+    }
+
+    private fun captureAndDispatch(entry: RootEntry) {
+        if (activeCaptureDepth > 0) return
+        val root = entry.rootRef.get() ?: return
+        val rw = root.width
+        val rh = root.height
+        if (rw <= 0 || rh <= 0) return
+
+        val eligible = entry.views.filter { it.shouldCaptureFromShared() }
+        if (eligible.isEmpty()) return
+
+        val scale = minOf(
+            SHARED_CAPTURE_SCALE,
+            MAX_DIM.toFloat() / rw.toFloat(),
+            MAX_DIM.toFloat() / rh.toFloat()
+        ).coerceAtLeast(0.15f)
+        val bw = (rw * scale).toInt().coerceAtLeast(32)
+        val bh = (rh * scale).toInt().coerceAtLeast(32)
+        entry.actualScaleX = bw.toFloat() / rw.toFloat()
+        entry.actualScaleY = bh.toFloat() / rh.toFloat()
+
+        var bmp = entry.sharedBitmap
+        if (bmp == null || bmp.width != bw || bmp.height != bh) {
+            bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+            entry.sharedBitmap = bmp
+            entry.sharedCanvas = Canvas(bmp)
+        }
+        val capCanvas = entry.sharedCanvas ?: return
+
+        val clearDark = eligible.any { it.isDarkMode }
+        root.getLocationOnScreen(entry.rootLoc)
+
+        // Stage A — Single downscaled software capture of rootView with strict recursion guard
+        activeCaptureDepth++
+        try {
+            capCanvas.drawColor(if (clearDark) 0xFF0E1013.toInt() else 0xFFF4F6FA.toInt())
+            val saveCount = capCanvas.save()
+            capCanvas.scale(entry.actualScaleX, entry.actualScaleY)
+            runCatching { root.draw(capCanvas) }
+            capCanvas.restoreToCount(saveCount)
+        } finally {
+            activeCaptureDepth--
+        }
+
+        // Dispatch shared backdrop slice to EVERY LiquidGlassView strictly AFTER capture completes
+        for (glassView in eligible) {
+            glassView.onSharedBackdropCaptured(
+                sharedBitmap = bmp,
+                scaleX = entry.actualScaleX,
+                scaleY = entry.actualScaleY,
+                rootScreenX = entry.rootLoc[0],
+                rootScreenY = entry.rootLoc[1]
+            )
+        }
+    }
+}
+
+/**
+ * Custom Android [View] executing the exact 4-stage Liquid Glass optical pipeline:
+ * - Stage A: Single-pass shared downscaled software `Canvas` capture of `rootView` via
+ *   [LiquidGlassBackdropCache], with strict `activeCaptureDepth` recursion guard (zero hall-of-mirrors).
+ * - Stage B: Sparse `6×5` pixel-grid + sensor/motion dirty hash check (short-circuits GPU work when static).
+ * - Stage C: Light Gaussian GPU blur (`RenderEffect.createBlurEffect`) applied directly to the view (API 31+).
+ * - Stage D: Single-pass AGSL `RuntimeShader` refraction + Fresnel + motion-only 7-band dispersion
+ *   chained via `RenderEffect.createChainEffect(material, blurEffect)` via `setRenderEffect(...)` (API 33+).
+ */
+class LiquidGlassView(context: Context) : View(context) {
+
+    var cornerRadiusPx: Float = 48f
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var blurRadiusPx: Float = 6f
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var refractionHeightPx: Float = 28f
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var refractionStrengthPx: Float = 22f
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var depthEffect: Boolean = false
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var tintColor: Int = Color.argb(140, 14, 16, 19)
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var isDarkMode: Boolean = true
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var motionAmount: Float = 0f
+        set(value) {
+            val clamped = value.coerceIn(0f, 1f)
+            if (abs(field - clamped) > 0.005f) {
+                field = clamped
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var touchLightOffset: Pair<Float, Float>? = null
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var captureScale: Float = 0.30f
+        set(value) {
+            val clamped = value.coerceIn(0.25f, 0.5f)
+            if (field != clamped) {
+                field = clamped
+                forceDirty = true
+            }
+        }
+
+    var renderMode: GlassRenderMode = GlassRenderMode.FROSTED_FALLBACK
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                hasDrawnCurrentEffect = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    (value == GlassRenderMode.FROSTED_FALLBACK || value == GlassRenderMode.STANDARD_SOLID)
+                ) {
+                    setRenderEffect(null)
+                }
+                invalidate()
+            }
+        }
+
+    private var pixelBuffer: IntArray = IntArray(0)
+    private var localSliceBitmap: Bitmap? = null
+    private var localSliceCanvas: Canvas? = null
+    private val myLoc = IntArray(2)
+    private val srcRect = Rect()
+    private val sliceDstRect = Rect()
+    private val clipPath = Path()
+    private val drawRectF = RectF()
+    private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+
+    private val fallbackFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val fallbackRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2f
+    }
+
+    private var lastHash: Long = 0L
+    private var hasSlice: Boolean = false
+    private var hasDrawnCurrentEffect: Boolean = false
+    private var forceDirty: Boolean = true
+
+    // API 33+ single-pass AGSL RuntimeShader (compiled ONCE at construction)
+    private val refractionShader: RuntimeShader? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        runCatching { RuntimeShader(LIQUID_GLASS_REFRACTION_AGSL) }.getOrNull()
+    } else {
+        null
+    }
+
+    private val sensorListener: () -> Unit = {
+        if (renderMode == GlassRenderMode.FULL_AGSL_LENS && isAttachedToWindow) {
+            invalidate()
+        }
+    }
+
+    private val initialSettleRunnable = Runnable {
+        if (isAttachedToWindow) {
+            forceDirty = true
+            hasDrawnCurrentEffect = false
+            invalidateWithHost()
+            rootView?.postInvalidateOnAnimation()
+        }
+    }
+
+    private fun invalidateWithHost() {
+        invalidate()
+        (parent as? View)?.invalidate()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        LiquidGlassBackdropCache.register(this)
+        LiquidGlassSensorTracker.attach(context, sensorListener)
+        post {
+            if (isAttachedToWindow) {
+                invalidateWithHost()
+                rootView?.postInvalidateOnAnimation()
+            }
+        }
+        postDelayed(initialSettleRunnable, 220L)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(initialSettleRunnable)
+        LiquidGlassBackdropCache.unregister(this)
+        LiquidGlassSensorTracker.detach(sensorListener)
+        localSliceBitmap = null
+        localSliceCanvas = null
+        hasSlice = false
+        hasDrawnCurrentEffect = false
+        super.onDetachedFromWindow()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        forceDirty = true
+        hasDrawnCurrentEffect = false
+        if (w > 0 && h > 0) {
+            post {
+                if (isAttachedToWindow) {
+                    invalidateWithHost()
+                    rootView?.postInvalidateOnAnimation()
+                }
+            }
+        }
+    }
+
+    internal fun shouldCaptureFromShared(): Boolean {
+        return width > 0 &&
+            height > 0 &&
+            isShown &&
+            isAttachedToWindow &&
+            (renderMode == GlassRenderMode.BLUR_ONLY || renderMode == GlassRenderMode.FULL_AGSL_LENS)
+    }
+
+    /**
+     * Override `draw` to strictly short-circuit while [LiquidGlassBackdropCache] is capturing `rootView`,
+     * preventing recursive hall-of-mirrors self-capture.
+     */
+    override fun draw(canvas: Canvas) {
+        if (LiquidGlassBackdropCache.activeCaptureDepth > 0) return
+        super.draw(canvas)
+    }
+
+    internal fun onSharedBackdropCaptured(
+        sharedBitmap: Bitmap,
+        scaleX: Float,
+        scaleY: Float,
+        rootScreenX: Int,
+        rootScreenY: Int
+    ) {
+        if (!shouldCaptureFromShared()) return
+        getLocationOnScreen(myLoc)
+        val dx = (myLoc[0] - rootScreenX).toFloat()
+        val dy = (myLoc[1] - rootScreenY).toFloat()
+
+        val bw = sharedBitmap.width
+        val bh = sharedBitmap.height
+        val left = floor(dx * scaleX).toInt().coerceIn(0, (bw - 1).coerceAtLeast(0))
+        val top = floor(dy * scaleY).toInt().coerceIn(0, (bh - 1).coerceAtLeast(0))
+        val right = ceil((dx + width) * scaleX).toInt().coerceIn(left + 1, bw)
+        val bottom = ceil((dy + height) * scaleY).toInt().coerceIn(top + 1, bh)
+        val sw = (right - left).coerceAtLeast(1)
+        val sh = (bottom - top).coerceAtLeast(1)
+        srcRect.set(left, top, left + sw, top + sh)
+
+        val needed = sw * sh
+        if (pixelBuffer.size < needed) {
+            pixelBuffer = IntArray(needed)
+        }
+
+        // Stage B — Sparse 6×5 pixel grid + optical state dirty hash check
+        sharedBitmap.getPixels(pixelBuffer, 0, sw, left, top, sw, sh)
+        val touch = touchLightOffset
+        val lightX = touch?.first ?: LiquidGlassSensorTracker.tiltX
+        val lightY = touch?.second ?: LiquidGlassSensorTracker.tiltY
+        val stateBits = LiquidGlassDirtyHash.packStateBits(
+            tiltX = lightX,
+            tiltY = lightY,
+            motionAmount = motionAmount,
+            touchX = touch?.first ?: 0f,
+            touchY = touch?.second ?: 0f,
+            cornerRadiusPx = cornerRadiusPx,
+            tintColor = tintColor,
+            isDarkMode = isDarkMode,
+            depthEffect = depthEffect
+        )
+        val newHash = LiquidGlassDirtyHash.compute(
+            pixels = pixelBuffer,
+            width = sw,
+            height = sh,
+            cols = 6,
+            rows = 5,
+            stateBits = stateBits
+        )
+
+        if (!forceDirty && hasSlice && newHash == lastHash) {
+            // Backdrop and optical state are static: skip GPU blur & AGSL shader update completely
+            if (!hasDrawnCurrentEffect) {
+                invalidateWithHost()
+            }
+            return
+        }
+
+        // Copy slice into per-view Bitmap (never recycle while RenderThread may hold a reference)
+        var slice = localSliceBitmap
+        if (slice == null || slice.width != sw || slice.height != sh) {
+            slice = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+            localSliceBitmap = slice
+            localSliceCanvas = Canvas(slice)
+        }
+        val sliceCanvas = localSliceCanvas ?: return
+        sliceDstRect.set(0, 0, sw, sh)
+        sliceCanvas.drawBitmap(sharedBitmap, srcRect, sliceDstRect, null)
+
+        lastHash = newHash
+        forceDirty = false
+        hasSlice = true
+        hasDrawnCurrentEffect = false
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            updateRenderEffect(lightX, lightY)
+        }
+        invalidateWithHost()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun updateRenderEffect(lightX: Float, lightY: Float) {
+        if (renderMode == GlassRenderMode.FROSTED_FALLBACK || renderMode == GlassRenderMode.STANDARD_SOLID) {
+            setRenderEffect(null)
+            return
+        }
+
+        // Stage C — Light GPU blur preserving street/route structure for lens refraction
+        val safeBlur = blurRadiusPx.coerceAtLeast(1.0f)
+        val blurEffect = RenderEffect.createBlurEffect(safeBlur, safeBlur, Shader.TileMode.CLAMP)
+
+        // Stage D — Single-pass AGSL RuntimeShader chained onto blur (API 33+)
+        val shader = refractionShader
+        if (renderMode == GlassRenderMode.FULL_AGSL_LENS &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            shader != null
+        ) {
+            val effectiveCorner = cornerRadiusPx.coerceIn(1f, minOf(width, height) * 0.5f)
+            shader.setFloatUniform("uSize", width.toFloat(), height.toFloat())
+            shader.setFloatUniform("uCornerRadius", effectiveCorner)
+            shader.setFloatUniform("uRefractionHeight", refractionHeightPx.coerceAtLeast(1f))
+            shader.setFloatUniform("uRefractionStrength", refractionStrengthPx.coerceAtLeast(0f))
+            shader.setFloatUniform("uDepthEffect", if (depthEffect) 1.0f else 0.0f)
+            // Motion-only chromatic dispersion (strictly 0.0 when static)
+            shader.setFloatUniform("uDispersion", if (motionAmount > 0.02f) motionAmount else 0.0f)
+            shader.setFloatUniform("uLightDir", lightX, lightY)
+            shader.setFloatUniform(
+                "uTintColor",
+                Color.red(tintColor) / 255f,
+                Color.green(tintColor) / 255f,
+                Color.blue(tintColor) / 255f,
+                Color.alpha(tintColor) / 255f
+            )
+            shader.setFloatUniform("uIsDark", if (isDarkMode) 1.0f else 0.0f)
+
+            val material = RenderEffect.createRuntimeShaderEffect(shader, "content")
+            val finalEffect = RenderEffect.createChainEffect(material, blurEffect)
+            setRenderEffect(finalEffect)
+        } else {
+            setRenderEffect(blurEffect)
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (width <= 0 || height <= 0) return
+        val effectiveCorner = cornerRadiusPx.coerceIn(1f, minOf(width, height) * 0.5f)
+        drawRectF.set(0f, 0f, width.toFloat(), height.toFloat())
+
+        val slice = localSliceBitmap
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            canvas.isHardwareAccelerated &&
+            hasSlice &&
+            slice != null &&
+            !slice.isRecycled &&
+            (renderMode == GlassRenderMode.BLUR_ONLY || renderMode == GlassRenderMode.FULL_AGSL_LENS)
+        ) {
+            canvas.drawBitmap(slice, null, drawRectF, bitmapPaint)
+        } else {
+            // API < 31 / Battery Saver / High Contrast / software canvas frosted fallback
+            clipPath.reset()
+            clipPath.addRoundRect(drawRectF, effectiveCorner, effectiveCorner, Path.Direction.CW)
+            val fallbackAlpha = maxOf(Color.alpha(tintColor), 218)
+            fallbackFillPaint.color = Color.argb(
+                fallbackAlpha,
+                Color.red(tintColor),
+                Color.green(tintColor),
+                Color.blue(tintColor)
+            )
+            canvas.drawPath(clipPath, fallbackFillPaint)
+            fallbackRimPaint.color = if (isDarkMode) 0x48FFFFFF else 0xCCFFFFFF.toInt()
+            canvas.drawRoundRect(
+                1f, 1f, width - 1f, height - 1f,
+                effectiveCorner, effectiveCorner,
+                fallbackRimPaint
+            )
+        }
+        hasDrawnCurrentEffect = true
+    }
+}

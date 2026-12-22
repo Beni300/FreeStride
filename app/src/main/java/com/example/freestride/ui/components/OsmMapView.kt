@@ -1,0 +1,572 @@
+package com.example.freestride.ui.components
+
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.DashPathEffect
+import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.SatelliteAlt
+import androidx.compose.material.icons.rounded.Terrain
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.freestride.FreeStrideApp
+import com.example.freestride.R
+import com.example.freestride.data.model.MapLayer
+import com.example.freestride.ui.theme.BrandObsidian
+import com.example.freestride.ui.theme.FinishCoral
+import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.LiquidGlassSurface
+import com.example.freestride.ui.theme.LocalGlassRenderMode
+import com.example.freestride.ui.theme.StartGreen
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
+import org.osmdroid.tileprovider.tilesource.XYTileSource
+import org.osmdroid.util.BoundingBox
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.CustomZoomButtonsController
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Polyline
+
+val MeaningfulTilePolicy = TileSourcePolicy(
+    2,
+    TileSourcePolicy.FLAG_NO_BULK or
+        TileSourcePolicy.FLAG_NO_PREVENTIVE or
+        TileSourcePolicy.FLAG_USER_AGENT_MEANINGFUL
+)
+
+// Working FreeStrideOSM source (no FLAG_USER_AGENT_NORMALIZED, meaningful UA, zero CARTO watermark)
+val FreeStrideOsmTileSource = XYTileSource(
+    "FreeStrideOSM",
+    0,
+    19,
+    256,
+    ".png",
+    arrayOf("https://tile.openstreetmap.org/"),
+    "© OpenStreetMap contributors",
+    MeaningfulTilePolicy
+)
+
+val FreeStrideTopoTileSource = XYTileSource(
+    "FreeStrideTopo",
+    0,
+    17,
+    256,
+    ".png",
+    arrayOf(
+        "https://a.tile.opentopomap.org/",
+        "https://b.tile.opentopomap.org/",
+        "https://c.tile.opentopomap.org/"
+    ),
+    "© OpenTopoMap (CC-BY-SA)",
+    MeaningfulTilePolicy
+)
+
+const val ESRI_SATELLITE_BASE_URL =
+    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/"
+
+fun buildSatelliteTileUrl(zoom: Int, x: Int, y: Int): String =
+    "$ESRI_SATELLITE_BASE_URL$zoom/$y/$x"
+
+val FreeStrideSatelliteTileSource = object : OnlineTileSourceBase(
+    "FreeStrideSatellite",
+    0,
+    18,
+    256,
+    "",
+    arrayOf(ESRI_SATELLITE_BASE_URL),
+    "Imagery © Esri",
+    MeaningfulTilePolicy
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String {
+        return buildSatelliteTileUrl(
+            zoom = MapTileIndex.getZoom(pMapTileIndex),
+            x = MapTileIndex.getX(pMapTileIndex),
+            y = MapTileIndex.getY(pMapTileIndex)
+        )
+    }
+}
+
+private fun tileSourceFor(layer: MapLayer): OnlineTileSourceBase = when (layer) {
+    MapLayer.STANDARD -> FreeStrideOsmTileSource
+    MapLayer.TERRAIN -> FreeStrideTopoTileSource
+    MapLayer.SATELLITE -> FreeStrideSatelliteTileSource
+}
+
+/**
+ * Hue-preserving dark-mode color matrix for FreeStrideOSM and OpenTopoMap:
+ * - Inverts luminance while rotating hue 180° back so parks remain muted teal-green
+ *   and water stays deep midnight blue.
+ * - Tints urban blocks to rich dark slate-blue / charcoal with crisp road contrast
+ *   that looks vibrant behind optical Liquid Glass.
+ */
+private fun createDarkModeFilter(): ColorMatrixColorFilter {
+    val invert = ColorMatrix(
+        floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f,
+            0f, -1f, 0f, 0f, 255f,
+            0f, 0f, -1f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+    // Approximate 180-degree hue rotation matrix to restore greens/blues after invert
+    val hueRotate180 = ColorMatrix(
+        floatArrayOf(
+            -0.574f, 1.430f, 0.144f, 0f, 0f,
+            0.426f, 0.430f, 0.144f, 0f, 0f,
+            0.426f, 1.430f, -0.856f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+    val saturation = ColorMatrix().apply { setSaturation(0.76f) }
+    val slateTealTint = ColorMatrix(
+        floatArrayOf(
+            0.76f, 0f, 0f, 0f, 12f,
+            0f, 0.88f, 0f, 0f, 22f,
+            0f, 0f, 1.02f, 0f, 34f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+    val combined = ColorMatrix()
+    combined.postConcat(invert)
+    combined.postConcat(hueRotate180)
+    combined.postConcat(saturation)
+    combined.postConcat(slateTealTint)
+    return ColorMatrixColorFilter(combined)
+}
+
+private fun createDotDrawable(
+    context: android.content.Context,
+    fillColor: Int,
+    strokeColor: Int = android.graphics.Color.WHITE,
+    sizeDp: Int = 18
+): GradientDrawable {
+    val density = context.resources.displayMetrics.density
+    val sizePx = (sizeDp * density).toInt()
+    val strokePx = (3f * density).toInt()
+    return GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(fillColor)
+        setStroke(strokePx, strokeColor)
+        setSize(sizePx, sizePx)
+    }
+}
+
+@Composable
+fun OsmMapView(
+    routePoints: List<Pair<Double, Double>>,
+    modifier: Modifier = Modifier,
+    mapLayer: MapLayer = MapLayer.STANDARD,
+    targetRoutePoints: List<Pair<Double, Double>> = emptyList(),
+    liftSegments: List<List<Pair<Double, Double>>> = emptyList(),
+    currentLocation: Pair<Double, Double>? = null,
+    showStartFinishMarkers: Boolean = false,
+    followUser: Boolean = false,
+    fitRouteBounds: Boolean = false,
+    recenterTrigger: Int = 0
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val darkFilter = remember { createDarkModeFilter() }
+    val latestTrigger by rememberUpdatedState(recenterTrigger)
+
+    // Keep map tiles and route geometry strictly LTR even in RTL locales
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        val mapView = remember(context) {
+            Configuration.getInstance().userAgentValue = FreeStrideApp.OSM_USER_AGENT
+            MapView(context).apply {
+                setTileSource(tileSourceFor(mapLayer))
+                setMultiTouchControls(true)
+                zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+                isTilesScaledToDpi = true
+                minZoomLevel = 3.0
+                maxZoomLevel = 19.0
+                controller.setZoom(15.5)
+                controller.setCenter(GeoPoint(48.8566, 2.3522))
+            }
+        }
+
+        // Two-layer glowing active route polyline: soft outer halo (#443B9EFF) + crisp inner core (#E8F4FF)
+        val haloPolyline = remember(mapView) {
+            Polyline(mapView).apply {
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                outlinePaint.strokeWidth = 24f
+                outlinePaint.color = android.graphics.Color.argb(0x44, 0x3B, 0x9E, 0xFF)
+                outlinePaint.isAntiAlias = true
+            }
+        }
+
+        val corePolyline = remember(mapView) {
+            Polyline(mapView).apply {
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                outlinePaint.strokeWidth = 9.5f
+                outlinePaint.color = android.graphics.Color.rgb(0xE8, 0xF4, 0xFF)
+                outlinePaint.isAntiAlias = true
+            }
+        }
+
+        val targetPolyline = remember(mapView) {
+            Polyline(mapView).apply {
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                outlinePaint.strokeWidth = 7f
+                outlinePaint.color = android.graphics.Color.argb(150, 198, 255, 0)
+                outlinePaint.pathEffect = DashPathEffect(floatArrayOf(18f, 14f), 0f)
+                outlinePaint.isAntiAlias = true
+            }
+        }
+
+        val startMarker = remember(mapView) {
+            Marker(mapView).apply {
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                icon = createDotDrawable(context, StartGreen.toArgb())
+                title = "Start"
+            }
+        }
+
+        val finishMarker = remember(mapView) {
+            Marker(mapView).apply {
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                icon = createDotDrawable(context, FinishCoral.toArgb())
+                title = "Finish"
+            }
+        }
+
+        val liveMarker = remember(mapView) {
+            Marker(mapView).apply {
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                icon = createDotDrawable(
+                    context = context,
+                    fillColor = Color(0xFF3B9EFF).toArgb(),
+                    strokeColor = android.graphics.Color.WHITE,
+                    sizeDp = 20
+                )
+                title = "Current Location"
+            }
+        }
+
+        val lastState = remember {
+            object {
+                var lastRecenterTrigger = -1
+                var hasCenteredOnce = false
+                var lastRouteSize = -1
+                var lastMapLayer: MapLayer? = mapLayer
+            }
+        }
+
+        DisposableEffect(lifecycleOwner, mapView) {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                    Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                mapView.onDetach()
+            }
+        }
+
+        AndroidView(
+            modifier = modifier,
+            factory = { mapView },
+            update = { map ->
+                if (lastState.lastMapLayer != mapLayer) {
+                    val prevCenter = map.mapCenter
+                    val prevZoom = map.zoomLevelDouble
+                    map.setTileSource(tileSourceFor(mapLayer))
+                    map.controller.setZoom(prevZoom)
+                    map.controller.setCenter(prevCenter)
+                    lastState.lastMapLayer = mapLayer
+                }
+
+                // Rich dark slate-blue / teal-green filter on OSM & OpenTopo in Dark mode; Satellite stays natural
+                val shouldApplyDarkFilter = isDark && mapLayer != MapLayer.SATELLITE
+                map.overlayManager.tilesOverlay.setColorFilter(if (shouldApplyDarkFilter) darkFilter else null)
+
+                map.overlays.clear()
+
+                // Faint dashed breadcrumb target route
+                if (targetRoutePoints.size >= 2) {
+                    targetPolyline.setPoints(targetRoutePoints.map { GeoPoint(it.first, it.second) })
+                    map.overlays.add(targetPolyline)
+                }
+
+                // Dimmed dashed ski lift segments
+                liftSegments.forEach { seg ->
+                    if (seg.size >= 2) {
+                        val liftPoly = Polyline(map).apply {
+                            outlinePaint.strokeCap = Paint.Cap.ROUND
+                            outlinePaint.strokeWidth = 6f
+                            outlinePaint.color = android.graphics.Color.argb(140, 148, 163, 184)
+                            outlinePaint.pathEffect = DashPathEffect(floatArrayOf(12f, 12f), 0f)
+                            setPoints(seg.map { GeoPoint(it.first, it.second) })
+                        }
+                        map.overlays.add(liftPoly)
+                    }
+                }
+
+                val geoPoints = routePoints.map { GeoPoint(it.first, it.second) }
+                if (geoPoints.size >= 2) {
+                    haloPolyline.setPoints(geoPoints)
+                    corePolyline.setPoints(geoPoints)
+                    map.overlays.add(haloPolyline)
+                    map.overlays.add(corePolyline)
+                }
+
+                if (showStartFinishMarkers && geoPoints.isNotEmpty()) {
+                    startMarker.position = geoPoints.first()
+                    map.overlays.add(startMarker)
+                    if (geoPoints.size >= 2) {
+                        finishMarker.position = geoPoints.last()
+                        map.overlays.add(finishMarker)
+                    }
+                }
+
+                if (currentLocation != null) {
+                    liveMarker.position = GeoPoint(currentLocation.first, currentLocation.second)
+                    map.overlays.add(liveMarker)
+                }
+
+                val shouldRecenter = latestTrigger != lastState.lastRecenterTrigger
+                if (shouldRecenter) {
+                    lastState.lastRecenterTrigger = latestTrigger
+                }
+
+                if (fitRouteBounds && geoPoints.isNotEmpty() && (shouldRecenter || lastState.lastRouteSize != geoPoints.size)) {
+                    lastState.lastRouteSize = geoPoints.size
+                    if (geoPoints.size >= 2) {
+                        val bbox = BoundingBox.fromGeoPointsSafe(geoPoints)
+                        map.post {
+                            runCatching { map.zoomToBoundingBox(bbox, true, 120) }
+                        }
+                    } else {
+                        map.controller.animateTo(geoPoints.first())
+                        map.controller.setZoom(16.0)
+                    }
+                } else if (currentLocation != null && (shouldRecenter || followUser || !lastState.hasCenteredOnce)) {
+                    val target = GeoPoint(currentLocation.first, currentLocation.second)
+                    if (!lastState.hasCenteredOnce) {
+                        map.controller.setZoom(16.5)
+                        map.controller.setCenter(target)
+                        lastState.hasCenteredOnce = true
+                    } else {
+                        map.controller.animateTo(target)
+                    }
+                }
+
+                map.invalidate()
+            }
+        )
+    }
+}
+
+@Composable
+fun MapLayerSwitcherButton(
+    selectedLayer: MapLayer,
+    onLayerSelected: (MapLayer) -> Unit,
+    modifier: Modifier = Modifier,
+    onOpenOfflineMaps: (() -> Unit)? = null
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val glassMode = LocalGlassRenderMode.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+
+    Box(modifier = modifier) {
+        if (glassMode != GlassRenderMode.STANDARD_SOLID) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clickable { expanded = true },
+                cornerRadius = 22.dp,
+                blurRadius = 4.dp,
+                refractionHeight = 14.dp,
+                refractionStrength = 16.dp,
+                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.44f)
+            ) {
+                Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.Layers,
+                        contentDescription = stringResource(R.string.map_layer_simple),
+                        tint = if (isDark) Color.White else BrandObsidian,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        } else {
+            SmallFloatingActionButton(
+                onClick = { expanded = true },
+                shape = CircleShape,
+                containerColor = BrandObsidian.copy(alpha = 0.80f),
+                contentColor = Color.White
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Layers,
+                    contentDescription = stringResource(R.string.map_layer_simple)
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            MapLayer.entries.forEach { layer ->
+                val isSelected = layer == selectedLayer
+                val label = when (layer) {
+                    MapLayer.STANDARD -> stringResource(R.string.map_layer_simple)
+                    MapLayer.TERRAIN -> stringResource(R.string.map_layer_terrain)
+                    MapLayer.SATELLITE -> stringResource(R.string.map_layer_satellite)
+                }
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(
+                            imageVector = when (layer) {
+                                MapLayer.STANDARD -> Icons.Rounded.Map
+                                MapLayer.TERRAIN -> Icons.Rounded.Terrain
+                                MapLayer.SATELLITE -> Icons.Rounded.SatelliteAlt
+                            },
+                            contentDescription = null,
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    text = {
+                        Column {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = layer.description,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    trailingIcon = {
+                        if (isSelected) {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    },
+                    onClick = {
+                        expanded = false
+                        onLayerSelected(layer)
+                    }
+                )
+            }
+            if (onOpenOfflineMaps != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(R.string.action_offline_maps),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onOpenOfflineMaps()
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MapAttributionBadge(
+    mapLayer: MapLayer,
+    modifier: Modifier = Modifier
+) {
+    val glassMode = LocalGlassRenderMode.current
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        if (glassMode != GlassRenderMode.STANDARD_SOLID) {
+            LiquidGlassSurface(
+                modifier = modifier,
+                cornerRadius = 14.dp,
+                blurRadius = 3.5.dp,
+                refractionHeight = 10.dp,
+                refractionStrength = 10.dp,
+                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.56f)
+            ) {
+                Text(
+                    text = mapLayer.attribution,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (isDark) Color.White.copy(alpha = 0.90f) else BrandObsidian.copy(alpha = 0.90f),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                )
+            }
+        } else {
+            Surface(
+                modifier = modifier,
+                shape = RoundedCornerShape(percent = 50),
+                color = BrandObsidian.copy(alpha = 0.72f),
+                contentColor = Color.White.copy(alpha = 0.88f)
+            ) {
+                Text(
+                    text = mapLayer.attribution,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+        }
+    }
+}

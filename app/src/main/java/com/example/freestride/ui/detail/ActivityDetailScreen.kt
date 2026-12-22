@@ -1,0 +1,1069 @@
+package com.example.freestride.ui.detail
+
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Terrain
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.freestride.R
+import com.example.freestride.data.local.ActivityEntity
+import com.example.freestride.data.model.AppearanceStyle
+import com.example.freestride.data.model.SplitItem
+import com.example.freestride.data.model.SportType
+import com.example.freestride.ui.components.ElevationProfileChart
+import com.example.freestride.ui.components.MapAttributionBadge
+import com.example.freestride.ui.components.MapLayerSwitcherButton
+import com.example.freestride.ui.components.OsmMapView
+import com.example.freestride.ui.components.SpeedProfileChart
+import com.example.freestride.ui.components.containerColor
+import com.example.freestride.ui.components.icon
+import com.example.freestride.ui.components.localizedName
+import com.example.freestride.ui.components.onContainerColor
+import com.example.freestride.ui.theme.BrandObsidian
+import com.example.freestride.ui.theme.BrandVoltLime
+import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.GlassSurface
+import com.example.freestride.ui.theme.LiquidGlassSurface
+import com.example.freestride.ui.theme.LocalAppearanceStyle
+import com.example.freestride.ui.theme.LocalGlassRenderMode
+import com.example.freestride.util.FormatUtils
+import com.example.freestride.util.PolylineEncoder
+import com.example.freestride.util.StoryCardRenderer
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ActivityDetailScreen(
+    viewModel: ActivityDetailViewModel,
+    justSaved: Boolean,
+    onBack: () -> Unit,
+    onDoneToFeed: () -> Unit
+) {
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    var recenterTrigger by remember { mutableIntStateOf(0) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/gpx+xml")
+    ) { uri ->
+        if (uri != null) {
+            viewModel.exportGpx(context, uri)
+        }
+    }
+
+    val pisteGeoJsonLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importResortPisteData(context, uri)
+        }
+    }
+    val appearanceStyle = LocalAppearanceStyle.current
+    val glassMode = LocalGlassRenderMode.current
+    val useGlass = glassMode != GlassRenderMode.STANDARD_SOLID
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val listState = rememberLazyListState()
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+
+    LaunchedEffect(message) {
+        message?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.clearMessage()
+        }
+    }
+
+    val activity = uiState.activity
+
+    fun shareActivitySummary(item: ActivityEntity) {
+        val speedUnit = if (uiState.useMiles) "mph" else "km/h"
+        val summary = buildString {
+            append("${item.title} (${SportType.fromString(item.sportType).displayName})\n")
+            append("Distance: ${FormatUtils.formatDistance(item.distanceMeters, uiState.useMiles)}\n")
+            append("Moving Time: ${FormatUtils.formatDuration(uiState.movingDurationMillis)}\n")
+            append("Total Time: ${FormatUtils.formatDuration(item.durationMillis)}\n")
+            append("Avg Pace: ${FormatUtils.formatPace(item.avgPaceSecondsPerKm, uiState.useMiles)}\n")
+            append("Max Speed: ${String.format(Locale.US, "%.1f %s", uiState.maxSpeedDisplay, speedUnit)}\n")
+            append("Elevation Gain: ${FormatUtils.formatElevation(item.elevationGainMeters, uiState.useMiles)}\n")
+            append("Tracked with FreeStride")
+        }
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, item.title)
+            putExtra(Intent.EXTRA_TEXT, summary)
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Share Workout"))
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            if (!useGlass) {
+                TopAppBar(
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ),
+                    title = {
+                        Text(
+                            text = activity?.title ?: "Workout Detail",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back"
+                            )
+                        }
+                    },
+                    actions = {
+                        if (activity != null) {
+                            IconButton(onClick = { shareActivitySummary(activity) }) {
+                                Icon(Icons.Rounded.Share, contentDescription = "Share summary")
+                            }
+                            IconButton(onClick = { showDeleteDialog = true }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Delete workout",
+                                    tint = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+                    }
+                )
+            }
+        }
+    ) { innerPadding ->
+        if (uiState.isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+            return@Scaffold
+        }
+
+        if (activity == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Workout not found.")
+            }
+            return@Scaffold
+        }
+
+        val sport = SportType.fromString(activity.sportType)
+        val speedUnit = if (uiState.useMiles) "mph" else "km/h"
+        val routePoints = remember(uiState.trackPoints, activity.encodedPolyline) {
+            if (uiState.trackPoints.isNotEmpty()) {
+                uiState.trackPoints.map { it.latitude to it.longitude }
+            } else {
+                PolylineEncoder.decode(activity.encodedPolyline)
+            }
+        }
+        val liftSegments = remember(uiState.trackPoints) {
+            val segments = mutableListOf<List<Pair<Double, Double>>>()
+            var current = mutableListOf<Pair<Double, Double>>()
+            for (pt in uiState.trackPoints) {
+                if (pt.isLiftSegment) {
+                    current.add(pt.latitude to pt.longitude)
+                } else if (current.size >= 2) {
+                    segments.add(current)
+                    current = mutableListOf()
+                } else {
+                    current.clear()
+                }
+            }
+            if (current.size >= 2) segments.add(current)
+            segments
+        }
+
+        val fastestSplitPace = remember(uiState.splits) {
+            uiState.splits.filter { it.paceSecondsPerKm > 0.0 }.minOfOrNull { it.paceSecondsPerKm } ?: 0.0
+        }
+        val slowestSplitPace = remember(uiState.splits) {
+            uiState.splits.filter { it.paceSecondsPerKm > 0.0 }.maxOfOrNull { it.paceSecondsPerKm } ?: 1.0
+        }
+
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+                    .then(if (useGlass) Modifier else Modifier.padding(innerPadding)),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = if (useGlass) statusTop + 72.dp else 8.dp,
+                    bottom = if (useGlass) innerPadding.calculateBottomPadding() + 20.dp else 8.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+            // Post-save celebration banner
+            if (justSaved) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(26.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = BrandObsidian
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = BrandVoltLime,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                                Column {
+                                    Text(
+                                        text = "Activity Saved!",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Black,
+                                        color = androidx.compose.ui.graphics.Color.White
+                                    )
+                                    Text(
+                                        text = "Stored locally with full GPS metrics & graphs",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f)
+                                    )
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { shareActivitySummary(activity) },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = androidx.compose.ui.graphics.Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Text("Share", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        exportLauncher.launch("${FormatUtils.safeFileName(activity.title)}.gpx")
+                                    },
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        contentColor = androidx.compose.ui.graphics.Color.White
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Text("GPX", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                }
+                                Button(
+                                    onClick = onDoneToFeed,
+                                    shape = CircleShape,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = BrandVoltLime,
+                                        contentColor = BrandObsidian
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Text("Done", fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        color = sport.containerColor(),
+                        contentColor = sport.onContainerColor(),
+                        shape = CircleShape
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(sport.icon(), contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(sport.localizedName(), style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                    Text(
+                        text = FormatUtils.formatDateTime(activity.startTimeMillis),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Interactive OSM Map Card with optical Liquid Glass controls & Attribution
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(290.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                ) {
+                    OsmMapView(
+                        routePoints = routePoints,
+                        liftSegments = liftSegments,
+                        mapLayer = uiState.mapLayer,
+                        showStartFinishMarkers = true,
+                        fitRouteBounds = true,
+                        recenterTrigger = recenterTrigger,
+                        modifier = Modifier.fillMaxSize()
+                    )
+
+                    MapAttributionBadge(
+                        mapLayer = uiState.mapLayer,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(10.dp)
+                    )
+
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(10.dp)
+                    ) {
+                        MapLayerSwitcherButton(
+                            selectedLayer = uiState.mapLayer,
+                            onLayerSelected = { viewModel.setMapLayer(it) }
+                        )
+                        if (routePoints.isNotEmpty()) {
+                            if (useGlass) {
+                                LiquidGlassSurface(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clickable { recenterTrigger++ },
+                                    cornerRadius = 22.dp,
+                                    blurRadius = 4.dp,
+                                    refractionHeight = 14.dp,
+                                    refractionStrength = 16.dp,
+                                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.44f)
+                                ) {
+                                    Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            Icons.Rounded.MyLocation,
+                                            contentDescription = "Fit route",
+                                            tint = if (isDark) Color.White else BrandObsidian,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                            } else {
+                                SmallFloatingActionButton(
+                                    onClick = { recenterTrigger++ },
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.94f),
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    shape = CircleShape
+                                ) {
+                                    Icon(Icons.Rounded.MyLocation, contentDescription = "Fit route")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Expanded Post-Run Metrics Grid
+            item {
+                GlassSurface(
+                    shape = RoundedCornerShape(28.dp),
+                    defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            DetailHeroStat(
+                                label = stringResource(R.string.label_distance),
+                                value = FormatUtils.formatDistance(activity.distanceMeters, uiState.useMiles, false),
+                                unit = FormatUtils.distanceUnit(uiState.useMiles),
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailHeroStat(
+                                label = stringResource(R.string.label_avg_pace),
+                                value = FormatUtils.formatPace(activity.avgPaceSecondsPerKm, uiState.useMiles, false),
+                                unit = FormatUtils.paceUnit(uiState.useMiles),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            DetailCompactStat(
+                                label = stringResource(R.string.label_moving_time),
+                                value = FormatUtils.formatDuration(uiState.movingDurationMillis),
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailCompactStat(
+                                label = stringResource(R.string.label_total_time),
+                                value = FormatUtils.formatDuration(activity.durationMillis),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            DetailCompactStat(
+                                label = stringResource(R.string.label_avg_speed),
+                                value = FormatUtils.formatSpeed(uiState.avgSpeedDisplay, uiState.useMiles),
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailCompactStat(
+                                label = stringResource(R.string.label_max_speed),
+                                value = FormatUtils.formatSpeed(uiState.maxSpeedDisplay, uiState.useMiles),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            DetailCompactStat(
+                                label = stringResource(R.string.label_elev_gain),
+                                value = "+${FormatUtils.formatElevation(activity.elevationGainMeters, uiState.useMiles)}",
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailCompactStat(
+                                label = stringResource(R.string.label_elev_loss),
+                                value = "-${FormatUtils.formatElevation(uiState.elevationLossMeters, uiState.useMiles)}",
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (uiState.elevationChart.hasData) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                DetailCompactStat(
+                                    label = stringResource(R.string.label_min_elevation),
+                                    value = FormatUtils.formatElevation(uiState.minElevationMeters, uiState.useMiles),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                DetailCompactStat(
+                                    label = stringResource(R.string.label_max_elevation),
+                                    value = FormatUtils.formatElevation(uiState.maxElevationMeters, uiState.useMiles),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                        if (sport.isWinterSport) {
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                DetailCompactStat(
+                                    label = stringResource(R.string.label_runs),
+                                    value = "${activity.runsCount}",
+                                    modifier = Modifier.weight(1f)
+                                )
+                                DetailCompactStat(
+                                    label = stringResource(R.string.label_vertical_drop),
+                                    value = FormatUtils.formatElevation(activity.verticalDropMeters, uiState.useMiles),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Row(modifier = Modifier.fillMaxWidth()) {
+                                DetailCompactStat(
+                                    label = "Downhill Dist",
+                                    value = FormatUtils.formatDistance(activity.downhillDistanceMeters, uiState.useMiles),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                DetailCompactStat(
+                                    label = "Downhill Time",
+                                    value = FormatUtils.formatDuration(activity.downhillDurationMillis),
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (activity.maxDownhillSpeedMps > 0.0) {
+                                val downFactor = if (uiState.useMiles) 2.236936 else 3.6
+                                DetailCompactStat(
+                                    label = "Max Downhill Speed",
+                                    value = FormatUtils.formatSpeed(activity.maxDownhillSpeedMps * downFactor, uiState.useMiles)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Ski Piste Auto-Naming Card
+            if (sport.isWinterSport) {
+                item {
+                    GlassSurface(
+                        shape = RoundedCornerShape(24.dp),
+                        defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.Terrain, contentDescription = null, tint = BrandVoltLime)
+                                Text(
+                                    text = activity.pisteSummary ?: "No piste matched yet (© OpenStreetMap)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { viewModel.matchCachedPisteData(context) },
+                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                ) {
+                                    Text("Match Cache", maxLines = 1, softWrap = false)
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        pisteGeoJsonLauncher.launch(arrayOf("application/geo+json", "application/json", "*/*"))
+                                    },
+                                    shape = CircleShape,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(44.dp)
+                                ) {
+                                    Text("Import GeoJSON", maxLines = 1, softWrap = false)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Gear Assignment
+            if (uiState.availableGear.isNotEmpty()) {
+                item {
+                    GlassSurface(
+                        shape = RoundedCornerShape(24.dp),
+                        defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.label_gear),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                item {
+                                    FilterChip(
+                                        selected = activity.gearId == null,
+                                        onClick = { viewModel.assignGear(null) },
+                                        label = { Text("None") },
+                                        shape = CircleShape
+                                    )
+                                }
+                                items(uiState.availableGear, key = { it.id }) { gear ->
+                                    FilterChip(
+                                        selected = activity.gearId == gear.id,
+                                        onClick = { viewModel.assignGear(gear.id) },
+                                        label = { Text(gear.name) },
+                                        shape = CircleShape
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Interactive Elevation Profile Graph
+            item {
+                ElevationProfileChart(
+                    data = uiState.elevationChart,
+                    useMiles = uiState.useMiles
+                )
+            }
+
+            // Interactive Speed Profile Graph
+            item {
+                SpeedProfileChart(
+                    data = uiState.speedChart,
+                    useMiles = uiState.useMiles
+                )
+            }
+
+            // Export GPX, Story Card & Health Connect actions
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                exportLauncher.launch("${FormatUtils.safeFileName(activity.title)}.gpx")
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                            shape = CircleShape
+                        ) {
+                            Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.action_export_gpx),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                StoryCardRenderer.renderAndShareStoryCard(
+                                    context = context,
+                                    activity = activity,
+                                    rawCoords = routePoints,
+                                    privacyZones = uiState.privacyZones,
+                                    useMiles = uiState.useMiles,
+                                    isLiquidGlass = appearanceStyle == AppearanceStyle.LIQUID_GLASS
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(50.dp),
+                            shape = CircleShape
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.action_share_story_card),
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = { viewModel.syncToHealthConnect(context) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                        shape = CircleShape
+                    ) {
+                        Icon(Icons.Rounded.FavoriteBorder, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.label_health_connect),
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
+            }
+
+            // Split Breakdown
+            if (uiState.splits.isNotEmpty()) {
+                item {
+                    Text(
+                        text = "Split Breakdown (${FormatUtils.distanceUnit(uiState.useMiles)})",
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                }
+
+                items(uiState.splits, key = { it.index }) { split ->
+                    SplitRow(
+                        split = split,
+                        useMiles = uiState.useMiles,
+                        fastestPace = fastestSplitPace,
+                        slowestPace = slowestSplitPace
+                    )
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(20.dp)) }
+        }
+
+        // Floating iOS 26 Liquid Glass top bar pills refracting scrolling content & charts
+        if (useGlass) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(statusTop + 68.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.35f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            val isScrolling = listState.isScrollInProgress
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                LiquidGlassSurface(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clickable { onBack() },
+                    cornerRadius = 23.dp,
+                    blurRadius = 5.dp,
+                    refractionHeight = 14.dp,
+                    refractionStrength = 16.dp,
+                    isMoving = isScrolling,
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
+                ) {
+                    Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = if (isDark) Color.White else BrandObsidian,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                LiquidGlassSurface(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(46.dp),
+                    cornerRadius = 23.dp,
+                    blurRadius = 5.dp,
+                    refractionHeight = 16.dp,
+                    refractionStrength = 16.dp,
+                    isMoving = isScrolling,
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            text = activity.title,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isDark) Color.White else BrandObsidian
+                        )
+                    }
+                }
+
+                LiquidGlassSurface(
+                    modifier = Modifier.height(46.dp),
+                    cornerRadius = 23.dp,
+                    blurRadius = 5.dp,
+                    refractionHeight = 14.dp,
+                    refractionStrength = 16.dp,
+                    isMoving = isScrolling,
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { shareActivitySummary(activity) }, modifier = Modifier.size(38.dp)) {
+                            Icon(
+                                Icons.Rounded.Share,
+                                contentDescription = stringResource(R.string.action_share),
+                                tint = if (isDark) Color.White else BrandObsidian,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                        IconButton(onClick = { showDeleteDialog = true }, modifier = Modifier.size(38.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteOutline,
+                                contentDescription = stringResource(R.string.action_delete),
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        }
+    }
+
+    if (showDeleteDialog && activity != null) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.action_delete_workout_title)) },
+            text = { Text("\"${activity.title}\" and all its GPS trackpoints will be permanently removed.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        viewModel.deleteActivity(onBack)
+                    }
+                ) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun DetailHeroStat(
+    label: String,
+    value: String,
+    unit: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            if (unit.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = unit,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailCompactStat(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier) {
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontWeight = FontWeight.ExtraBold,
+                fontFeatureSettings = "tnum"
+            ),
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SplitRow(
+    split: SplitItem,
+    useMiles: Boolean,
+    fastestPace: Double,
+    slowestPace: Double
+) {
+    val speedRatio = if (slowestPace > fastestPace && split.paceSecondsPerKm > 0.0) {
+        1f - ((split.paceSecondsPerKm - fastestPace) / (slowestPace - fastestPace)).toFloat().coerceIn(0f, 1f)
+    } else {
+        1f
+    }
+    val barFraction by animateFloatAsState(
+        targetValue = (0.28f + 0.72f * speedRatio).coerceIn(0.28f, 1f),
+        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        label = "split_bar"
+    )
+    val isFastest = fastestPace > 0.0 && kotlin.math.abs(split.paceSecondsPerKm - fastestPace) < 0.5
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "${split.index}",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Black,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = if (isFastest) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(28.dp)
+            )
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(14.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(barFraction)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(
+                            if (isFastest) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.secondary
+                        )
+                )
+            }
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = FormatUtils.formatPace(split.paceSecondsPerKm, useMiles, false),
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                val eleText = FormatUtils.formatElevation(split.elevationDeltaMeters, useMiles)
+                Text(
+                    text = if (split.elevationDeltaMeters >= 0) "+$eleText" else eleText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
