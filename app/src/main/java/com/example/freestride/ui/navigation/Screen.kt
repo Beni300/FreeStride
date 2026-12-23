@@ -15,6 +15,9 @@ import com.example.freestride.R
 
 sealed class Screen(val route: String) {
     data object Onboarding : Screen("onboarding")
+
+    /** The one destination that holds all four tabs; Feed to Profile are pages in it, not destinations. */
+    data object Main : Screen("main")
     data object Feed : Screen("feed")
     data object Record : Screen("record")
     data object Stats : Screen("stats")
@@ -64,3 +67,5 @@ val bottomNavItems = listOf(
         unselectedIcon = Icons.Outlined.Person
     )
 )
+
+fun tabIndexOf(screen: Screen): Int = bottomNavItems.indexOfFirst { it.screen == screen }

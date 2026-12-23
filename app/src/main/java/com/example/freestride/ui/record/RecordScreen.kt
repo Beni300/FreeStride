@@ -276,6 +276,7 @@ fun RecordScreen(
             currentLocation = currentLoc,
             followUser = trackingState.status == TrackingStatus.RECORDING,
             recenterTrigger = recenterTrigger,
+            claimTouches = true,
             modifier = Modifier.fillMaxSize()
         )
 

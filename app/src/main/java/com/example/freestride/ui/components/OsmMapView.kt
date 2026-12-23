@@ -5,6 +5,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.view.MotionEvent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -206,7 +207,8 @@ fun OsmMapView(
     showStartFinishMarkers: Boolean = false,
     followUser: Boolean = false,
     fitRouteBounds: Boolean = false,
-    recenterTrigger: Int = 0
+    recenterTrigger: Int = 0,
+    claimTouches: Boolean = false
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -218,7 +220,15 @@ fun OsmMapView(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         val createMapView = { camera: DoubleArray ->
             Configuration.getInstance().userAgentValue = FreeStrideApp.OSM_USER_AGENT
-            MapView(context).apply {
+            object : MapView(context) {
+                // Inside a pager the first sideways move would otherwise be taken as a tab swipe
+                override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                    if (claimTouches && event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                    }
+                    return super.dispatchTouchEvent(event)
+                }
+            }.apply {
                 setTileSource(tileSourceFor(mapLayer))
                 setMultiTouchControls(true)
                 zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
