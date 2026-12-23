@@ -324,6 +324,8 @@ internal object LiquidGlassBackdropCache {
         val views = linkedSetOf<LiquidGlassView>()
         var sharedBitmap: Bitmap? = null
         var sharedCanvas: Canvas? = null
+        @Volatile
+        var externalBackdrop: Bitmap? = null
         val rootLoc = IntArray(2)
         var actualScaleX = SHARED_CAPTURE_SCALE
         var actualScaleY = SHARED_CAPTURE_SCALE
@@ -349,10 +351,23 @@ internal object LiquidGlassBackdropCache {
             }
             sharedBitmap = null
             sharedCanvas = null
+            externalBackdrop = null
         }
     }
 
     private val entries = WeakHashMap<View, RootEntry>()
+
+    fun setExternalBackdrop(root: View, bitmap: Bitmap?) {
+        val entry = entries[root] ?: return
+        entry.externalBackdrop = bitmap
+        if (bitmap != null && !bitmap.isRecycled) {
+            root.postInvalidateOnAnimation()
+        }
+    }
+
+    fun clearExternalBackdrop(root: View) {
+        entries[root]?.externalBackdrop = null
+    }
 
     @Volatile
     var activeCaptureDepth: Int = 0
@@ -405,6 +420,23 @@ internal object LiquidGlassBackdropCache {
         if (eligible.isEmpty()) return
         if (now < transitionActiveUntilMs) {
             lastTransitionCaptureMs = now
+        }
+
+        val ext = entry.externalBackdrop
+        if (ext != null && !ext.isRecycled) {
+            root.getLocationOnScreen(entry.rootLoc)
+            val extScaleX = ext.width.toFloat() / rw.toFloat()
+            val extScaleY = ext.height.toFloat() / rh.toFloat()
+            for (glassView in eligible) {
+                glassView.onSharedBackdropCaptured(
+                    sharedBitmap = ext,
+                    scaleX = extScaleX,
+                    scaleY = extScaleY,
+                    rootScreenX = entry.rootLoc[0],
+                    rootScreenY = entry.rootLoc[1]
+                )
+            }
+            return
         }
 
         val scale = minOf(

@@ -1,6 +1,8 @@
 package com.example.freestride.ui.flyover
 
 import android.annotation.SuppressLint
+import android.graphics.BitmapFactory
+import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.view.ViewGroup
@@ -55,7 +57,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,8 +75,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -87,13 +88,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.freestride.R
+import com.example.freestride.ui.components.AnimatedStickRunner
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.LiquidGlassBackdropCache
+import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.util.FormatUtils
 import kotlinx.coroutines.delay
 import org.json.JSONObject
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
 
 private val FlyoverSkySlate = Color(0xFF101720)
 
@@ -116,6 +122,8 @@ fun FlyoverScreen(
     )
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    val backdropExecutor = remember { Executors.newSingleThreadExecutor() }
+    val backdropDecoding = remember { AtomicBoolean(false) }
     var pageLoaded by remember { mutableStateOf(false) }
     var isMapReady by remember { mutableStateOf(false) }
     var preparingPhase by remember { mutableIntStateOf(0) }
@@ -174,12 +182,14 @@ fun FlyoverScreen(
     DisposableEffect(Unit) {
         onDispose {
             webViewRef?.apply {
+                LiquidGlassBackdropCache.clearExternalBackdrop(rootView)
                 stopLoading()
                 removeJavascriptInterface("AndroidFlyover")
                 removeJavascriptInterface("AndroidBridge")
                 destroy()
             }
             webViewRef = null
+            backdropExecutor.shutdownNow()
         }
     }
 
@@ -287,6 +297,32 @@ fun FlyoverScreen(
                                 @JavascriptInterface
                                 fun onOfflineError(reason: String) {
                                     post { offlineError = true }
+                                }
+
+                                @JavascriptInterface
+                                fun onBackdropFrame(base64Jpeg: String) {
+                                    if (base64Jpeg.isBlank() || backdropExecutor.isShutdown) return
+                                    if (!backdropDecoding.compareAndSet(false, true)) return
+                                    runCatching {
+                                        backdropExecutor.execute {
+                                            try {
+                                                val bytes = Base64.decode(base64Jpeg, Base64.DEFAULT)
+                                                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                                                if (bmp != null) {
+                                                    post {
+                                                        if (webViewRef === this@apply) {
+                                                            LiquidGlassBackdropCache.setExternalBackdrop(rootView, bmp)
+                                                        }
+                                                    }
+                                                }
+                                            } catch (_: Throwable) {
+                                            } finally {
+                                                backdropDecoding.set(false)
+                                            }
+                                        }
+                                    }.onFailure {
+                                        backdropDecoding.set(false)
+                                    }
                                 }
                             }
                             addJavascriptInterface(bridge, "AndroidFlyover")
@@ -641,7 +677,7 @@ fun FlyoverScreen(
             }
         }
 
-        // Pre-loading / Preparation overlay — hides map pop-in until MapLibre fires `idle`
+        // Pre-loading / Preparation overlay — full-screen Obsidian with animated FreeStride runner
         AnimatedVisibility(
             visible = !isMapReady && uiState.points.size >= 2 && !offlineError,
             exit = fadeOut(animationSpec = tween(durationMillis = 320))
@@ -649,73 +685,47 @@ fun FlyoverScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(FlyoverSkySlate),
+                    .background(BrandObsidian),
                 contentAlignment = Alignment.Center
             ) {
-                val prepContent: @Composable () -> Unit = {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 26.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            color = BrandVoltLime,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(42.dp)
-                        )
-                        Text(
-                            text = uiState.title.ifBlank { stringResource(R.string.flyover_title) },
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(
-                                if (preparingPhase == 0) R.string.flyover_preparing_terrain
-                                else R.string.flyover_smoothing_camera
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.78f)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        OutlinedButton(
-                            onClick = onBack,
-                            shape = CircleShape,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.30f))
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_cancel),
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-
-                if (useGlass) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    AnimatedStickRunner(modifier = Modifier.size(160.dp))
+                    Text(
+                        text = uiState.title.ifBlank { stringResource(R.string.flyover_title) },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = stringResource(
+                            if (preparingPhase == 0) R.string.flyover_preparing_terrain
+                            else R.string.flyover_smoothing_camera
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.70f)
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
                     Box(
                         modifier = Modifier
-                            .padding(horizontal = 32.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0E1013).copy(alpha = 0.28f))
-                                )
-                            )
-                            .border(1.dp, BrandVoltLime.copy(alpha = 0.45f), RoundedCornerShape(28.dp))
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f), CircleShape)
+                            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                            .clickable(onClick = onBack)
+                            .padding(horizontal = 24.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        prepContent()
-                    }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = BrandObsidian,
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
-                        modifier = Modifier.padding(horizontal = 32.dp)
-                    ) {
-                        prepContent()
+                        Text(
+                            text = stringResource(R.string.action_cancel),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
@@ -865,18 +875,27 @@ private fun FlyoverScrubber(
     }
 }
 
+private val FlyoverTextShadow = Shadow(
+    color = Color.Black.copy(alpha = 0.55f),
+    offset = Offset(0f, 1f),
+    blurRadius = 4f
+)
+
 @Composable
 private fun FlyoverHudMetric(label: String, value: String) {
     Column(horizontalAlignment = Alignment.Start) {
         Text(
             text = label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.72f),
+            style = MaterialTheme.typography.labelSmall.copy(shadow = FlyoverTextShadow),
+            color = Color.White.copy(alpha = 0.78f),
             maxLines = 1
         )
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFeatureSettings = "tnum",
+                shadow = FlyoverTextShadow
+            ),
             fontWeight = FontWeight.ExtraBold,
             color = Color.White,
             maxLines = 1
@@ -885,8 +904,9 @@ private fun FlyoverHudMetric(label: String, value: String) {
 }
 
 /**
- * Translucent Liquid Glass pill/card tuned specifically for compositing cleanly over a WebGL
- * 3D terrain `WebView` (zero opaque `#0E1013` fill blocking the scenery).
+ * Real refractive [LiquidGlassSurface] pill/card in `LIQUID_GLASS` mode (sampling the live 3D
+ * WebGL canvas frame via `LiquidGlassBackdropCache.setExternalBackdrop`), or clean tonal M3
+ * Expressive [Surface] in `STANDARD` mode.
  */
 @Composable
 private fun FlyoverOverlayPill(
@@ -898,21 +918,23 @@ private fun FlyoverOverlayPill(
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     if (useGlass) {
-        val fillBrush = if (isActive) {
-            Brush.verticalGradient(
-                listOf(BrandVoltLime.copy(alpha = 0.24f), BrandVoltLime.copy(alpha = 0.14f))
-            )
-        } else {
-            Brush.verticalGradient(
-                listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0E1013).copy(alpha = 0.20f))
-            )
-        }
-        val borderColor = if (isActive) BrandVoltLime else Color.White.copy(alpha = 0.30f)
-        Box(
-            modifier = modifier
-                .clip(shape)
-                .background(fillBrush, shape)
-                .border(if (isActive) 1.3.dp else 1.dp, borderColor, shape)
+        val isCard = cornerRadius >= 26.dp
+        LiquidGlassSurface(
+            modifier = modifier,
+            cornerRadius = cornerRadius,
+            blurRadius = if (isCard) 2.0.dp else 1.4.dp,
+            refractionHeight = if (isCard) 22.dp else 16.dp,
+            refractionStrength = if (isCard) 24.dp else 18.dp,
+            surfaceTint = if (isActive) {
+                BrandVoltLime.copy(alpha = 0.28f)
+            } else {
+                BrandObsidian.copy(alpha = 0.28f)
+            },
+            rimColor = if (isActive) BrandVoltLime else Color.White.copy(alpha = 0.34f),
+            rimWidth = if (isActive) 1.3.dp else 1.dp,
+            depthEffect = isCard,
+            defaultColor = BrandObsidian.copy(alpha = 0.35f),
+            contentColor = Color.White
         ) {
             content()
         }

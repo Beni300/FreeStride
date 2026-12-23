@@ -3,6 +3,10 @@ package com.example.freestride.ui.components
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -413,6 +417,54 @@ fun LaunchIntroOverlay(
                 .navigationBarsPadding()
                 .padding(bottom = 28.dp)
         )
+    }
+}
+
+/**
+ * Reusable looping animated stick-figure runner matching [LaunchIntroOverlay],
+ * used on the 3D Flyover preparing screen so loading feels unmistakably FreeStride.
+ */
+@Composable
+fun AnimatedStickRunner(
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "stick_runner")
+    val phaseState = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2f * PI.toFloat()),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 540, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "stick_runner_phase"
+    )
+    Canvas(modifier = modifier) {
+        val phase = phaseState.value
+        val pose = runningPose(phase)
+        val center = Offset(size.width * 0.5f, size.height * 0.5f)
+        val unit = size.minDimension * 0.42f
+        val strokeWidth = size.minDimension * 0.055f
+
+        fun pt(o: Offset): Offset = Offset(center.x + o.x * unit, center.y + o.y * unit)
+
+        val dashFrac = (phase / (2f * PI.toFloat()))
+        val dashX = dashFrac * 0.14f
+        drawLine(
+            color = BrandVoltLime.copy(alpha = 0.72f),
+            start = pt(Offset(-0.88f - dashX, -0.06f)),
+            end = pt(Offset(-0.56f - dashX, -0.06f)),
+            strokeWidth = strokeWidth * 0.5f,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            color = Color.White.copy(alpha = 0.40f),
+            start = pt(Offset(-0.78f - dashX * 0.7f, 0.18f)),
+            end = pt(Offset(-0.52f - dashX * 0.7f, 0.18f)),
+            strokeWidth = strokeWidth * 0.4f,
+            cap = StrokeCap.Round
+        )
+
+        drawStickFigure(pose, strokeWidth, ::pt)
     }
 }
 

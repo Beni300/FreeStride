@@ -52,6 +52,36 @@
       let pendingPayload = null;
       let tileErrors = 0;
       let offlineReported = false;
+      let lastBackdropMs = 0;
+      let backdropWarned = false;
+
+      const backdropCanvas = document.createElement("canvas");
+      backdropCanvas.width = 180;
+      backdropCanvas.height = 360;
+      const backdropCtx = backdropCanvas.getContext("2d");
+
+      function pushBackdropFrame(force) {
+        if (!map || !backdropCtx) return;
+        if (!window.AndroidFlyover || !window.AndroidFlyover.onBackdropFrame) return;
+        const now = performance.now();
+        if (!force && now - lastBackdropMs < 180) return;
+        lastBackdropMs = now;
+        try {
+          const glCanvas = map.getCanvas();
+          if (!glCanvas || glCanvas.width === 0 || glCanvas.height === 0) return;
+          backdropCtx.drawImage(glCanvas, 0, 0, backdropCanvas.width, backdropCanvas.height);
+          const url = backdropCanvas.toDataURL("image/jpeg", 0.65);
+          const comma = url.indexOf(",");
+          if (comma > 0) {
+            window.AndroidFlyover.onBackdropFrame(url.slice(comma + 1));
+          }
+        } catch (e) {
+          if (!backdropWarned) {
+            backdropWarned = true;
+            console.warn("backdrop capture failed: " + (e && e.message ? e.message : e));
+          }
+        }
+      }
 
       const BASE_DURATION_SEC = 28.0;
       const MIN_PITCH = 50;
@@ -78,6 +108,7 @@
           readyTimeoutId = null;
         }
         try {
+          pushBackdropFrame(true);
           if (window.AndroidFlyover && window.AndroidFlyover.onMapReady) {
             window.AndroidFlyover.onMapReady();
           } else if (window.AndroidBridge && window.AndroidBridge.onMapReady) {
@@ -119,14 +150,15 @@
             },
             openfreemap: {
               type: "vector",
-              url: "https://tiles.openfreemap.org/planet"
+              url: "https://tiles.openfreemap.org/planet",
+              maxzoom: 14
             }
           },
           light: {
             anchor: "viewport",
-            color: "#FFFFFF",
-            intensity: 0.45,
-            position: [1.5, 90, 60]
+            color: "#FFF4E0",
+            intensity: 0.65,
+            position: [1.5, 135, 45]
           },
           layers: [
             {
@@ -151,12 +183,20 @@
               },
               paint: {
                 "fill-extrusion-color": [
-                  "interpolate",
-                  ["linear"],
-                  ["coalesce", ["get", "render_height"], ["get", "height"], 10],
-                  0, "#DCE4EC",
-                  25, "#E6ECF2",
-                  60, "#F3F6FA"
+                  "coalesce",
+                  ["get", "colour"],
+                  ["get", "render_color"],
+                  ["get", "roof:colour"],
+                  [
+                    "interpolate",
+                    ["linear"],
+                    ["coalesce", ["get", "render_height"], ["get", "height"], 8],
+                    0, "#C7B299",
+                    8, "#B59E88",
+                    16, "#9E8D7C",
+                    30, "#7E848C",
+                    60, "#646D78"
+                  ]
                 ],
                 "fill-extrusion-height": [
                   "interpolate",
@@ -166,7 +206,7 @@
                   15.2, ["coalesce", ["get", "render_height"], ["get", "height"], 10]
                 ],
                 "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
-                "fill-extrusion-opacity": 1.0,
+                "fill-extrusion-opacity": 0.88,
                 "fill-extrusion-vertical-gradient": true
               }
             }
@@ -216,15 +256,19 @@
           }
         });
 
+        map.on("render", function () {
+          pushBackdropFrame(false);
+        });
+
         map.on("style.load", function () {
           mapReady = true;
           map.resize();
           try {
             map.setLight({
               anchor: "viewport",
-              color: "#FFFFFF",
-              intensity: 0.45,
-              position: [1.5, 90, 60]
+              color: "#FFF4E0",
+              intensity: 0.65,
+              position: [1.5, 135, 45]
             });
           } catch (_) {}
           console.log("style.load ok canvas=" + map.getCanvas().width + "x" + map.getCanvas().height);
