@@ -146,6 +146,7 @@
   <string name="label_activity_title">ชื่อกิจกรรม</string>
   <string name="label_sport_type">ประเภทกีฬา</string>
   <string name="action_save_activity">บันทึกกิจกรรม</string>
+  <string name="error_save_workout">บันทึกการออกกำลังกายไม่สำเร็จ โปรดลองอีกครั้ง</string>
   <string name="label_none">ไม่มี</string>
   <string name="label_min_elevation">ความสูงต่ำสุด</string>
   <string name="label_max_elevation">ความสูงสูงสุด</string>

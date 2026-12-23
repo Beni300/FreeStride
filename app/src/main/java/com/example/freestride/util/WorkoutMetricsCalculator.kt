@@ -75,6 +75,15 @@ object WorkoutMetricsCalculator {
         SportType.SNOWBOARD -> 33.0 // ~118.8 km/h
     }
 
+    /** Replaces unknown (non-finite) altitudes with the nearest earlier one, or the first known one. */
+    fun fillUnknownAltitudes(altitudes: List<Double>): List<Double> {
+        var last = altitudes.firstOrNull { it.isFinite() } ?: 0.0
+        return altitudes.map { altitude ->
+            if (altitude.isFinite()) last = altitude
+            last
+        }
+    }
+
     fun calculateElevationSummary(
         altitudes: List<Double>,
         hysteresisMeters: Double = DEFAULT_ELEVATION_HYSTERESIS_METERS

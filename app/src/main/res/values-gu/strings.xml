@@ -151,6 +151,7 @@
   <string name="label_activity_title">પ્રવૃત્તિનું શીર્ષક</string>
   <string name="label_sport_type">રમતનો પ્રકાર</string>
   <string name="action_save_activity">પ્રવૃત્તિ સાચવો</string>
+  <string name="error_save_workout">વર્કઆઉટ સાચવી શકાયું નહીં. કૃપા કરીને ફરી પ્રયાસ કરો.</string>
   <string name="label_none">કંઈ નહીં</string>
   <string name="label_min_elevation">ન્યૂનતમ ઊંચાઈ</string>
   <string name="label_max_elevation">મહત્તમ ઊંચાઈ</string>

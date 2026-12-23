@@ -151,6 +151,7 @@
   <string name="label_activity_title">Jardueraren izenburua</string>
   <string name="label_sport_type">Kirol mota</string>
   <string name="action_save_activity">Gorde jarduera</string>
+  <string name="error_save_workout">Ezin izan da entrenamendua gorde. Saiatu berriro.</string>
   <string name="label_none">Bat ere ez</string>
   <string name="label_min_elevation">Gutx. altuera</string>
   <string name="label_max_elevation">Geh. altuera</string>

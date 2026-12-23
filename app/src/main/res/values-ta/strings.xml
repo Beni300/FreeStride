@@ -151,6 +151,7 @@
   <string name="label_activity_title">செயல்பாட்டுத் தலைப்பு</string>
   <string name="label_sport_type">விளையாட்டு வகை</string>
   <string name="action_save_activity">செயல்பாட்டைச் சேமி</string>
+  <string name="error_save_workout">உடற்பயிற்சியைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.</string>
   <string name="label_none">ஏதுமில்லை</string>
   <string name="label_min_elevation">குறைந்த உயரம்</string>
   <string name="label_max_elevation">அதிக உயரம்</string>

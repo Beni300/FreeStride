@@ -151,6 +151,7 @@
   <string name="label_activity_title">Título da atividade</string>
   <string name="label_sport_type">Tipo de desporto</string>
   <string name="action_save_activity">Guardar atividade</string>
+  <string name="error_save_workout">Não foi possível guardar o treino. Tente novamente.</string>
   <string name="label_none">Nenhum</string>
   <string name="label_min_elevation">Altitude mín.</string>
   <string name="label_max_elevation">Altitude máx.</string>

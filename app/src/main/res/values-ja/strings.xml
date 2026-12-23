@@ -146,6 +146,7 @@
   <string name="label_activity_title">アクティビティ名</string>
   <string name="label_sport_type">スポーツの種類</string>
   <string name="action_save_activity">アクティビティを保存</string>
+  <string name="error_save_workout">ワークアウトを保存できませんでした。もう一度お試しください。</string>
   <string name="label_none">なし</string>
   <string name="label_min_elevation">最低標高</string>
   <string name="label_max_elevation">最高標高</string>

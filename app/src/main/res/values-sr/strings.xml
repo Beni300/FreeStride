@@ -156,6 +156,7 @@
   <string name="label_activity_title">Назив активности</string>
   <string name="label_sport_type">Врста спорта</string>
   <string name="action_save_activity">Сачувај активност</string>
+  <string name="error_save_workout">Тренинг није сачуван. Покушајте поново.</string>
   <string name="label_none">Ништа</string>
   <string name="label_min_elevation">Мин. висина</string>
   <string name="label_max_elevation">Макс. висина</string>

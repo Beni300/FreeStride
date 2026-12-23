@@ -151,6 +151,7 @@
   <string name="label_activity_title">Aktivitetstittel</string>
   <string name="label_sport_type">Idrettstype</string>
   <string name="action_save_activity">Lagre aktivitet</string>
+  <string name="error_save_workout">Kunne ikke lagre treningsøkten. Prøv igjen.</string>
   <string name="label_none">Ingen</string>
   <string name="label_min_elevation">Min. høyde</string>
   <string name="label_max_elevation">Maks. høyde</string>

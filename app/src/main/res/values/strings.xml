@@ -159,6 +159,7 @@
   <string name="label_activity_title">Activity Title</string>
   <string name="label_sport_type">Sport Type</string>
   <string name="action_save_activity">Save Activity</string>
+  <string name="error_save_workout">Couldn\'t save the workout. Please try again.</string>
   <string name="label_none">None</string>
   <string name="label_min_elevation">Min Elevation</string>
   <string name="label_max_elevation">Max Elevation</string>

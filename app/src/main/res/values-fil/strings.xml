@@ -151,6 +151,7 @@
   <string name="label_activity_title">Pamagat ng Aktibidad</string>
   <string name="label_sport_type">Uri ng Isport</string>
   <string name="action_save_activity">I-save ang Aktibidad</string>
+  <string name="error_save_workout">Hindi na-save ang workout. Pakisubukan muli.</string>
   <string name="label_none">Wala</string>
   <string name="label_min_elevation">Min na Taas</string>
   <string name="label_max_elevation">Max na Taas</string>

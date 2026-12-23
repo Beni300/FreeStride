@@ -151,6 +151,7 @@
   <string name="label_activity_title">उपक्रमाचे नाव</string>
   <string name="label_sport_type">खेळाचा प्रकार</string>
   <string name="action_save_activity">उपक्रम जतन करा</string>
+  <string name="error_save_workout">वर्कआउट जतन करता आले नाही. कृपया पुन्हा प्रयत्न करा.</string>
   <string name="label_none">काहीही नाही</string>
   <string name="label_min_elevation">किमान उंची</string>
   <string name="label_max_elevation">कमाल उंची</string>

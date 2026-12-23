@@ -151,6 +151,7 @@
   <string name="label_activity_title">Aktivitetstitel</string>
   <string name="label_sport_type">Sportstype</string>
   <string name="action_save_activity">Gem aktivitet</string>
+  <string name="error_save_workout">Træningen kunne ikke gemmes. Prøv igen.</string>
   <string name="label_none">Ingen</string>
   <string name="label_min_elevation">Min. højde</string>
   <string name="label_max_elevation">Maks. højde</string>

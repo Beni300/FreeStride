@@ -156,6 +156,7 @@
   <string name="label_activity_title">Titlu activitate</string>
   <string name="label_sport_type">Tip sport</string>
   <string name="action_save_activity">Salvează activitatea</string>
+  <string name="error_save_workout">Antrenamentul nu a putut fi salvat. Încearcă din nou.</string>
   <string name="label_none">Niciunul</string>
   <string name="label_min_elevation">Altitudine min.</string>
   <string name="label_max_elevation">Altitudine max.</string>

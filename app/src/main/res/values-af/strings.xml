@@ -151,6 +151,7 @@
   <string name="label_activity_title">Aktiwiteittitel</string>
   <string name="label_sport_type">Sportsoort</string>
   <string name="action_save_activity">Stoor Aktiwiteit</string>
+  <string name="error_save_workout">Kon nie die oefensessie stoor nie. Probeer asseblief weer.</string>
   <string name="label_none">Geen</string>
   <string name="label_min_elevation">Min. Hoogte</string>
   <string name="label_max_elevation">Maks. Hoogte</string>

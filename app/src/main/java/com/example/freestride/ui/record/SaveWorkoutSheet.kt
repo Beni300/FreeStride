@@ -1,5 +1,6 @@
 package com.example.freestride.ui.record
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.freestride.R
@@ -55,6 +59,7 @@ fun SaveWorkoutSheet(
     trackingState: LiveTrackingState,
     useMiles: Boolean,
     isSaving: Boolean,
+    @StringRes errorRes: Int? = null,
     availableGear: List<GearEntity> = emptyList(),
     onSave: (title: String, sportType: SportType, gearId: Long?) -> Unit,
     onDiscard: () -> Unit,
@@ -175,6 +180,15 @@ fun SaveWorkoutSheet(
             }
 
             Spacer(modifier = Modifier.height(2.dp))
+
+            if (errorRes != null) {
+                Text(
+                    text = stringResource(errorRes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

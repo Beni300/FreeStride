@@ -146,6 +146,7 @@
   <string name="label_activity_title">Judul Aktivitas</string>
   <string name="label_sport_type">Jenis Olahraga</string>
   <string name="action_save_activity">Simpan Aktivitas</string>
+  <string name="error_save_workout">Latihan tidak dapat disimpan. Silakan coba lagi.</string>
   <string name="label_none">Tidak ada</string>
   <string name="label_min_elevation">Ketinggian Min</string>
   <string name="label_max_elevation">Ketinggian Maks</string>

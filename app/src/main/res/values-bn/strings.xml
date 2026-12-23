@@ -151,6 +151,7 @@
   <string name="label_activity_title">কার্যক্রমের শিরোনাম</string>
   <string name="label_sport_type">খেলার ধরন</string>
   <string name="action_save_activity">কার্যক্রম সংরক্ষণ</string>
+  <string name="error_save_workout">ওয়ার্কআউট সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
   <string name="label_none">কোনোটি নয়</string>
   <string name="label_min_elevation">সর্বনিম্ন উচ্চতা</string>
   <string name="label_max_elevation">সর্বোচ্চ উচ্চতা</string>

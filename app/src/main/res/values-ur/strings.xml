@@ -151,6 +151,7 @@
   <string name="label_activity_title">سرگرمی کا عنوان</string>
   <string name="label_sport_type">کھیل کی قسم</string>
   <string name="action_save_activity">سرگرمی محفوظ کریں</string>
+  <string name="error_save_workout">ورزش محفوظ نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔</string>
   <string name="label_none">کوئی نہیں</string>
   <string name="label_min_elevation">کم از کم بلندی</string>
   <string name="label_max_elevation">زیادہ سے زیادہ بلندی</string>

@@ -151,6 +151,7 @@
   <string name="label_activity_title">Títol de l\'activitat</string>
   <string name="label_sport_type">Tipus d\'esport</string>
   <string name="action_save_activity">Desa l\'activitat</string>
+  <string name="error_save_workout">No s\'ha pogut desar l\'entrenament. Torna-ho a provar.</string>
   <string name="label_none">Cap</string>
   <string name="label_min_elevation">Altitud mín.</string>
   <string name="label_max_elevation">Altitud màx.</string>

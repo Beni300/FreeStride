@@ -151,6 +151,7 @@
   <string name="label_activity_title">Tevékenység címe</string>
   <string name="label_sport_type">Sportág</string>
   <string name="action_save_activity">Tevékenység mentése</string>
+  <string name="error_save_workout">Az edzést nem sikerült menteni. Próbáld újra.</string>
   <string name="label_none">Nincs</string>
   <string name="label_min_elevation">Min. magasság</string>
   <string name="label_max_elevation">Max. magasság</string>

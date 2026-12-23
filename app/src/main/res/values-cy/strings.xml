@@ -171,6 +171,7 @@
   <string name="label_activity_title">Teitl Gweithgaredd</string>
   <string name="label_sport_type">Math o Chwaraeon</string>
   <string name="action_save_activity">Cadw Gweithgaredd</string>
+  <string name="error_save_workout">Methwyd cadw\'r ymarfer. Rhowch gynnig arall arni.</string>
   <string name="label_none">Dim</string>
   <string name="label_min_elevation">Uchder Lleiaf</string>
   <string name="label_max_elevation">Uchder Mwyaf</string>

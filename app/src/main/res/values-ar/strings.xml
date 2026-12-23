@@ -171,6 +171,7 @@
   <string name="label_activity_title">عنوان النشاط</string>
   <string name="label_sport_type">نوع الرياضة</string>
   <string name="action_save_activity">حفظ النشاط</string>
+  <string name="error_save_workout">تعذّر حفظ التمرين. يُرجى المحاولة مرة أخرى.</string>
   <string name="label_none">لا شيء</string>
   <string name="label_min_elevation">أدنى ارتفاع</string>
   <string name="label_max_elevation">أقصى ارتفاع</string>

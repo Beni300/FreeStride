@@ -161,6 +161,7 @@
   <string name="label_activity_title">כותרת הפעילות</string>
   <string name="label_sport_type">סוג ספורט</string>
   <string name="action_save_activity">שמור פעילות</string>
+  <string name="error_save_workout">לא ניתן היה לשמור את האימון. נסו שוב.</string>
   <string name="label_none">ללא</string>
   <string name="label_min_elevation">גובה מינ\'</string>
   <string name="label_max_elevation">גובה מרבי</string>

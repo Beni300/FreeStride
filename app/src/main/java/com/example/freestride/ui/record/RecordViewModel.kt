@@ -21,6 +21,10 @@ import com.example.freestride.location.TrackingStateHolder
 import com.example.freestride.util.PolylineEncoder
 import com.example.freestride.util.WorkoutMetricsCalculator
 import com.example.freestride.widget.FreeStrideGlanceWidget
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +38,9 @@ class RecordViewModel(
     private val activityRepository: ActivityRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val trackingStateHolder: TrackingStateHolder,
-    private val gearDao: GearDao? = null
-) : ViewModel() {
+    private val gearDao: GearDao? = null,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+) : ViewModel(scope) {
 
     val trackingState: StateFlow<LiveTrackingState> = trackingStateHolder.state
 
@@ -59,12 +64,9 @@ class RecordViewModel(
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
-    private val _saveError = MutableStateFlow<String?>(null)
-    val saveError: StateFlow<String?> = _saveError.asStateFlow()
-
-    fun clearSaveError() {
-        _saveError.value = null
-    }
+    /** String resource to show in the save sheet; the workout is kept, so Save can be tapped again. */
+    private val _saveError = MutableStateFlow<Int?>(null)
+    val saveError: StateFlow<Int?> = _saveError.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -145,10 +147,11 @@ class RecordViewModel(
 
     fun dismissSaveSheet() {
         _showSaveSheet.value = false
+        _saveError.value = null
     }
 
     fun discardWorkout(context: Context) {
-        _showSaveSheet.value = false
+        dismissSaveSheet()
         LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_DISCARD)
         trackingStateHolder.reset()
     }
@@ -187,9 +190,12 @@ class RecordViewModel(
                     0.0
                 }
 
-                val eleSummary = WorkoutMetricsCalculator.calculateElevationSummary(
-                    snapshot.trackPoints.map { it.altitude }
-                )
+                val altitudes = WorkoutMetricsCalculator.fillUnknownAltitudes(snapshot.trackPoints.map { it.altitude })
+                val eleSummary = WorkoutMetricsCalculator.calculateElevationSummary(altitudes)
+                // The raw track includes lift rides, which must not count as climbing or descending
+                val rodeLift = snapshot.trackPoints.any { it.isLiftSegment }
+                val gain = if (rodeLift) snapshot.elevationGainMeters else maxOf(snapshot.elevationGainMeters, eleSummary.gainMeters)
+                val loss = if (rodeLift) snapshot.elevationLossMeters else maxOf(snapshot.elevationLossMeters, eleSummary.lossMeters)
                 val filteredMaxSpeed = WorkoutMetricsCalculator.calculateFilteredMaxSpeedMps(
                     speedsMps = snapshot.trackPoints.map { it.speedMps.toDouble() },
                     sportType = sportType
@@ -203,11 +209,11 @@ class RecordViewModel(
                     startTimeMillis = if (snapshot.startTimeMillis > 0L) snapshot.startTimeMillis else System.currentTimeMillis(),
                     durationMillis = duration,
                     distanceMeters = safeDist,
-                    elevationGainMeters = maxOf(snapshot.elevationGainMeters, eleSummary.gainMeters).takeIf { it.isFinite() } ?: 0.0,
+                    elevationGainMeters = gain.takeIf { it.isFinite() } ?: 0.0,
                     avgPaceSecondsPerKm = avgPace.takeIf { it.isFinite() } ?: 0.0,
                     encodedPolyline = encoded,
                     movingDurationMillis = movingMillis,
-                    elevationLossMeters = maxOf(snapshot.elevationLossMeters, eleSummary.lossMeters).takeIf { it.isFinite() } ?: 0.0,
+                    elevationLossMeters = loss.takeIf { it.isFinite() } ?: 0.0,
                     minElevationMeters = (if (eleSummary.hasValidAltitude) eleSummary.minMeters else snapshot.minElevationMeters).takeIf { it.isFinite() } ?: 0.0,
                     maxElevationMeters = (if (eleSummary.hasValidAltitude) eleSummary.maxMeters else snapshot.maxElevationMeters).takeIf { it.isFinite() } ?: 0.0,
                     maxSpeedMps = maxOf(snapshot.maxSpeedMps, filteredMaxSpeed).takeIf { it.isFinite() } ?: 0.0,
@@ -218,12 +224,12 @@ class RecordViewModel(
                     maxDownhillSpeedMps = snapshot.maxDownhillSpeedMps.takeIf { it.isFinite() } ?: 0.0,
                     gearId = gearId
                 )
-                val trackEntities = snapshot.trackPoints.map { pt ->
+                val trackEntities = snapshot.trackPoints.mapIndexed { i, pt ->
                     TrackPointEntity(
                         activityId = 0L,
                         latitude = pt.latitude,
                         longitude = pt.longitude,
-                        altitude = pt.altitude.takeIf { it.isFinite() } ?: 0.0,
+                        altitude = altitudes[i],
                         timestampMillis = pt.timestampMillis,
                         speedMps = pt.speedMps.takeIf { it.isFinite() } ?: 0f,
                         accuracyMeters = pt.accuracyMeters.takeIf { it.isFinite() } ?: 0f,
@@ -242,9 +248,11 @@ class RecordViewModel(
                 trackingStateHolder.reset()
                 _showSaveSheet.value = false
                 onSaved(savedId)
+            } catch (e: CancellationException) {
+                throw e
             } catch (t: Throwable) {
                 Log.e("RecordViewModel", "Failed to save workout", t)
-                _saveError.value = t.localizedMessage ?: "Failed to save workout"
+                _saveError.value = R.string.error_save_workout
             } finally {
                 _isSaving.value = false
             }

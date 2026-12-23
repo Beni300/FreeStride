@@ -99,7 +99,6 @@ import com.example.freestride.ui.components.OsmMapView
 import com.example.freestride.ui.components.ScrollableSymmetricalChipRow
 import com.example.freestride.ui.components.SegmentedOption
 import com.example.freestride.ui.components.SkiGloveControls
-import com.example.freestride.ui.components.TopStatusBannerHost
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
 import com.example.freestride.ui.theme.BrandObsidian
@@ -276,13 +275,6 @@ fun RecordScreen(
             followUser = trackingState.status == TrackingStatus.RECORDING,
             recenterTrigger = recenterTrigger,
             modifier = Modifier.fillMaxSize()
-        )
-
-        TopStatusBannerHost(
-            message = saveError,
-            onDismiss = { viewModel.clearSaveError() },
-            isError = true,
-            modifier = Modifier.align(Alignment.TopCenter)
         )
 
         // Top floating overlay: GPS status, status badges, optical Liquid Glass map controls, 6-sport row
@@ -932,6 +924,7 @@ fun RecordScreen(
             trackingState = trackingState,
             useMiles = prefs.useMiles,
             isSaving = isSaving,
+            errorRes = saveError,
             availableGear = activeGear,
             onSave = { title, sport, gearId ->
                 viewModel.saveWorkout(context, title, sport, gearId, onSaved = onWorkoutSaved)

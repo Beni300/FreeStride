@@ -151,6 +151,7 @@
   <string name="label_activity_title">ਗਤੀਵਿਧੀ ਦਾ ਸਿਰਲੇਖ</string>
   <string name="label_sport_type">ਖੇਡ ਦੀ ਕਿਸਮ</string>
   <string name="action_save_activity">ਗਤੀਵਿਧੀ ਸੰਭਾਲੋ</string>
+  <string name="error_save_workout">ਕਸਰਤ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ। ਕਿਰਪਾ ਕਰਕੇ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।</string>
   <string name="label_none">ਕੋਈ ਨਹੀਂ</string>
   <string name="label_min_elevation">ਘੱਟੋ-ਘੱਟ ਉਚਾਈ</string>
   <string name="label_max_elevation">ਵੱਧ ਤੋਂ ਵੱਧ ਉਚਾਈ</string>

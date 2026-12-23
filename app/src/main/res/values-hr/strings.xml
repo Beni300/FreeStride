@@ -156,6 +156,7 @@
   <string name="label_activity_title">Naziv aktivnosti</string>
   <string name="label_sport_type">Vrsta sporta</string>
   <string name="action_save_activity">Spremi aktivnost</string>
+  <string name="error_save_workout">Trening nije spremljen. Pokušajte ponovno.</string>
   <string name="label_none">Nema</string>
   <string name="label_min_elevation">Min. visina</string>
   <string name="label_max_elevation">Maks. visina</string>

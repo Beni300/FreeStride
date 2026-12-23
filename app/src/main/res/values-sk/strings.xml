@@ -161,6 +161,7 @@
   <string name="label_activity_title">Názov aktivity</string>
   <string name="label_sport_type">Druh športu</string>
   <string name="action_save_activity">Uložiť aktivitu</string>
+  <string name="error_save_workout">Tréning sa nepodarilo uložiť. Skúste to znova.</string>
   <string name="label_none">Žiadne</string>
   <string name="label_min_elevation">Min. výška</string>
   <string name="label_max_elevation">Max. výška</string>

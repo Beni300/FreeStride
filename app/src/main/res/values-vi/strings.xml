@@ -146,6 +146,7 @@
   <string name="label_activity_title">Tên hoạt động</string>
   <string name="label_sport_type">Loại hình thể thao</string>
   <string name="action_save_activity">Lưu hoạt động</string>
+  <string name="error_save_workout">Không thể lưu bài tập. Vui lòng thử lại.</string>
   <string name="label_none">Không có</string>
   <string name="label_min_elevation">Độ cao tối thiểu</string>
   <string name="label_max_elevation">Độ cao tối đa</string>

@@ -151,6 +151,7 @@
   <string name="label_activity_title">Heiti æfingar</string>
   <string name="label_sport_type">Íþróttagrein</string>
   <string name="action_save_activity">Vista æfingu</string>
+  <string name="error_save_workout">Ekki tókst að vista æfinguna. Reyndu aftur.</string>
   <string name="label_none">Enginn</string>
   <string name="label_min_elevation">Lægsta hæð</string>
   <string name="label_max_elevation">Hæsta hæð</string>

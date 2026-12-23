@@ -151,6 +151,7 @@
   <string name="label_activity_title">కార్యాచరణ శీర్షిక</string>
   <string name="label_sport_type">క్రీడ రకం</string>
   <string name="action_save_activity">కార్యాచరణ సేవ్ చేయి</string>
+  <string name="error_save_workout">వర్కౌట్‌ను సేవ్ చేయడం సాధ్యపడలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.</string>
   <string name="label_none">ఏదీ లేదు</string>
   <string name="label_min_elevation">కనిష్ట ఎత్తు</string>
   <string name="label_max_elevation">గరిష్ట ఎత్తు</string>

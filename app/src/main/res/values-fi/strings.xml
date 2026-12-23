@@ -151,6 +151,7 @@
   <string name="label_activity_title">Harjoituksen nimi</string>
   <string name="label_sport_type">Laji</string>
   <string name="action_save_activity">Tallenna harjoitus</string>
+  <string name="error_save_workout">Harjoitusta ei voitu tallentaa. Yritä uudelleen.</string>
   <string name="label_none">Ei mitään</string>
   <string name="label_min_elevation">Alin korkeus</string>
   <string name="label_max_elevation">Ylin korkeus</string>

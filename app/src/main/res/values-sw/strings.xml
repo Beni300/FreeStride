@@ -151,6 +151,7 @@
   <string name="label_activity_title">Jina la Shughuli</string>
   <string name="label_sport_type">Aina ya Mchezo</string>
   <string name="action_save_activity">Hifadhi Shughuli</string>
+  <string name="error_save_workout">Imeshindwa kuhifadhi mazoezi. Tafadhali jaribu tena.</string>
   <string name="label_none">Hakuna</string>
   <string name="label_min_elevation">Mwinuko wa Chini</string>
   <string name="label_max_elevation">Mwinuko wa Juu</string>

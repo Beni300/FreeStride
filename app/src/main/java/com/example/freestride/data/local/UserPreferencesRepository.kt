@@ -44,7 +44,9 @@ data class UserPreferences(
     val appIconVariant: AppIconVariant = AppIconVariant.OBSIDIAN
 )
 
-class UserPreferencesRepository(private val context: Context) {
+class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
+
+    constructor(context: Context) : this(context.dataStore)
 
     private object Keys {
         val ATHLETE_NAME = stringPreferencesKey("athlete_name")
@@ -71,7 +73,7 @@ class UserPreferencesRepository(private val context: Context) {
         val APP_ICON_VARIANT = stringPreferencesKey("app_icon_variant")
     }
 
-    val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
+    val preferences: Flow<UserPreferences> = dataStore.data.map { prefs ->
         UserPreferences(
             athleteName = prefs[Keys.ATHLETE_NAME]?.takeIf { it.isNotBlank() } ?: "Athlete",
             useMiles = prefs[Keys.USE_MILES] ?: false,
@@ -99,61 +101,61 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setAthleteName(name: String) {
-        context.dataStore.edit { it[Keys.ATHLETE_NAME] = name.trim().ifBlank { "Athlete" } }
+        dataStore.edit { it[Keys.ATHLETE_NAME] = name.trim().ifBlank { "Athlete" } }
     }
 
     suspend fun setAppIconVariant(variant: AppIconVariant) {
-        context.dataStore.edit { it[Keys.APP_ICON_VARIANT] = variant.name }
+        dataStore.edit { it[Keys.APP_ICON_VARIANT] = variant.name }
     }
 
     suspend fun setUseMiles(useMiles: Boolean) {
-        context.dataStore.edit { it[Keys.USE_MILES] = useMiles }
+        dataStore.edit { it[Keys.USE_MILES] = useMiles }
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.dataStore.edit { it[Keys.THEME_MODE] = mode.name }
+        dataStore.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
     suspend fun setAppearanceStyle(style: AppearanceStyle) {
-        context.dataStore.edit { it[Keys.APPEARANCE_STYLE] = style.name }
+        dataStore.edit { it[Keys.APPEARANCE_STYLE] = style.name }
     }
 
     suspend fun setPreferredSport(sportType: SportType) {
-        context.dataStore.edit { it[Keys.PREFERRED_SPORT] = sportType.name }
+        dataStore.edit { it[Keys.PREFERRED_SPORT] = sportType.name }
     }
 
     suspend fun setMapLayer(mapLayer: MapLayer) {
-        context.dataStore.edit { it[Keys.MAP_LAYER] = mapLayer.name }
+        dataStore.edit { it[Keys.MAP_LAYER] = mapLayer.name }
     }
 
     suspend fun setAutoPauseEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.AUTO_PAUSE_ENABLED] = enabled }
+        dataStore.edit { it[Keys.AUTO_PAUSE_ENABLED] = enabled }
     }
 
     suspend fun setAudioCuesEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.AUDIO_CUES_ENABLED] = enabled }
+        dataStore.edit { it[Keys.AUDIO_CUES_ENABLED] = enabled }
     }
 
     suspend fun setWeeklyGoals(distanceMeters: Double, verticalMeters: Double) {
-        context.dataStore.edit {
+        dataStore.edit {
             it[Keys.WEEKLY_DISTANCE_GOAL_METERS] = distanceMeters.coerceAtLeast(1000.0)
             it[Keys.WEEKLY_VERTICAL_GOAL_METERS] = verticalMeters.coerceAtLeast(50.0)
         }
     }
 
     suspend fun setHealthConnectEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.HEALTH_CONNECT_ENABLED] = enabled }
+        dataStore.edit { it[Keys.HEALTH_CONNECT_ENABLED] = enabled }
     }
 
     suspend fun setLocalBackupTreeUri(uri: String?) {
-        context.dataStore.edit {
+        dataStore.edit {
             if (uri.isNullOrBlank()) it.remove(Keys.LOCAL_BACKUP_TREE_URI)
             else it[Keys.LOCAL_BACKUP_TREE_URI] = uri
         }
     }
 
     suspend fun setDriveBackupConsent(enabled: Boolean, consented: Boolean) {
-        context.dataStore.edit {
+        dataStore.edit {
             it[Keys.DRIVE_BACKUP_ENABLED] = enabled
             it[Keys.DRIVE_BACKUP_CONSENTED] = consented
             if (!consented) it[Keys.PENDING_DRIVE_BACKUP] = false
@@ -161,15 +163,15 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun setPendingDriveBackup(pending: Boolean) {
-        context.dataStore.edit { it[Keys.PENDING_DRIVE_BACKUP] = pending }
+        dataStore.edit { it[Keys.PENDING_DRIVE_BACKUP] = pending }
     }
 
     suspend fun setLastBackupMillis(timestampMillis: Long) {
-        context.dataStore.edit { it[Keys.LAST_BACKUP_MILLIS] = timestampMillis }
+        dataStore.edit { it[Keys.LAST_BACKUP_MILLIS] = timestampMillis }
     }
 
     suspend fun setAppLanguage(languageTag: String?) {
-        context.dataStore.edit {
+        dataStore.edit {
             if (languageTag.isNullOrBlank()) it.remove(Keys.APP_LANGUAGE)
             else it[Keys.APP_LANGUAGE] = languageTag
         }
@@ -180,7 +182,7 @@ class UserPreferencesRepository(private val context: Context) {
         email: String?,
         provider: String
     ) {
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             if (!displayName.isNullOrBlank()) {
                 prefs[Keys.ACCOUNT_DISPLAY_NAME] = displayName.trim()
                 prefs[Keys.ATHLETE_NAME] = displayName.trim()
@@ -195,7 +197,7 @@ class UserPreferencesRepository(private val context: Context) {
     }
 
     suspend fun signOutAccount() {
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs.remove(Keys.ACCOUNT_DISPLAY_NAME)
             prefs.remove(Keys.ACCOUNT_EMAIL)
             prefs[Keys.AUTH_PROVIDER] = "local"
@@ -215,7 +217,7 @@ class UserPreferencesRepository(private val context: Context) {
         accountEmail: String? = null,
         authProvider: String = "local"
     ) {
-        context.dataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.ATHLETE_NAME] = athleteName.trim().ifBlank { "Athlete" }
             prefs[Keys.USE_MILES] = useMiles
             prefs[Keys.THEME_MODE] = themeMode.name

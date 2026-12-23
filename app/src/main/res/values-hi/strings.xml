@@ -151,6 +151,7 @@
   <string name="label_activity_title">गतिविधि का शीर्षक</string>
   <string name="label_sport_type">खेल का प्रकार</string>
   <string name="action_save_activity">गतिविधि सहेजें</string>
+  <string name="error_save_workout">वर्कआउट सहेजा नहीं जा सका। कृपया फिर से कोशिश करें।</string>
   <string name="label_none">कोई नहीं</string>
   <string name="label_min_elevation">न्यूनतम ऊँचाई</string>
   <string name="label_max_elevation">अधिकतम ऊँचाई</string>

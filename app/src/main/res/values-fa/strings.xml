@@ -151,6 +151,7 @@
   <string name="label_activity_title">عنوان فعالیت</string>
   <string name="label_sport_type">نوع ورزش</string>
   <string name="action_save_activity">ذخیره فعالیت</string>
+  <string name="error_save_workout">تمرین ذخیره نشد. لطفاً دوباره امتحان کنید.</string>
   <string name="label_none">هیچ‌کدام</string>
   <string name="label_min_elevation">حداقل ارتفاع</string>
   <string name="label_max_elevation">حداکثر ارتفاع</string>

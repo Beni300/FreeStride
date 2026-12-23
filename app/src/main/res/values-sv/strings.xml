@@ -151,6 +151,7 @@
   <string name="label_activity_title">Aktivitetstitel</string>
   <string name="label_sport_type">Sporttyp</string>
   <string name="action_save_activity">Spara aktivitet</string>
+  <string name="error_save_workout">Det gick inte att spara träningspasset. Försök igen.</string>
   <string name="label_none">Ingen</string>
   <string name="label_min_elevation">Min. höjd</string>
   <string name="label_max_elevation">Max. höjd</string>

@@ -151,6 +151,7 @@
   <string name="label_activity_title">Aktivite Başlığı</string>
   <string name="label_sport_type">Spor Türü</string>
   <string name="action_save_activity">Aktiviteyi Kaydet</string>
+  <string name="error_save_workout">Antrenman kaydedilemedi. Lütfen tekrar deneyin.</string>
   <string name="label_none">Yok</string>
   <string name="label_min_elevation">Min. Yükseklik</string>
   <string name="label_max_elevation">Maks. Yükseklik</string>

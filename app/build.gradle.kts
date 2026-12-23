@@ -54,6 +54,10 @@ android {
     lint {
         abortOnError = false
     }
+    testOptions {
+        // android.util.Log and friends do nothing in local unit tests instead of throwing
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 ksp {

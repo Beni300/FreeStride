@@ -151,6 +151,7 @@
   <string name="label_activity_title">Заглавие на активността</string>
   <string name="label_sport_type">Вид спорт</string>
   <string name="action_save_activity">Запази активността</string>
+  <string name="error_save_workout">Тренировката не можа да бъде запазена. Опитайте отново.</string>
   <string name="label_none">Няма</string>
   <string name="label_min_elevation">Мин. височина</string>
   <string name="label_max_elevation">Макс. височина</string>

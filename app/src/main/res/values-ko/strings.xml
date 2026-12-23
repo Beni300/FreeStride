@@ -146,6 +146,7 @@
   <string name="label_activity_title">활동 제목</string>
   <string name="label_sport_type">운동 종목</string>
   <string name="action_save_activity">활동 저장</string>
+  <string name="error_save_workout">운동을 저장하지 못했습니다. 다시 시도해 주세요.</string>
   <string name="label_none">없음</string>
   <string name="label_min_elevation">최저 고도</string>
   <string name="label_max_elevation">최고 고도</string>

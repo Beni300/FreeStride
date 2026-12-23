@@ -151,6 +151,7 @@
   <string name="label_activity_title">Titel van activiteit</string>
   <string name="label_sport_type">Sporttype</string>
   <string name="action_save_activity">Activiteit opslaan</string>
+  <string name="error_save_workout">De training kon niet worden opgeslagen. Probeer het opnieuw.</string>
   <string name="label_none">Geen</string>
   <string name="label_min_elevation">Min. hoogte</string>
   <string name="label_max_elevation">Max. hoogte</string>

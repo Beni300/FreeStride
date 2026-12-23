@@ -146,6 +146,7 @@
   <string name="label_activity_title">Tajuk Aktiviti</string>
   <string name="label_sport_type">Jenis Sukan</string>
   <string name="action_save_activity">Simpan Aktiviti</string>
+  <string name="error_save_workout">Senaman tidak dapat disimpan. Sila cuba lagi.</string>
   <string name="label_none">Tiada</string>
   <string name="label_min_elevation">Ketinggian Min</string>
   <string name="label_max_elevation">Ketinggian Maks</string>

@@ -45,10 +45,10 @@ class SkiLiftDetector(
         private set
     private var peakDescentAnchor: Double = Double.NEGATIVE_INFINITY
 
-    fun reset() {
+    fun reset(initialRuns: Int = 0) {
         window.clear()
         isOnLift = false
-        runsCount = 0
+        runsCount = initialRuns
         peakLiftAltitude = Double.NEGATIVE_INFINITY
         peakDescentAnchor = Double.NEGATIVE_INFINITY
     }

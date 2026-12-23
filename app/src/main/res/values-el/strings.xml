@@ -151,6 +151,7 @@
   <string name="label_activity_title">Τίτλος δραστηριότητας</string>
   <string name="label_sport_type">Τύπος αθλήματος</string>
   <string name="action_save_activity">Αποθήκευση</string>
+  <string name="error_save_workout">Δεν ήταν δυνατή η αποθήκευση της προπόνησης. Δοκιμάστε ξανά.</string>
   <string name="label_none">Κανένα</string>
   <string name="label_min_elevation">Ελάχ. υψόμετρο</string>
   <string name="label_max_elevation">Μέγ. υψόμετρο</string>

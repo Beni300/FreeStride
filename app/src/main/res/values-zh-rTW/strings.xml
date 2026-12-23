@@ -146,6 +146,7 @@
   <string name="label_activity_title">活動標題</string>
   <string name="label_sport_type">運動類型</string>
   <string name="action_save_activity">儲存活動</string>
+  <string name="error_save_workout">無法儲存訓練，請再試一次。</string>
   <string name="label_none">無</string>
   <string name="label_min_elevation">最低海拔</string>
   <string name="label_max_elevation">最高海拔</string>

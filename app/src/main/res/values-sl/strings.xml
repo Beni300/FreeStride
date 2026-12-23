@@ -161,6 +161,7 @@
   <string name="label_activity_title">Naziv aktivnosti</string>
   <string name="label_sport_type">Vrsta športa</string>
   <string name="action_save_activity">Shrani aktivnost</string>
+  <string name="error_save_workout">Vadbe ni bilo mogoče shraniti. Poskusite znova.</string>
   <string name="label_none">Brez</string>
   <string name="label_min_elevation">Najn. višina</string>
   <string name="label_max_elevation">Najv. višina</string>
