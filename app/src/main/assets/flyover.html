@@ -25,8 +25,10 @@
     (function () {
       let map = null;
       let routePoints = [];
+      let routeCoordsCache = [];
       let cameraPoints = []; // 7-point smoothed camera path (keeps rendered GPS track exact)
       let totalDistM = 0;
+      let lastDrawnProgress = -1;
       let currentLayer = "satellite";
       let cameraMode = "follow";
       let buildingsVisible = true;
@@ -61,10 +63,10 @@
       const backdropCtx = backdropCanvas.getContext("2d");
 
       function pushBackdropFrame(force) {
-        if (!map || !backdropCtx) return;
+        if (!map || !backdropCtx || document.hidden) return;
         if (!window.AndroidFlyover || !window.AndroidFlyover.onBackdropFrame) return;
         const now = performance.now();
-        if (!force && now - lastBackdropMs < 180) return;
+        if (!force && now - lastBackdropMs < 450) return;
         lastBackdropMs = now;
         try {
           const glCanvas = map.getCanvas();
@@ -115,8 +117,15 @@
             window.AndroidBridge.onMapReady();
           }
         } catch (_) {}
-        startLoop();
       }
+
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          stopLoop();
+        } else if (playing && mapReady) {
+          startLoop();
+        }
+      });
 
       if (typeof window.maplibregl === "undefined") {
         reportOffline("MapLibre GL script unavailable offline");
@@ -436,15 +445,16 @@
         return [[minLng, minLat], [maxLng, maxLat]];
       }
 
-      function updateRouteGeometry(p) {
+      function updateRouteGeometry(p, force) {
         if (!map || !map.getSource("route-active") || routePoints.length < 2) return null;
+        if (!force && Math.abs(p - lastDrawnProgress) < 0.002) {
+          return sampleListAtProgress(routePoints, p);
+        }
+        lastDrawnProgress = p;
         const sample = sampleListAtProgress(routePoints, p);
         if (!sample) return null;
 
-        const coords = [];
-        for (let i = 0; i <= sample.idx; i++) {
-          coords.push([routePoints[i].lng, routePoints[i].lat]);
-        }
+        const coords = routeCoordsCache.slice(0, sample.idx + 1);
         coords.push([sample.lng, sample.lat]);
 
         map.getSource("route-active").setData({
@@ -472,14 +482,15 @@
         if (routePoints.length < 2) return;
 
         cameraPoints = smoothCameraPath(routePoints);
+        routeCoordsCache = routePoints.map(p => [p.lng, p.lat]);
+        lastDrawnProgress = -1;
         totalDistM = Math.max(routePoints[routePoints.length - 1].distM || 1, 1);
         baseFollowZoom = totalDistM > 15000 ? 14.2 : (totalDistM > 4000 ? 14.9 : 15.6);
 
         ensureRouteLayers();
-        const fullCoords = routePoints.map(p => [p.lng, p.lat]);
         map.getSource("route-full").setData({
           type: "Feature",
-          geometry: { type: "LineString", coordinates: fullCoords },
+          geometry: { type: "LineString", coordinates: routeCoordsCache },
           properties: {}
         });
 
@@ -493,7 +504,7 @@
           camPitch = DEFAULT_PITCH;
           orbitBearing = camBearing;
         }
-        updateRouteGeometry(progress);
+        updateRouteGeometry(progress, true);
         map.jumpTo({
           center: [camLng, camLat],
           zoom: camZoom,
@@ -507,7 +518,8 @@
           readyTimeoutId = setTimeout(notifyReady, 7000);
           map.once("idle", notifyReady);
         } else {
-          startLoop();
+          pushBackdropFrame(true);
+          if (playing) startLoop();
         }
       }
 
@@ -523,21 +535,30 @@
         } catch (_) {}
       }
 
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastFrameMs = 0;
+      }
+
       function tick(now) {
+        if (!playing || !mapReady || document.hidden || routePoints.length < 2) {
+          stopLoop();
+          return;
+        }
         rafId = requestAnimationFrame(tick);
-        if (!mapReady || routePoints.length < 2) return;
         const dt = lastFrameMs > 0 ? Math.min((now - lastFrameMs) / 1000, 0.08) : 0.016;
         lastFrameMs = now;
 
-        if (playing) {
-          progress += (dt * speedMult) / BASE_DURATION_SEC;
-          if (progress >= 1) {
-            progress = 1;
-            playing = false;
-          }
+        progress += (dt * speedMult) / BASE_DURATION_SEC;
+        if (progress >= 1) {
+          progress = 1;
+          playing = false;
         }
 
-        const sample = updateRouteGeometry(progress);
+        const sample = updateRouteGeometry(progress, false);
         const camTarget = sampleListAtProgress(cameraPoints, progress);
         if (!sample || !camTarget) return;
 
@@ -564,10 +585,11 @@
         }
 
         reportProgress(sample, now);
+        if (!playing) stopLoop();
       }
 
       function startLoop() {
-        if (rafId !== null) return;
+        if (rafId !== null || !playing || !mapReady || document.hidden) return;
         lastFrameMs = 0;
         rafId = requestAnimationFrame(tick);
       }
@@ -594,6 +616,11 @@
         setPlaying: function (flag) {
           if (flag && progress >= 1) progress = 0;
           playing = !!flag;
+          if (playing) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
           const s = sampleListAtProgress(routePoints, progress);
           reportProgress(s, performance.now() + 200);
         },
@@ -602,7 +629,7 @@
         },
         seekTo: function (p) {
           progress = Math.max(0, Math.min(1, Number(p) || 0));
-          const s = updateRouteGeometry(progress);
+          const s = updateRouteGeometry(progress, true);
           const camT = sampleListAtProgress(cameraPoints, progress);
           if (camT && cameraMode === "follow" && mapReady) {
             camLat = camT.lat;
@@ -611,6 +638,7 @@
             camPitch = DEFAULT_PITCH;
             map.jumpTo({ center: [camLng, camLat], zoom: camZoom, pitch: camPitch, bearing: camBearing });
           }
+          pushBackdropFrame(true);
           reportProgress(s, performance.now() + 200);
         },
         setCameraMode: function (mode) {

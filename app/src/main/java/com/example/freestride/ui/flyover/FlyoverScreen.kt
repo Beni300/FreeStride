@@ -69,6 +69,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,6 +104,7 @@ import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 private val FlyoverSkySlate = Color(0xFF101720)
 
@@ -124,7 +126,7 @@ fun FlyoverScreen(
         label = "flyover_corner_morph"
     )
 
-    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    val webViewHolder = remember { AtomicReference<WebView?>(null) }
     val flyoverBackdropSource = remember { ExternalBackdropSource() }
     val isDisposed = remember { AtomicBoolean(false) }
     val backdropExecutor = remember { Executors.newSingleThreadExecutor() }
@@ -135,6 +137,7 @@ fun FlyoverScreen(
     var offlineError by remember { mutableStateOf(false) }
 
     var isPlaying by remember { mutableStateOf(false) }
+    var wasPlayingBeforeScrub by remember { mutableStateOf(false) }
     var speedMult by remember { mutableIntStateOf(1) }
     var isOrbitMode by remember { mutableStateOf(false) }
     var isTerrainLayer by remember { mutableStateOf(false) }
@@ -172,7 +175,7 @@ fun FlyoverScreen(
     }
 
     LaunchedEffect(pageLoaded, uiState.points) {
-        pushRouteToWebView(webViewRef)
+        pushRouteToWebView(webViewHolder.get())
     }
 
     // Start playback cleanly right after the preparing overlay starts fading out
@@ -180,22 +183,21 @@ fun FlyoverScreen(
         if (isMapReady) {
             delay(180L)
             isPlaying = true
-            webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.startPlayback();", null)
+            webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.startPlayback();", null)
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
             isDisposed.set(true)
-            backdropExecutor.shutdownNow()
-            flyoverBackdropSource.clear()
-            webViewRef?.apply {
+            webViewHolder.getAndSet(null)?.apply {
                 stopLoading()
                 removeJavascriptInterface("AndroidFlyover")
                 removeJavascriptInterface("AndroidBridge")
                 destroy()
             }
-            webViewRef = null
+            backdropExecutor.shutdownNow()
+            flyoverBackdropSource.clear()
             LiquidGlassBackdropCache.onTransitionSettled()
         }
     }
@@ -309,10 +311,11 @@ fun FlyoverScreen(
 
                                 @JavascriptInterface
                                 fun onBackdropFrame(base64Jpeg: String) {
-                                    if (isDisposed.get() || base64Jpeg.isBlank() || backdropExecutor.isShutdown) return
+                                    if (!isMapReady || isDisposed.get() || base64Jpeg.isBlank() || backdropExecutor.isShutdown) return
                                     if (!backdropDecoding.compareAndSet(false, true)) return
                                     runCatching {
                                         backdropExecutor.execute {
+                                            var handedOffToMain = false
                                             try {
                                                 if (isDisposed.get()) return@execute
                                                 val bytes = Base64.decode(base64Jpeg, Base64.DEFAULT)
@@ -322,19 +325,30 @@ fun FlyoverScreen(
                                                         bmp.recycle()
                                                         return@execute
                                                     }
-                                                    post {
-                                                        if (isDisposed.get() || webViewRef !== this@apply || !isAttachedToWindow || width <= 0 || height <= 0) {
-                                                            bmp.recycle()
-                                                            return@post
+                                                    handedOffToMain = true
+                                                    val posted = post {
+                                                        try {
+                                                            if (isDisposed.get() || webViewHolder.get() !== this@apply || !isAttachedToWindow || width <= 0 || height <= 0) {
+                                                                if (!bmp.isRecycled) bmp.recycle()
+                                                                return@post
+                                                            }
+                                                            val loc = IntArray(2)
+                                                            getLocationOnScreen(loc)
+                                                            flyoverBackdropSource.update(bmp, loc[0], loc[1], width, height)
+                                                        } finally {
+                                                            backdropDecoding.set(false)
                                                         }
-                                                        val loc = IntArray(2)
-                                                        getLocationOnScreen(loc)
-                                                        flyoverBackdropSource.update(bmp, loc[0], loc[1], width, height)
+                                                    }
+                                                    if (!posted) {
+                                                        if (!bmp.isRecycled) bmp.recycle()
+                                                        backdropDecoding.set(false)
                                                     }
                                                 }
                                             } catch (_: Throwable) {
                                             } finally {
-                                                backdropDecoding.set(false)
+                                                if (!handedOffToMain) {
+                                                    backdropDecoding.set(false)
+                                                }
                                             }
                                         }
                                     }.onFailure {
@@ -358,7 +372,7 @@ fun FlyoverScreen(
                             } else {
                                 loadUrl("file:///android_asset/flyover.html")
                             }
-                            webViewRef = this
+                            webViewHolder.set(this)
                         }
                     }
                 )
@@ -439,7 +453,7 @@ fun FlyoverScreen(
                             .clickable {
                                 isTerrainLayer = !isTerrainLayer
                                 val layer = if (isTerrainLayer) "terrain" else "satellite"
-                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setLayer('$layer');", null)
+                                webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setLayer('$layer');", null)
                             }
                     ) {
                         Row(
@@ -474,7 +488,7 @@ fun FlyoverScreen(
                             .clickable {
                                 isOrbitMode = !isOrbitMode
                                 val mode = if (isOrbitMode) "orbit" else "follow"
-                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setCameraMode('$mode');", null)
+                                webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setCameraMode('$mode');", null)
                             }
                     ) {
                         Row(
@@ -516,7 +530,7 @@ fun FlyoverScreen(
                             .height(40.dp)
                             .clickable {
                                 showBuildings = !showBuildings
-                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setBuildingsVisible($showBuildings);", null)
+                                webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setBuildingsVisible($showBuildings);", null)
                             }
                     ) {
                         Row(
@@ -568,7 +582,7 @@ fun FlyoverScreen(
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Text(
-                        text = "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM",
+                        text = stringResource(R.string.attribution_flyover),
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.88f),
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -607,12 +621,25 @@ fun FlyoverScreen(
                         // Single custom scrubber: one track, one volt-lime fill, one circular thumb
                         FlyoverScrubber(
                             progress = progress,
-                            onSeekStart = { isScrubbing = true },
+                            onSeekStart = {
+                                isScrubbing = true
+                                wasPlayingBeforeScrub = isPlaying
+                                if (isPlaying) {
+                                    isPlaying = false
+                                    webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying(false);", null)
+                                }
+                            },
                             onSeek = { next ->
                                 progress = next
-                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.seekTo($next);", null)
+                                webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.seekTo($next);", null)
                             },
-                            onSeekEnd = { isScrubbing = false },
+                            onSeekEnd = {
+                                isScrubbing = false
+                                if (wasPlayingBeforeScrub) {
+                                    isPlaying = true
+                                    webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying(true);", null)
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -631,7 +658,7 @@ fun FlyoverScreen(
                                     .clickable {
                                         val next = !isPlaying
                                         isPlaying = next
-                                        webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying($next);", null)
+                                        webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying($next);", null)
                                     }
                             ) {
                                 Row(
@@ -667,7 +694,7 @@ fun FlyoverScreen(
                                             .height(40.dp)
                                             .clickable {
                                                 speedMult = mult
-                                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setSpeed($mult);", null)
+                                                webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setSpeed($mult);", null)
                                             }
                                     ) {
                                         Box(
@@ -786,7 +813,7 @@ fun FlyoverScreen(
                                     context.assets.open("flyover.html").bufferedReader().use { it.readText() }
                                 }.getOrNull()
                                 if (html != null) {
-                                    webViewRef?.loadDataWithBaseURL(
+                                    webViewHolder.get()?.loadDataWithBaseURL(
                                         "https://freestride.local/",
                                         html,
                                         "text/html",
@@ -794,7 +821,7 @@ fun FlyoverScreen(
                                         null
                                     )
                                 } else {
-                                    webViewRef?.loadUrl("file:///android_asset/flyover.html")
+                                    webViewHolder.get()?.loadUrl("file:///android_asset/flyover.html")
                                 }
                             },
                             shape = CircleShape,
@@ -824,30 +851,33 @@ private fun FlyoverScrubber(
     modifier: Modifier = Modifier
 ) {
     val clamped = progress.coerceIn(0f, 1f)
+    val latestOnSeekStart by rememberUpdatedState(onSeekStart)
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val latestOnSeekEnd by rememberUpdatedState(onSeekEnd)
     Box(
         modifier = modifier
             .height(28.dp)
             .pointerInput(Unit) {
                 detectTapGestures { offset ->
                     val w = size.width.toFloat().coerceAtLeast(1f)
-                    onSeekStart()
-                    onSeek((offset.x / w).coerceIn(0f, 1f))
-                    onSeekEnd()
+                    latestOnSeekStart()
+                    latestOnSeek((offset.x / w).coerceIn(0f, 1f))
+                    latestOnSeekEnd()
                 }
             }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { offset ->
                         val w = size.width.toFloat().coerceAtLeast(1f)
-                        onSeekStart()
-                        onSeek((offset.x / w).coerceIn(0f, 1f))
+                        latestOnSeekStart()
+                        latestOnSeek((offset.x / w).coerceIn(0f, 1f))
                     },
-                    onDragEnd = { onSeekEnd() },
-                    onDragCancel = { onSeekEnd() },
+                    onDragEnd = { latestOnSeekEnd() },
+                    onDragCancel = { latestOnSeekEnd() },
                     onHorizontalDrag = { change, _ ->
                         change.consume()
                         val w = size.width.toFloat().coerceAtLeast(1f)
-                        onSeek((change.position.x / w).coerceIn(0f, 1f))
+                        latestOnSeek((change.position.x / w).coerceIn(0f, 1f))
                     }
                 )
             },
