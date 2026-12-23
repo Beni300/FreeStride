@@ -4,7 +4,7 @@ export default defineConfig({
   base: '/FreeStride/',
   title: 'FreeStride',
   description: '100% Free, Local-First GPS Fitness Tracker for Android with Liquid Glass & 3D Route Flyovers',
-  ignoreDeadLinks: true,
+  ignoreDeadLinks: false,
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/FreeStride/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#0E1013' }]
