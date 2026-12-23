@@ -29,6 +29,7 @@
       let cameraPoints = []; // 7-point smoothed camera path (keeps rendered GPS track exact)
       let totalDistM = 0;
       let lastDrawnProgress = -1;
+      let lastDrawnMs = 0;
       let currentLayer = "satellite";
       let cameraMode = "follow";
       let buildingsVisible = true;
@@ -54,7 +55,10 @@
       let pendingPayload = null;
       let tileErrors = 0;
       let offlineReported = false;
+      const BACKDROP_INTERVAL_MS = 50; // each capture costs the page ~20 ms; faster than this slows the map
+      let backdropEnabled = false; // switched on by the app only while glass pills sample the map
       let lastBackdropMs = 0;
+      let lastBackdropCamera = "";
       let backdropWarned = false;
 
       const backdropCanvas = document.createElement("canvas");
@@ -62,17 +66,20 @@
       backdropCanvas.height = 360;
       const backdropCtx = backdropCanvas.getContext("2d");
 
-      function pushBackdropFrame(force) {
-        if (!map || !backdropCtx || document.hidden) return;
-        if (!window.AndroidFlyover || !window.AndroidFlyover.onBackdropFrame) return;
+      // Call only from map "render"/"idle": the WebGL buffer is already cleared outside of them.
+      function captureBackdrop(force) {
+        if (!backdropEnabled || !backdropCtx || document.hidden) return;
         const now = performance.now();
-        if (!force && now - lastBackdropMs < 450) return;
+        const c = map.getCenter();
+        const camera = [c.lng, c.lat, map.getZoom(), map.getPitch(), map.getBearing()].join();
+        if (!force && (camera === lastBackdropCamera || now - lastBackdropMs < BACKDROP_INTERVAL_MS)) return;
         lastBackdropMs = now;
+        lastBackdropCamera = camera;
         try {
           const glCanvas = map.getCanvas();
           if (!glCanvas || glCanvas.width === 0 || glCanvas.height === 0) return;
           backdropCtx.drawImage(glCanvas, 0, 0, backdropCanvas.width, backdropCanvas.height);
-          const url = backdropCanvas.toDataURL("image/jpeg", 0.65);
+          const url = backdropCanvas.toDataURL("image/jpeg", 0.45);
           const comma = url.indexOf(",");
           if (comma > 0) {
             window.AndroidFlyover.onBackdropFrame(url.slice(comma + 1));
@@ -110,7 +117,6 @@
           readyTimeoutId = null;
         }
         try {
-          pushBackdropFrame(true);
           if (window.AndroidFlyover && window.AndroidFlyover.onMapReady) {
             window.AndroidFlyover.onMapReady();
           } else if (window.AndroidBridge && window.AndroidBridge.onMapReady) {
@@ -248,7 +254,7 @@
             fadeDuration: 0,
             maxTileCacheSize: 100,
             cancelPendingTileRequestsWhileZooming: true,
-            antialias: true,
+            canvasContextAttributes: { antialias: false },
             attributionControl: false
           });
         } catch (err) {
@@ -266,7 +272,11 @@
         });
 
         map.on("render", function () {
-          pushBackdropFrame(false);
+          captureBackdrop(false);
+        });
+        // Final frame once a paused map has settled. While playing, "idle" fires after every frame.
+        map.on("idle", function () {
+          if (!playing) captureBackdrop(true);
         });
 
         map.on("style.load", function () {
@@ -447,9 +457,11 @@
 
       function updateRouteGeometry(p, force) {
         if (!map || !map.getSource("route-active") || routePoints.length < 2) return null;
-        if (!force && Math.abs(p - lastDrawnProgress) < 0.002) {
+        const now = performance.now();
+        if (!force && (now - lastDrawnMs < 60 || Math.abs(p - lastDrawnProgress) < 0.002)) {
           return sampleListAtProgress(routePoints, p);
         }
+        lastDrawnMs = now;
         lastDrawnProgress = p;
         const sample = sampleListAtProgress(routePoints, p);
         if (!sample) return null;
@@ -518,7 +530,6 @@
           readyTimeoutId = setTimeout(notifyReady, 7000);
           map.once("idle", notifyReady);
         } else {
-          pushBackdropFrame(true);
           if (playing) startLoop();
         }
       }
@@ -558,7 +569,7 @@
           playing = false;
         }
 
-        const sample = updateRouteGeometry(progress, false);
+        const sample = updateRouteGeometry(progress, !playing);
         const camTarget = sampleListAtProgress(cameraPoints, progress);
         if (!sample || !camTarget) return;
 
@@ -638,7 +649,6 @@
             camPitch = DEFAULT_PITCH;
             map.jumpTo({ center: [camLng, camLat], zoom: camZoom, pitch: camPitch, bearing: camBearing });
           }
-          pushBackdropFrame(true);
           reportProgress(s, performance.now() + 200);
         },
         setCameraMode: function (mode) {
@@ -665,6 +675,11 @@
           pendingPayload = { points: routePoints, layer: currentLayer };
           mapReady = false;
           map.setStyle(buildStyle(currentLayer));
+        },
+        setBackdropEnabled: function (flag) {
+          backdropEnabled = !!flag;
+          lastBackdropCamera = "";
+          if (backdropEnabled && map) map.triggerRepaint();
         },
         setBuildingsVisible: function (flag) {
           buildingsVisible = !!flag;

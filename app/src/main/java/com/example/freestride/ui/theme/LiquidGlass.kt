@@ -69,7 +69,6 @@ fun glassContainerColor(
     translucentAlpha: Float = 0.72f
 ): Color {
     val mode = LocalGlassRenderMode.current
-    val externalBackdropSource = LocalExternalBackdropSource.current
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     return when (mode) {
         GlassRenderMode.STANDARD_SOLID -> defaultColor
@@ -267,7 +266,6 @@ fun GlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val mode = LocalGlassRenderMode.current
-    val externalBackdropSource = LocalExternalBackdropSource.current
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val containerColor = glassContainerColor(defaultColor, translucentAlpha)
     val border = glassBorderStroke(highlightAccent = highlightAccent)

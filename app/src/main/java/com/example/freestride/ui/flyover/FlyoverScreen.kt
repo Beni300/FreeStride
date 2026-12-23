@@ -1,6 +1,7 @@
 package com.example.freestride.ui.flyover
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import android.util.Log
@@ -116,7 +117,9 @@ fun FlyoverScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val useGlass = LocalGlassRenderMode.current != GlassRenderMode.STANDARD_SOLID
+    val glassMode = LocalGlassRenderMode.current
+    val useGlass = glassMode != GlassRenderMode.STANDARD_SOLID
+    val samplesBackdrop = glassMode == GlassRenderMode.BLUR_ONLY || glassMode == GlassRenderMode.FULL_AGSL_LENS
 
     var cornerExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { cornerExpanded = true }
@@ -128,9 +131,7 @@ fun FlyoverScreen(
 
     val webViewHolder = remember { AtomicReference<WebView?>(null) }
     val flyoverBackdropSource = remember { ExternalBackdropSource() }
-    val isDisposed = remember { AtomicBoolean(false) }
-    val backdropExecutor = remember { Executors.newSingleThreadExecutor() }
-    val backdropDecoding = remember { AtomicBoolean(false) }
+    val backdropPump = remember { BackdropFramePump(flyoverBackdropSource) }
     var pageLoaded by remember { mutableStateOf(false) }
     var isMapReady by remember { mutableStateOf(false) }
     var preparingPhase by remember { mutableIntStateOf(0) }
@@ -178,6 +179,12 @@ fun FlyoverScreen(
         pushRouteToWebView(webViewHolder.get())
     }
 
+    LaunchedEffect(pageLoaded, samplesBackdrop) {
+        if (pageLoaded) {
+            webViewHolder.get()?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setBackdropEnabled($samplesBackdrop);", null)
+        }
+    }
+
     // Start playback cleanly right after the preparing overlay starts fading out
     LaunchedEffect(isMapReady) {
         if (isMapReady) {
@@ -189,14 +196,8 @@ fun FlyoverScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            isDisposed.set(true)
-            webViewHolder.getAndSet(null)?.apply {
-                stopLoading()
-                removeJavascriptInterface("AndroidFlyover")
-                removeJavascriptInterface("AndroidBridge")
-                destroy()
-            }
-            backdropExecutor.shutdownNow()
+            webViewHolder.getAndSet(null)?.let(::destroyFlyoverWebView)
+            backdropPump.close()
             flyoverBackdropSource.clear()
             LiquidGlassBackdropCache.onTransitionSettled()
         }
@@ -311,49 +312,7 @@ fun FlyoverScreen(
 
                                 @JavascriptInterface
                                 fun onBackdropFrame(base64Jpeg: String) {
-                                    if (!isMapReady || isDisposed.get() || base64Jpeg.isBlank() || backdropExecutor.isShutdown) return
-                                    if (!backdropDecoding.compareAndSet(false, true)) return
-                                    runCatching {
-                                        backdropExecutor.execute {
-                                            var handedOffToMain = false
-                                            try {
-                                                if (isDisposed.get()) return@execute
-                                                val bytes = Base64.decode(base64Jpeg, Base64.DEFAULT)
-                                                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                                                if (bmp != null) {
-                                                    if (isDisposed.get()) {
-                                                        bmp.recycle()
-                                                        return@execute
-                                                    }
-                                                    handedOffToMain = true
-                                                    val posted = post {
-                                                        try {
-                                                            if (isDisposed.get() || webViewHolder.get() !== this@apply || !isAttachedToWindow || width <= 0 || height <= 0) {
-                                                                if (!bmp.isRecycled) bmp.recycle()
-                                                                return@post
-                                                            }
-                                                            val loc = IntArray(2)
-                                                            getLocationOnScreen(loc)
-                                                            flyoverBackdropSource.update(bmp, loc[0], loc[1], width, height)
-                                                        } finally {
-                                                            backdropDecoding.set(false)
-                                                        }
-                                                    }
-                                                    if (!posted) {
-                                                        if (!bmp.isRecycled) bmp.recycle()
-                                                        backdropDecoding.set(false)
-                                                    }
-                                                }
-                                            } catch (_: Throwable) {
-                                            } finally {
-                                                if (!handedOffToMain) {
-                                                    backdropDecoding.set(false)
-                                                }
-                                            }
-                                        }
-                                    }.onFailure {
-                                        backdropDecoding.set(false)
-                                    }
+                                    backdropPump.submit(this@apply, base64Jpeg)
                                 }
                             }
                             addJavascriptInterface(bridge, "AndroidFlyover")
@@ -372,9 +331,10 @@ fun FlyoverScreen(
                             } else {
                                 loadUrl("file:///android_asset/flyover.html")
                             }
-                            webViewHolder.set(this)
                         }
-                    }
+                    },
+                    update = { webViewHolder.set(it) },
+                    onRelease = { if (webViewHolder.compareAndSet(it, null)) destroyFlyoverWebView(it) }
                 )
             }
         }
@@ -839,6 +799,73 @@ fun FlyoverScreen(
     }
 }
 
+private fun destroyFlyoverWebView(webView: WebView) {
+    webView.stopLoading()
+    webView.removeJavascriptInterface("AndroidFlyover")
+    webView.removeJavascriptInterface("AndroidBridge")
+    webView.destroy()
+}
+
+/**
+ * Latest-wins JPEG decoder: one frame is in flight until the main thread has consumed it, and a
+ * newer frame replaces the waiting one, so the pills never work through a queue of old frames.
+ */
+private class BackdropFramePump(private val source: ExternalBackdropSource) {
+    private val executor = Executors.newSingleThreadExecutor()
+    private val waiting = AtomicReference<String?>(null)
+    private val inFlight = AtomicBoolean(false)
+
+    @Volatile
+    private var closed = false
+
+    fun submit(webView: WebView, base64Jpeg: String) {
+        waiting.set(base64Jpeg)
+        pump(webView)
+    }
+
+    fun close() {
+        closed = true
+        waiting.set(null)
+        executor.shutdownNow()
+    }
+
+    private fun pump(webView: WebView) {
+        if (closed || waiting.get() == null || !inFlight.compareAndSet(false, true)) return
+        val frame = waiting.getAndSet(null) ?: return finish(webView)
+        runCatching { executor.execute { decode(webView, frame) } }.onFailure { inFlight.set(false) }
+    }
+
+    private fun decode(webView: WebView, frame: String) {
+        val bmp = runCatching {
+            val bytes = Base64.decode(frame, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        }.getOrNull() ?: return finish(webView)
+        val posted = webView.post {
+            show(webView, bmp)
+            finish(webView)
+        }
+        if (!posted) {
+            bmp.recycle()
+            finish(webView)
+        }
+    }
+
+    private fun show(webView: WebView, bmp: Bitmap) {
+        if (closed || !webView.isAttachedToWindow || webView.width <= 0 || webView.height <= 0) {
+            bmp.recycle()
+            return
+        }
+        val loc = IntArray(2)
+        webView.getLocationOnScreen(loc)
+        source.update(bmp, loc[0], loc[1], webView.width, webView.height)
+    }
+
+    private fun finish(webView: WebView) {
+        inFlight.set(false)
+        pump(webView)
+    }
+}
+
 /**
  * Single custom timeline scrubber: one track, one #C6FF00 fill, one circular thumb.
  */
@@ -953,7 +980,7 @@ private fun FlyoverHudMetric(label: String, value: String) {
 
 /**
  * Real refractive [LiquidGlassSurface] pill/card in `LIQUID_GLASS` mode (sampling the live 3D
- * WebGL canvas frame via `LiquidGlassBackdropCache.setExternalBackdrop`), or clean tonal M3
+ * WebGL canvas frame via [ExternalBackdropSource]), or clean tonal M3
  * Expressive [Surface] in `STANDARD` mode.
  */
 @Composable

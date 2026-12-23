@@ -554,11 +554,13 @@ class ExternalBackdropSource {
     private var sourceScreenY: Int = 0
     private var sourceWidth: Int = 0
     private var sourceHeight: Int = 0
+    private var generation: Long = 0L
     private val views = linkedSetOf<LiquidGlassView>()
 
     fun update(newBitmap: Bitmap, screenX: Int, screenY: Int, widthPx: Int, heightPx: Int) {
         val prev = bitmap
         bitmap = newBitmap
+        generation++
         sourceScreenX = screenX
         sourceScreenY = screenY
         sourceWidth = widthPx
@@ -567,7 +569,7 @@ class ExternalBackdropSource {
             val scaleX = newBitmap.width.toFloat() / widthPx.toFloat()
             val scaleY = newBitmap.height.toFloat() / heightPx.toFloat()
             for (view in views.toList()) {
-                view.onExternalBackdropCaptured(newBitmap, scaleX, scaleY, screenX, screenY)
+                view.onExternalBackdropCaptured(newBitmap, scaleX, scaleY, screenX, screenY, generation)
             }
         }
         if (prev != null && prev !== newBitmap) {
@@ -601,7 +603,7 @@ class ExternalBackdropSource {
         if (bmp.isRecycled || sourceWidth <= 0 || sourceHeight <= 0) return
         val scaleX = bmp.width.toFloat() / sourceWidth.toFloat()
         val scaleY = bmp.height.toFloat() / sourceHeight.toFloat()
-        view.onExternalBackdropCaptured(bmp, scaleX, scaleY, sourceScreenX, sourceScreenY)
+        view.onExternalBackdropCaptured(bmp, scaleX, scaleY, sourceScreenX, sourceScreenY, generation)
     }
 }
 
@@ -620,8 +622,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -629,8 +630,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -638,8 +638,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -647,8 +646,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -656,8 +654,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -665,8 +662,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -674,8 +670,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -683,8 +678,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -693,8 +687,7 @@ class LiquidGlassView(context: Context) : View(context) {
             val clamped = value.coerceIn(0f, 1f)
             if (abs(field - clamped) > 0.005f) {
                 field = clamped
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -702,8 +695,7 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -731,8 +723,7 @@ class LiquidGlassView(context: Context) : View(context) {
                         LiquidGlassBackdropCache.register(this)
                     }
                 }
-                forceDirty = true
-                invalidate()
+                markDirty()
             }
         }
 
@@ -740,14 +731,13 @@ class LiquidGlassView(context: Context) : View(context) {
         set(value) {
             if (field != value) {
                 field = value
-                forceDirty = true
                 hasDrawnCurrentEffect = false
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     (value == GlassRenderMode.FROSTED_FALLBACK || value == GlassRenderMode.STANDARD_SOLID)
                 ) {
-                    setRenderEffect(null)
+                    clearRenderEffect()
                 }
-                invalidate()
+                markDirty()
             }
         }
 
@@ -770,6 +760,7 @@ class LiquidGlassView(context: Context) : View(context) {
     private var hasSlice: Boolean = false
     private var hasDrawnCurrentEffect: Boolean = false
     private var forceDirty: Boolean = true
+    private var lastEffectKey: List<Any>? = null
 
     // API 33+ shared single-pass AGSL RuntimeShader (compiled once per process)
     private val refractionShader: RuntimeShader?
@@ -791,6 +782,18 @@ class LiquidGlassView(context: Context) : View(context) {
             hasDrawnCurrentEffect = false
             invalidateWithHost()
             rootView?.postInvalidateOnAnimation()
+        }
+    }
+
+    private val externalRefreshRunnable = Runnable { externalBackdropSource?.dispatchTo(this) }
+
+    private fun markDirty() {
+        forceDirty = true
+        invalidate()
+        // No pre-draw capture runs for external sources, so a tint change while paused needs this
+        if (externalBackdropSource != null) {
+            removeCallbacks(externalRefreshRunnable)
+            post(externalRefreshRunnable)
         }
     }
 
@@ -821,11 +824,12 @@ class LiquidGlassView(context: Context) : View(context) {
 
     override fun onDetachedFromWindow() {
         removeCallbacks(initialSettleRunnable)
+        removeCallbacks(externalRefreshRunnable)
         externalBackdropSource?.detach(this)
         LiquidGlassBackdropCache.unregister(this)
         LiquidGlassSensorTracker.detach(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setRenderEffect(null)
+            clearRenderEffect()
         }
         localSliceCanvas = null
         val oldSlice = localSliceBitmap
@@ -865,7 +869,7 @@ class LiquidGlassView(context: Context) : View(context) {
 
     internal fun clearExternalSlice() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            setRenderEffect(null)
+            clearRenderEffect()
         }
         localSliceCanvas = null
         val oldSlice = localSliceBitmap
@@ -920,10 +924,11 @@ class LiquidGlassView(context: Context) : View(context) {
         scaleX: Float,
         scaleY: Float,
         sourceScreenX: Int,
-        sourceScreenY: Int
+        sourceScreenY: Int,
+        generation: Long
     ) {
         if (!shouldCaptureExternal()) return
-        applyBackdropBitmap(externalBitmap, scaleX, scaleY, sourceScreenX, sourceScreenY)
+        applyBackdropBitmap(externalBitmap, scaleX, scaleY, sourceScreenX, sourceScreenY, generation)
     }
 
     private fun applyBackdropBitmap(
@@ -931,7 +936,8 @@ class LiquidGlassView(context: Context) : View(context) {
         scaleX: Float,
         scaleY: Float,
         sourceScreenX: Int,
-        sourceScreenY: Int
+        sourceScreenY: Int,
+        externalGeneration: Long? = null
     ) {
         getLocationOnScreen(myLoc)
         val dx = (myLoc[0] - sourceScreenX).toFloat()
@@ -963,16 +969,21 @@ class LiquidGlassView(context: Context) : View(context) {
             depthEffect = depthEffect,
             rimTintColor = rimTintColor
         )
-        val newHash = LiquidGlassDirtyHash.computeFromBitmap(
-            bitmap = sourceBitmap,
-            left = left,
-            top = top,
-            width = sw,
-            height = sh,
-            cols = 6,
-            rows = 5,
-            stateBits = stateBits
-        )
+        // External frames carry a generation number, so their pixels never need sampling
+        val newHash = if (externalGeneration != null) {
+            stateBits * 1_000_003L + externalGeneration
+        } else {
+            LiquidGlassDirtyHash.computeFromBitmap(
+                bitmap = sourceBitmap,
+                left = left,
+                top = top,
+                width = sw,
+                height = sh,
+                cols = 6,
+                rows = 5,
+                stateBits = stateBits
+            )
+        }
 
         if (!forceDirty && hasSlice && newHash == lastHash) {
             // Backdrop and optical state are static: skip GPU blur & AGSL shader update completely
@@ -1007,11 +1018,24 @@ class LiquidGlassView(context: Context) : View(context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
+    private fun clearRenderEffect() {
+        lastEffectKey = null
+        setRenderEffect(null)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.S)
     private fun updateRenderEffect(lightX: Float, lightY: Float) {
         if (renderMode == GlassRenderMode.FROSTED_FALLBACK || renderMode == GlassRenderMode.STANDARD_SOLID) {
-            setRenderEffect(null)
+            clearRenderEffect()
             return
         }
+
+        val key = listOf<Any>(
+            renderMode, width, height, cornerRadiusPx, blurRadiusPx, refractionHeightPx, refractionStrengthPx,
+            depthEffect, motionAmount, lightX, lightY, tintColor, rimTintColor, isDarkMode
+        )
+        if (key == lastEffectKey) return
+        lastEffectKey = key
 
         // Stage C — Light GPU blur (clamped 1.5–6.5 px) preserving street labels & colors
         val safeBlur = blurRadiusPx.coerceIn(1.5f, 6.5f)
