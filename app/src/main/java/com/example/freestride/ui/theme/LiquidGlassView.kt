@@ -16,15 +16,42 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
 import java.lang.ref.WeakReference
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.WeakHashMap
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+
+private val liquidGlassMainHandler = Handler(Looper.getMainLooper())
+
+/**
+ * Defers Bitmap recycling so RenderThread and any queued UI posts finish reading before native
+ * pixel memory is freed (eliminating `Canvas: trying to use a recycled bitmap` crashes).
+ */
+private fun deferRecycle(bmp: Bitmap?, delayMs: Long = 200L) {
+    if (bmp == null || bmp.isRecycled) return
+    liquidGlassMainHandler.postDelayed({
+        if (!bmp.isRecycled) bmp.recycle()
+    }, delayMs)
+}
+
+/**
+ * Process-wide cached AGSL RuntimeShader on API 33+ so we compile once instead of per view.
+ */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private object SharedLiquidGlassShader {
+    val refractionShader: RuntimeShader? by lazy {
+        runCatching { RuntimeShader(LIQUID_GLASS_REFRACTION_AGSL) }.getOrNull()
+    }
+}
 
 /**
  * Pure-Kotlin sparse pixel-grid + optical-state hash used by Stage B (Dirty Hash Check)
@@ -56,6 +83,41 @@ object LiquidGlassDirtyHash {
                     h = h xor (argb.toLong() and 0xFFFFFFFFL)
                     h *= prime
                 }
+            }
+        }
+        h = h xor stateBits
+        h *= prime
+        return h
+    }
+
+    /**
+     * Samples ONLY the sparse `cols × rows` grid directly from [bitmap] without allocating or
+     * copying a full-region `IntArray` via `getPixels()`.
+     */
+    fun computeFromBitmap(
+        bitmap: Bitmap,
+        left: Int,
+        top: Int,
+        width: Int,
+        height: Int,
+        cols: Int = 6,
+        rows: Int = 5,
+        stateBits: Long = 0L
+    ): Long {
+        if (width <= 0 || height <= 0 || bitmap.isRecycled) return stateBits
+        var h = -0x340d631b7bdddcdbL
+        val prime = 0x100000001b3L
+        val maxX = (bitmap.width - 1).coerceAtLeast(0)
+        val maxY = (bitmap.height - 1).coerceAtLeast(0)
+        val safeCols = cols.coerceAtLeast(1)
+        val safeRows = rows.coerceAtLeast(1)
+        for (ry in 0 until safeRows) {
+            val y = (top + (((ry + 0.5f) / safeRows) * height).toInt()).coerceIn(0, maxY)
+            for (cx in 0 until safeCols) {
+                val x = (left + (((cx + 0.5f) / safeCols) * width).toInt()).coerceIn(0, maxX)
+                val argb = bitmap.getPixel(x, y)
+                h = h xor (argb.toLong() and 0xFFFFFFFFL)
+                h *= prime
             }
         }
         h = h xor stateBits
@@ -97,8 +159,8 @@ object LiquidGlassDirtyHash {
 
 /**
  * Ref-counted gravity/accelerometer tilt tracker providing low-pass filtered normalized tilt
- * `(tiltX, tiltY)` in `[-1f, 1f]` for sensor-driven specular highlights. Registers only while
- * at least one [LiquidGlassView] is attached.
+ * `(tiltX, tiltY)` in `[-1f, 1f]` for sensor-driven specular highlights. Keyed by owner identity
+ * so duplicate attaches never leak the sensor registration.
  */
 object LiquidGlassSensorTracker : SensorEventListener {
     @Volatile
@@ -109,16 +171,15 @@ object LiquidGlassSensorTracker : SensorEventListener {
     var tiltY: Float = -0.60f
         private set
 
-    private var refCount = 0
     private var sensorManager: SensorManager? = null
     private var activeSensor: Sensor? = null
-    private val listeners = mutableSetOf<() -> Unit>()
+    private val owners = IdentityHashMap<Any, () -> Unit>()
 
     @Synchronized
-    fun attach(context: Context, onChanged: () -> Unit) {
-        listeners.add(onChanged)
-        refCount++
-        if (refCount == 1) {
+    fun attach(context: Context, owner: Any, onChanged: () -> Unit) {
+        val wasEmpty = owners.isEmpty()
+        owners[owner] = onChanged
+        if (wasEmpty) {
             runCatching {
                 val sm = context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
                 sensorManager = sm
@@ -132,10 +193,8 @@ object LiquidGlassSensorTracker : SensorEventListener {
     }
 
     @Synchronized
-    fun detach(onChanged: () -> Unit) {
-        listeners.remove(onChanged)
-        refCount = (refCount - 1).coerceAtLeast(0)
-        if (refCount == 0) {
+    fun detach(owner: Any) {
+        if (owners.remove(owner) != null && owners.isEmpty()) {
             runCatching { sensorManager?.unregisterListener(this) }
             sensorManager = null
             activeSensor = null
@@ -153,7 +212,7 @@ object LiquidGlassSensorTracker : SensorEventListener {
         tiltX = newX
         tiltY = newY
         if (changed) {
-            val snapshot = synchronized(this) { listeners.toList() }
+            val snapshot = synchronized(this) { owners.values.toList() }
             snapshot.forEach { it() }
         }
     }
@@ -299,31 +358,41 @@ internal object LiquidGlassBackdropCache {
     private const val SHARED_CAPTURE_SCALE = 0.50f
     private const val MAX_DIM = 1280
     private const val TRANSITION_THROTTLE_MS = 180L
+    private const val MIN_CAPTURE_INTERVAL_MS = 32L
 
-    @Volatile
-    private var transitionActiveUntilMs: Long = 0L
+    private var nextTransitionToken: Long = 1L
 
-    @Volatile
-    private var lastTransitionCaptureMs: Long = 0L
-
-    fun notifyNavigationTransition(durationMs: Long = 460L) {
-        transitionActiveUntilMs = SystemClock.uptimeMillis() + durationMs
+    fun notifyNavigationTransition(durationMs: Long = 460L): Long {
+        val token = nextTransitionToken++
+        val until = SystemClock.uptimeMillis() + durationMs
+        entries.values.forEach { entry ->
+            entry.transitionToken = token
+            entry.transitionActiveUntilMs = until
+        }
+        return token
     }
 
-    fun onTransitionSettled() {
-        transitionActiveUntilMs = 0L
-        lastTransitionCaptureMs = 0L
+    fun onTransitionSettled(token: Long = 0L) {
         entries.values.forEach { entry ->
-            entry.views.forEach { it.requestBackdropRefresh() }
-            entry.rootRef.get()?.postInvalidateOnAnimation()
+            if (token == 0L || entry.transitionToken == token) {
+                entry.transitionActiveUntilMs = 0L
+                entry.lastTransitionCaptureMs = 0L
+                entry.lastCaptureMs = 0L
+                entry.views.forEach { it.requestBackdropRefresh() }
+                entry.rootRef.get()?.postInvalidateOnAnimation()
+            }
         }
     }
 
     private class RootEntry(root: View) {
         val rootRef = WeakReference(root)
-        val views = linkedSetOf<LiquidGlassView>()
+        val views: MutableSet<LiquidGlassView> = Collections.newSetFromMap(WeakHashMap())
         var sharedBitmap: Bitmap? = null
         var sharedCanvas: Canvas? = null
+        var transitionToken: Long = 0L
+        var transitionActiveUntilMs: Long = 0L
+        var lastTransitionCaptureMs: Long = 0L
+        var lastCaptureMs: Long = 0L
         val rootLoc = IntArray(2)
         var actualScaleX = SHARED_CAPTURE_SCALE
         var actualScaleY = SHARED_CAPTURE_SCALE
@@ -341,14 +410,18 @@ internal object LiquidGlassBackdropCache {
         }
 
         fun detachListener() {
-            val root = rootRef.get() ?: return
-            runCatching {
-                if (root.viewTreeObserver.isAlive) {
-                    root.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+            val root = rootRef.get()
+            if (root != null) {
+                runCatching {
+                    if (root.viewTreeObserver.isAlive) {
+                        root.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+                    }
                 }
             }
-            sharedBitmap = null
             sharedCanvas = null
+            val oldShared = sharedBitmap
+            sharedBitmap = null
+            deferRecycle(oldShared)
         }
     }
 
@@ -357,6 +430,15 @@ internal object LiquidGlassBackdropCache {
     @Volatile
     var activeCaptureDepth: Int = 0
         private set
+
+    private fun releaseRoot(root: View?, entry: RootEntry) {
+        entry.detachListener()
+        if (root != null) {
+            entries.remove(root)
+        } else {
+            entries.entries.removeAll { it.value === entry }
+        }
+    }
 
     fun register(view: LiquidGlassView) {
         val root = view.rootView ?: return
@@ -369,23 +451,20 @@ internal object LiquidGlassBackdropCache {
     fun unregister(view: LiquidGlassView) {
         val root = view.rootView
         if (root != null) {
-            entries[root]?.let { entry ->
+            val entry = entries[root]
+            if (entry != null) {
                 entry.views.remove(view)
                 if (entry.views.isEmpty()) {
-                    entry.detachListener()
-                    entries.remove(root)
+                    releaseRoot(root, entry)
                 }
+                return
             }
-            return
         }
-        // Fallback cleanup if rootView already cleared
-        val it = entries.entries.iterator()
-        while (it.hasNext()) {
-            val (_, entry) = it.next()
+        val snapshot = entries.entries.toList()
+        for ((key, entry) in snapshot) {
             entry.views.remove(view)
             if (entry.views.isEmpty()) {
-                entry.detachListener()
-                it.remove()
+                releaseRoot(key, entry)
             }
         }
     }
@@ -393,18 +472,25 @@ internal object LiquidGlassBackdropCache {
     private fun captureAndDispatch(entry: RootEntry) {
         if (activeCaptureDepth > 0) return
         val now = SystemClock.uptimeMillis()
-        if (now < transitionActiveUntilMs && (now - lastTransitionCaptureMs) < TRANSITION_THROTTLE_MS) {
+        if (now < entry.transitionActiveUntilMs && (now - entry.lastTransitionCaptureMs) < TRANSITION_THROTTLE_MS) {
             return
         }
-        val root = entry.rootRef.get() ?: return
+        if (now - entry.lastCaptureMs < MIN_CAPTURE_INTERVAL_MS) {
+            return
+        }
+        val root = entry.rootRef.get() ?: run {
+            releaseRoot(null, entry)
+            return
+        }
         val rw = root.width
         val rh = root.height
         if (rw <= 0 || rh <= 0) return
 
         val eligible = entry.views.filter { it.shouldCaptureFromShared() }
         if (eligible.isEmpty()) return
-        if (now < transitionActiveUntilMs) {
-            lastTransitionCaptureMs = now
+        entry.lastCaptureMs = now
+        if (now < entry.transitionActiveUntilMs) {
+            entry.lastTransitionCaptureMs = now
         }
 
         val scale = minOf(
@@ -419,9 +505,11 @@ internal object LiquidGlassBackdropCache {
 
         var bmp = entry.sharedBitmap
         if (bmp == null || bmp.isRecycled || bmp.width != bw || bmp.height != bh) {
+            val old = bmp
             bmp = runCatching { Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return
             entry.sharedBitmap = bmp
             entry.sharedCanvas = Canvas(bmp)
+            deferRecycle(old)
         }
         val capCanvas = entry.sharedCanvas ?: return
 
@@ -482,8 +570,8 @@ class ExternalBackdropSource {
                 view.onExternalBackdropCaptured(newBitmap, scaleX, scaleY, screenX, screenY)
             }
         }
-        if (prev != null && prev !== newBitmap && !prev.isRecycled) {
-            prev.recycle()
+        if (prev != null && prev !== newBitmap) {
+            deferRecycle(prev)
         }
     }
 
@@ -496,9 +584,7 @@ class ExternalBackdropSource {
             view.clearExternalSlice()
         }
         views.clear()
-        if (prev != null && !prev.isRecycled) {
-            prev.recycle()
-        }
+        deferRecycle(prev)
     }
 
     internal fun attach(view: LiquidGlassView) {
@@ -665,7 +751,6 @@ class LiquidGlassView(context: Context) : View(context) {
             }
         }
 
-    private var pixelBuffer: IntArray = IntArray(0)
     private var localSliceBitmap: Bitmap? = null
     private var localSliceCanvas: Canvas? = null
     private val myLoc = IntArray(2)
@@ -686,12 +771,13 @@ class LiquidGlassView(context: Context) : View(context) {
     private var hasDrawnCurrentEffect: Boolean = false
     private var forceDirty: Boolean = true
 
-    // API 33+ single-pass AGSL RuntimeShader (compiled ONCE at construction)
-    private val refractionShader: RuntimeShader? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        runCatching { RuntimeShader(LIQUID_GLASS_REFRACTION_AGSL) }.getOrNull()
-    } else {
-        null
-    }
+    // API 33+ shared single-pass AGSL RuntimeShader (compiled once per process)
+    private val refractionShader: RuntimeShader?
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            SharedLiquidGlassShader.refractionShader
+        } else {
+            null
+        }
 
     private val sensorListener: () -> Unit = {
         if (renderMode == GlassRenderMode.FULL_AGSL_LENS && isAttachedToWindow) {
@@ -721,7 +807,7 @@ class LiquidGlassView(context: Context) : View(context) {
         } else {
             LiquidGlassBackdropCache.register(this)
         }
-        LiquidGlassSensorTracker.attach(context, sensorListener)
+        LiquidGlassSensorTracker.attach(context, this, sensorListener)
         post {
             if (isAttachedToWindow) {
                 invalidateWithHost()
@@ -737,14 +823,16 @@ class LiquidGlassView(context: Context) : View(context) {
         removeCallbacks(initialSettleRunnable)
         externalBackdropSource?.detach(this)
         LiquidGlassBackdropCache.unregister(this)
-        LiquidGlassSensorTracker.detach(sensorListener)
-        localSliceBitmap = null
-        localSliceCanvas = null
-        hasSlice = false
-        hasDrawnCurrentEffect = false
+        LiquidGlassSensorTracker.detach(this)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             setRenderEffect(null)
         }
+        localSliceCanvas = null
+        val oldSlice = localSliceBitmap
+        localSliceBitmap = null
+        deferRecycle(oldSlice)
+        hasSlice = false
+        hasDrawnCurrentEffect = false
         super.onDetachedFromWindow()
     }
 
@@ -776,8 +864,13 @@ class LiquidGlassView(context: Context) : View(context) {
     }
 
     internal fun clearExternalSlice() {
-        localSliceBitmap = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            setRenderEffect(null)
+        }
         localSliceCanvas = null
+        val oldSlice = localSliceBitmap
+        localSliceBitmap = null
+        deferRecycle(oldSlice)
         hasSlice = false
         forceDirty = true
         hasDrawnCurrentEffect = false
@@ -854,13 +947,7 @@ class LiquidGlassView(context: Context) : View(context) {
         val sh = (bottom - top).coerceAtLeast(1)
         srcRect.set(left, top, left + sw, top + sh)
 
-        val needed = sw * sh
-        if (pixelBuffer.size < needed) {
-            pixelBuffer = IntArray(needed)
-        }
-
-        // Stage B — Sparse 6×5 pixel grid + optical state dirty hash check
-        sourceBitmap.getPixels(pixelBuffer, 0, sw, left, top, sw, sh)
+        // Stage B — Sparse 6×5 direct grid hash + optical state check (zero full-region getPixels copy)
         val touch = touchLightOffset
         val lightX = touch?.first ?: LiquidGlassSensorTracker.tiltX
         val lightY = touch?.second ?: LiquidGlassSensorTracker.tiltY
@@ -876,8 +963,10 @@ class LiquidGlassView(context: Context) : View(context) {
             depthEffect = depthEffect,
             rimTintColor = rimTintColor
         )
-        val newHash = LiquidGlassDirtyHash.compute(
-            pixels = pixelBuffer,
+        val newHash = LiquidGlassDirtyHash.computeFromBitmap(
+            bitmap = sourceBitmap,
+            left = left,
+            top = top,
             width = sw,
             height = sh,
             cols = 6,
@@ -893,12 +982,14 @@ class LiquidGlassView(context: Context) : View(context) {
             return
         }
 
-        // Copy slice into per-view Bitmap (never recycle while RenderThread may hold a reference)
+        // Copy slice into per-view Bitmap (defer recycle so RenderThread never reads a freed bitmap)
         var slice = localSliceBitmap
         if (slice == null || slice.isRecycled || slice.width != sw || slice.height != sh) {
+            val old = slice
             slice = runCatching { Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return
             localSliceBitmap = slice
             localSliceCanvas = Canvas(slice)
+            deferRecycle(old)
         }
         val sliceCanvas = localSliceCanvas ?: return
         sliceDstRect.set(0, 0, sw, sh)

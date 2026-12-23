@@ -373,9 +373,9 @@ private fun FreeStrideNavGraph(
     // Throttle software LiquidGlass backdrop captures while navigating so slide/fade runs at 60/120fps
     LaunchedEffect(currentRoute) {
         if (currentRoute != null) {
-            LiquidGlassBackdropCache.notifyNavigationTransition(480L)
+            val token = LiquidGlassBackdropCache.notifyNavigationTransition(480L)
             delay(500L)
-            LiquidGlassBackdropCache.onTransitionSettled()
+            LiquidGlassBackdropCache.onTransitionSettled(token)
         }
     }
 
