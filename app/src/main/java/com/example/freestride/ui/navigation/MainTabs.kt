@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectable
@@ -96,6 +97,7 @@ import kotlin.math.sign
 internal const val TAB_PILL_TAG = "tab_pill"
 private const val PAGE_PARALLAX = 1f / 8f
 private const val PILL_STRETCH = 0.4f // times at most 0.5, so the pill peaks at 1.2x mid-way
+private const val SWIPE_THRESHOLD = 0.35f // the default half screen feels stiff when pages barely move
 private const val ICON_BOUNCE_SCALE = 1.15f
 
 // Ends within a pixel, so the glass and map go back to full refresh as soon as the page looks settled
@@ -269,6 +271,7 @@ private fun TabPager(tabs: MainTabsState, modifier: Modifier, page: @Composable 
         modifier = modifier.fillMaxSize(),
         // Every tab stays composed, so Record's map is never torn down by a tab switch
         beyondViewportPageCount = bottomNavItems.lastIndex,
+        flingBehavior = PagerDefaults.flingBehavior(tabs.pagerState, snapPositionalThreshold = SWIPE_THRESHOLD),
         userScrollEnabled = !tabs.isSkipping,
         key = { bottomNavItems[it].screen.route }
     ) { index ->
