@@ -15,7 +15,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +33,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -46,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,6 +63,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -69,7 +72,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -109,6 +111,13 @@ private inline fun <reified T : ViewModel> simpleFactory(
     override fun <VM : ViewModel> create(modelClass: Class<VM>): VM = creator() as VM
 }
 
+// Anchored on Feed, not the graph's start: that is Onboarding on first launch, and already popped by then
+private fun NavHostController.navigateToTab(route: String) = navigate(route) {
+    popUpTo(Screen.Feed.route) { saveState = true }
+    launchSingleTop = true
+    restoreState = true
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun FreeStrideNavHost(
@@ -129,13 +138,7 @@ fun FreeStrideNavHost(
     LaunchedEffect(quickStartSport) {
         if (quickStartSport != null) {
             appContainer.trackingStateHolder.update { it.copy(sportType = quickStartSport) }
-            navController.navigate(Screen.Record.route) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = true
-            }
+            navController.navigateToTab(Screen.Record.route)
             onQuickStartHandled()
         }
     }
@@ -158,18 +161,12 @@ fun FreeStrideNavHost(
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = {
-                                    navController.navigate(item.screen.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
+                                    navController.navigateToTab(item.screen.route)
                                 },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = label
+                                        contentDescription = null
                                     )
                                 },
                                 label = { Text(label) }
@@ -197,9 +194,8 @@ fun FreeStrideNavHost(
                 contentColor = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.fillMaxSize()
             ) {
-                CompositionLocalProvider(
-                    LocalFloatingNavBottomPadding provides if (showBottomBar) 96.dp else 0.dp
-                ) {
+                // Only tab screens read this; keeping it constant stops them jumping while a detail opens
+                CompositionLocalProvider(LocalFloatingNavBottomPadding provides 96.dp) {
                     FreeStrideNavGraph(
                         navController = navController,
                         appContainer = appContainer,
@@ -215,13 +211,7 @@ fun FreeStrideNavHost(
                     selectedIndex = selectedIndex,
                     onTabSelected = { index ->
                         val item = bottomNavItems[index]
-                        navController.navigate(item.screen.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
+                        navController.navigateToTab(item.screen.route)
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -258,13 +248,16 @@ private fun FloatingLiquidGlassBottomBar(
         val tabWidth = innerMaxWidth / tabCount
         // Modifier.offset(x) already mirrors Start→End in RTL layouts
         val targetOffset = tabWidth * selectedIndex
-        val animatedOffset by animateDpAsState(
+        val animatedOffset = animateDpAsState(
             targetValue = targetOffset,
             animationSpec = spring(dampingRatio = 0.78f, stiffness = 350f),
             label = "glass_tab_indicator"
         )
-        val glideProgress = (abs(animatedOffset.value - targetOffset.value) / tabWidth.value.coerceAtLeast(1f))
-            .coerceIn(0f, 1f)
+        // Read only while laying out and drawing, so a glide does not recompose the bar every frame
+        val glideProgress = {
+            (abs(animatedOffset.value.value - targetOffset.value) / tabWidth.value.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
+        val isGliding by remember(targetOffset, tabWidth) { derivedStateOf { glideProgress() > 0.02f } }
 
         LiquidGlassSurface(
             modifier = Modifier.fillMaxSize(),
@@ -273,7 +266,7 @@ private fun FloatingLiquidGlassBottomBar(
             refractionHeight = 22.dp,
             refractionStrength = 24.dp,
             depthEffect = false,
-            isMoving = glideProgress > 0.02f,
+            isMoving = isGliding,
             surfaceTint = surfaceTint
         ) {
             Box(
@@ -285,19 +278,22 @@ private fun FloatingLiquidGlassBottomBar(
                 // Smooth gliding capsule highlight with subtle mid-flight horizontal stretch
                 Box(
                     modifier = Modifier
-                        .offset(x = animatedOffset)
+                        .offset { IntOffset(animatedOffset.value.roundToPx(), 0) }
                         .width(tabWidth)
                         .fillMaxHeight()
                         .graphicsLayer {
-                            scaleX = 1f + glideProgress * 0.14f
-                            scaleY = 1f - glideProgress * 0.04f
+                            val progress = glideProgress()
+                            scaleX = 1f + progress * 0.14f
+                            scaleY = 1f - progress * 0.04f
                         }
                         .clip(capsuleShape)
                         .background(indicatorColor)
                 )
 
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .selectableGroup(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     bottomNavItems.forEachIndexed { index, item ->
@@ -313,7 +309,8 @@ private fun FloatingLiquidGlassBottomBar(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .clip(capsuleShape)
-                                .clickable(
+                                .selectable(
+                                    selected = selected,
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null,
                                     role = Role.Tab,
@@ -329,7 +326,7 @@ private fun FloatingLiquidGlassBottomBar(
                         ) {
                             Icon(
                                 imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                contentDescription = label,
+                                contentDescription = null,
                                 tint = tint,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -502,13 +499,7 @@ private fun FreeStrideNavGraph(
                     navController.navigate(Screen.ActivityDetail.createRoute(id, justSaved = false))
                 },
                 onStartRecordingClick = {
-                    navController.navigate(Screen.Record.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
-                        }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
+                    navController.navigateToTab(Screen.Record.route)
                 },
                 modifier = contentStatusBarMod
             )
@@ -617,9 +608,7 @@ private fun FreeStrideNavGraph(
                 onBack = { navController.popBackStack() },
                 onDoneToFeed = {
                     navController.navigate(Screen.Feed.route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            inclusive = false
-                        }
+                        popUpTo(Screen.Feed.route)
                         launchSingleTop = true
                     }
                 },

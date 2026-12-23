@@ -30,7 +30,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleLaunchIntent(intent)
+        // A recreated activity still holds its launch intent; replaying it would jump back to Record
+        if (savedInstanceState == null) handleLaunchIntent(intent)
         val appContainer = (application as FreeStrideApp).container
 
         setContent {
