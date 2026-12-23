@@ -9,10 +9,13 @@ import com.example.freestride.data.model.PersonalRecords
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.StatsUiState
 import com.example.freestride.util.GoalsCalculator
+import com.example.freestride.util.PersonalRecordsCalculator
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import java.time.LocalDate
@@ -53,15 +56,7 @@ class StatsViewModel(
             )
         }
 
-        val runs = allActivities.filter { SportType.fromString(it.sportType) == SportType.RUN }
-        val rides = allActivities.filter { SportType.fromString(it.sportType) == SportType.RIDE }
-
-        val longestRun = runs.maxByOrNull { it.distanceMeters }
-        val longestRide = rides.maxByOrNull { it.distanceMeters }
-        val fastest = filtered
-            .filter { it.distanceMeters >= 100.0 && it.avgPaceSecondsPerKm > 0.0 }
-            .minByOrNull { it.avgPaceSecondsPerKm }
-        val biggestClimb = filtered.maxByOrNull { it.elevationGainMeters }
+        val personalRecords = PersonalRecordsCalculator.compute(allActivities, filtered)
 
         val goalProgress = GoalsCalculator.calculateWeeklyProgress(
             activityStartTimesMillis = allActivities.map { it.startTimeMillis },
@@ -88,19 +83,12 @@ class StatsViewModel(
             totalDurationMillis = filtered.sumOf { it.durationMillis },
             totalElevationGainMeters = filtered.sumOf { it.elevationGainMeters },
             totalWorkouts = filtered.size,
-            personalRecords = PersonalRecords(
-                longestRunMeters = longestRun?.distanceMeters ?: 0.0,
-                longestRunTitle = longestRun?.title,
-                longestRideMeters = longestRide?.distanceMeters ?: 0.0,
-                longestRideTitle = longestRide?.title,
-                fastestPaceSecPerKm = fastest?.avgPaceSecondsPerKm,
-                fastestPaceTitle = fastest?.title,
-                biggestClimbMeters = biggestClimb?.elevationGainMeters ?: 0.0,
-                biggestClimbTitle = biggestClimb?.title
-            ),
+            personalRecords = personalRecords,
             useMiles = prefs.useMiles
         )
-    }.stateIn(
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = StatsUiState()

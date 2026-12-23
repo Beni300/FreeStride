@@ -3,6 +3,9 @@ package com.example.freestride.ui.profile
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,8 +46,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -54,9 +55,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -66,15 +70,19 @@ import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.freestride.R
 import com.example.freestride.backup.DriveBackupManager
+import com.example.freestride.data.model.AppIconVariant
 import com.example.freestride.data.model.AppearanceStyle
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.ThemeMode
+import com.example.freestride.widget.FreeStrideGlanceWidget
+import kotlinx.coroutines.launch
 import com.example.freestride.integration.HealthConnectManager
 import com.example.freestride.ui.components.LanguagePickerDialog
 import com.example.freestride.ui.components.OfflineMapsSheet
 import com.example.freestride.ui.components.ScrollableSymmetricalChipRow
 import com.example.freestride.ui.components.SegmentedOption
 import com.example.freestride.ui.components.SymmetricalSegmentedPill
+import com.example.freestride.ui.components.TopStatusBannerHost
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
 import com.example.freestride.ui.theme.BrandVoltLime
@@ -93,7 +101,7 @@ fun ProfileScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     var editingName by remember { mutableStateOf(false) }
     var draftName by remember(uiState.preferences.athleteName) {
@@ -175,13 +183,6 @@ fun ProfileScreen(
             .addOnFailureListener {
                 viewModel.markDriveQueuePending()
             }
-    }
-
-    LaunchedEffect(message) {
-        message?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearMessage()
-        }
     }
 
     Box(
@@ -402,6 +403,55 @@ fun ProfileScreen(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(stringResource(R.string.label_app_icon), style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(
+                                Triple(AppIconVariant.OBSIDIAN, R.string.icon_obsidian, listOf(Color(0xFF0E1013), Color(0xFF1F2228))),
+                                Triple(AppIconVariant.LIQUID_GLASS, R.string.icon_liquid_glass, listOf(Color(0xFF283444), Color(0xFF0E131B))),
+                                Triple(AppIconVariant.ALPINE_BLUE, R.string.icon_alpine_blue, listOf(Color(0xFF0B2545), Color(0xFF164E63)))
+                            ).forEach { (variant, labelRes, gradColors) ->
+                                val selected = uiState.preferences.appIconVariant == variant
+                                val dotColor = if (variant == AppIconVariant.ALPINE_BLUE) Color(0xFF38BDF8) else BrandVoltLime
+                                Surface(
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = if (selected) BorderStroke(1.8.dp, dotColor) else null,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { viewModel.setAppIconVariant(context, variant) }
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .background(Brush.linearGradient(gradColors), RoundedCornerShape(10.dp)),
+                                            contentAlignment = Alignment.TopEnd
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(6.dp)
+                                                    .size(7.dp)
+                                                    .background(dotColor, CircleShape)
+                                            )
+                                        }
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -434,7 +484,10 @@ fun ProfileScreen(
                                 SegmentedOption(true, stringResource(R.string.label_units_mi))
                             ),
                             selectedValue = uiState.preferences.useMiles,
-                            onOptionSelected = { viewModel.setUseMiles(it) }
+                            onOptionSelected = {
+                                viewModel.setUseMiles(it)
+                                coroutineScope.launch { FreeStrideGlanceWidget.refreshAll(context) }
+                            }
                         )
                     }
                 }
@@ -575,22 +628,37 @@ fun ProfileScreen(
                             Text(stringResource(R.string.gear_empty_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
                             uiState.gearList.forEach { gear ->
+                                val progress = (gear.distanceMeters / gear.thresholdMeters.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
                                 val warn = GoalsCalculator.isGearNearThreshold(gear.distanceMeters, gear.thresholdMeters)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text("${gear.name} (${gear.gearType})", fontWeight = FontWeight.SemiBold)
-                                        Text(
-                                            text = "${FormatUtils.formatDistance(gear.distanceMeters, uiState.preferences.useMiles)} / ${FormatUtils.formatDistance(gear.thresholdMeters, uiState.preferences.useMiles)}" + if (warn) " • ${stringResource(R.string.gear_replace_soon)}" else "",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = if (warn) BrandVoltLime else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
+                                val overdue = progress >= 1f
+                                val barColor = when {
+                                    overdue -> Color(0xFFFF5252)
+                                    warn -> Color(0xFFF59E0B)
+                                    else -> BrandVoltLime
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("${gear.name} (${gear.gearType})", fontWeight = FontWeight.SemiBold)
+                                            Text(
+                                                text = "${FormatUtils.formatDistance(gear.distanceMeters, uiState.preferences.useMiles)} / ${FormatUtils.formatDistance(gear.thresholdMeters, uiState.preferences.useMiles)}" + if (warn) " • ${stringResource(R.string.gear_replace_soon)}" else "",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (warn) barColor else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        IconButton(onClick = { viewModel.deleteGear(gear.id) }) {
+                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.action_delete))
+                                        }
                                     }
-                                    IconButton(onClick = { viewModel.deleteGear(gear.id) }) {
-                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.action_delete))
-                                    }
+                                    LinearProgressIndicator(
+                                        progress = { progress },
+                                        color = barColor,
+                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                        modifier = Modifier.fillMaxWidth().height(6.dp)
+                                    )
                                 }
                             }
                         }
@@ -761,11 +829,10 @@ fun ProfileScreen(
             }
         }
 
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 12.dp)
+        TopStatusBannerHost(
+            message = message,
+            onDismiss = { viewModel.clearMessage() },
+            modifier = Modifier.align(Alignment.TopCenter)
         )
     }
 
@@ -793,7 +860,7 @@ fun ProfileScreen(
     if (showAddGearDialog) {
         var name by remember { mutableStateOf("") }
         var gearType by remember { mutableStateOf("SHOE") }
-        var thresholdKm by remember { mutableStateOf("500") }
+        var thresholdKm by remember { mutableStateOf("650") }
         AlertDialog(
             onDismissRequest = { showAddGearDialog = false },
             title = { Text(stringResource(R.string.label_gear)) },

@@ -1,5 +1,8 @@
 package com.example.freestride.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -10,6 +13,7 @@ import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -34,8 +39,21 @@ fun RoutePreviewThumbnail(
     modifier: Modifier = Modifier
 ) {
     val points = remember(encodedPolyline) { PolylineEncoder.decode(encodedPolyline) }
+    val drawProgress = remember(encodedPolyline) { Animatable(0f) }
+    val pathMeasure = remember { PathMeasure() }
+    val segmentPath = remember { Path() }
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
     val bgColor = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    LaunchedEffect(encodedPolyline) {
+        if (points.size >= 2) {
+            drawProgress.snapTo(0f)
+            drawProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing)
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -108,13 +126,18 @@ fun RoutePreviewThumbnail(
                     }
                 }
 
+                val progress = drawProgress.value
+                pathMeasure.setPath(path, false)
+                segmentPath.reset()
+                pathMeasure.getSegment(0f, pathMeasure.length * progress, segmentPath, true)
+
                 drawPath(
-                    path = path,
+                    path = segmentPath,
                     color = accentColor.copy(alpha = 0.25f),
                     style = Stroke(width = 7.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
                 drawPath(
-                    path = path,
+                    path = segmentPath,
                     color = accentColor,
                     style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
@@ -123,8 +146,11 @@ fun RoutePreviewThumbnail(
                 val end = toOffset(points.last())
                 drawCircle(color = Color.White, radius = 5.5.dp.toPx(), center = start)
                 drawCircle(color = StartGreen, radius = 3.5.dp.toPx(), center = start)
-                drawCircle(color = Color.White, radius = 5.5.dp.toPx(), center = end)
-                drawCircle(color = FinishCoral, radius = 3.5.dp.toPx(), center = end)
+                if (progress >= 0.92f) {
+                    val endAlpha = ((progress - 0.92f) / 0.08f).coerceIn(0f, 1f)
+                    drawCircle(color = Color.White.copy(alpha = endAlpha), radius = 5.5.dp.toPx(), center = end)
+                    drawCircle(color = FinishCoral.copy(alpha = endAlpha), radius = 3.5.dp.toPx(), center = end)
+                }
             }
         }
     }

@@ -65,7 +65,14 @@ fun SaveWorkoutSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
     )
     var selectedSport by remember { mutableStateOf(trackingState.sportType) }
-    var selectedGearId by remember { mutableStateOf<Long?>(null) }
+    val defaultGearType = when (selectedSport) {
+        SportType.RIDE -> "BIKE"
+        SportType.SKI, SportType.SNOWBOARD -> "SKIS"
+        SportType.RUN, SportType.WALK, SportType.HIKE -> "SHOE"
+    }
+    var selectedGearId by remember(defaultGearType, availableGear) {
+        mutableStateOf(availableGear.firstOrNull { it.gearType.equals(defaultGearType, ignoreCase = true) }?.id)
+    }
     var title by remember { mutableStateOf(FormatUtils.defaultActivityTitle(trackingState.sportType.displayName)) }
 
     ModalBottomSheet(

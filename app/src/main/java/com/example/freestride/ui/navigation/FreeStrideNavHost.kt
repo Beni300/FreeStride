@@ -2,6 +2,7 @@ package com.example.freestride.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -10,6 +11,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -57,7 +61,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
@@ -80,6 +83,8 @@ import com.example.freestride.ui.detail.ActivityDetailScreen
 import com.example.freestride.ui.detail.ActivityDetailViewModel
 import com.example.freestride.ui.feed.FeedScreen
 import com.example.freestride.ui.feed.FeedViewModel
+import com.example.freestride.ui.flyover.FlyoverScreen
+import com.example.freestride.ui.flyover.FlyoverViewModel
 import com.example.freestride.ui.onboarding.OnboardingScreen
 import com.example.freestride.ui.onboarding.OnboardingViewModel
 import com.example.freestride.ui.profile.ProfileScreen
@@ -91,9 +96,11 @@ import com.example.freestride.ui.stats.StatsViewModel
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.LiquidGlassBackdropCache
 import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalFloatingNavBottomPadding
 import com.example.freestride.ui.theme.LocalGlassRenderMode
+import kotlinx.coroutines.delay
 
 private inline fun <reified T : ViewModel> simpleFactory(
     crossinline creator: () -> T
@@ -253,7 +260,7 @@ private fun FloatingLiquidGlassBottomBar(
         val targetOffset = tabWidth * selectedIndex
         val animatedOffset by animateDpAsState(
             targetValue = targetOffset,
-            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 350f),
             label = "glass_tab_indicator"
         )
         val glideProgress = (abs(animatedOffset.value - targetOffset.value) / tabWidth.value.coerceAtLeast(1f))
@@ -344,6 +351,8 @@ private fun FloatingLiquidGlassBottomBar(
     }
 }
 
+private val SmoothDecelEasing = CubicBezierEasing(0.22f, 1.0f, 0.36f, 1.0f)
+
 private fun tabIndexForRoute(route: String?): Int =
     bottomNavItems.indexOfFirst { it.screen.route == route }
 
@@ -358,7 +367,18 @@ private fun FreeStrideNavGraph(
 ) {
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val dirSign = if (isLtr) 1 else -1
-    val tabSlideSpec = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route
+
+    // Throttle software LiquidGlass backdrop captures while navigating so slide/fade runs at 60/120fps
+    LaunchedEffect(currentRoute) {
+        if (currentRoute != null) {
+            LiquidGlassBackdropCache.notifyNavigationTransition(480L)
+            delay(500L)
+            LiquidGlassBackdropCache.onTransitionSettled()
+        }
+    }
+
     val contentStatusBarMod = if (isFloatingGlassMode) {
         Modifier.windowInsetsPadding(WindowInsets.statusBars)
     } else {
@@ -370,27 +390,76 @@ private fun FreeStrideNavGraph(
         val toIdx = tabIndexForRoute(targetState.destination.route)
         if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
             val slideDir = if (toIdx > fromIdx) dirSign else -dirSign
-            slideInHorizontally(animationSpec = tabSlideSpec) { fullWidth ->
+            slideInHorizontally(
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 280f)
+            ) { fullWidth ->
                 (fullWidth * 0.14f).toInt() * slideDir
-            } + fadeIn(animationSpec = tween(200))
+            } + slideInVertically(
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 280f)
+            ) { 42 } + scaleIn(
+                initialScale = 0.95f,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 280f)
+            ) + fadeIn(animationSpec = tween(durationMillis = 160))
         } else {
-            fadeIn(animationSpec = tween(200))
+            fadeIn(animationSpec = tween(durationMillis = 160))
         }
     }
 
     val tabExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
+        val fromIdx = tabIndexForRoute(initialState.destination.route)
+        val toIdx = tabIndexForRoute(targetState.destination.route)
+        if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
+            val slideDir = if (toIdx > fromIdx) dirSign else -dirSign
+            slideOutHorizontally(
+                animationSpec = tween(durationMillis = 240)
+            ) { fullWidth ->
+                -(fullWidth * 0.06f).toInt() * slideDir
+            } + scaleOut(
+                targetScale = 0.96f,
+                animationSpec = tween(durationMillis = 240)
+            ) + fadeOut(animationSpec = tween(durationMillis = 150))
+        } else {
+            scaleOut(
+                targetScale = 0.96f,
+                animationSpec = tween(durationMillis = 200)
+            ) + fadeOut(animationSpec = tween(durationMillis = 150))
+        }
+    }
+
+    val detailEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
+        slideInVertically(
+            animationSpec = spring(dampingRatio = 0.86f, stiffness = 300f)
+        ) { fullHeight -> (fullHeight * 0.18f).toInt() } +
+            fadeIn(animationSpec = tween(durationMillis = 180))
+    }
+
+    val detailExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
         scaleOut(
-            targetScale = 0.985f,
-            animationSpec = tween(180)
-        ) + fadeOut(animationSpec = tween(160))
+            targetScale = 0.94f,
+            animationSpec = tween(durationMillis = 320, easing = SmoothDecelEasing)
+        ) + fadeOut(animationSpec = tween(durationMillis = 200))
+    }
+
+    val detailPopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
+        scaleIn(
+            initialScale = 0.94f,
+            animationSpec = spring(dampingRatio = 0.86f, stiffness = 320f)
+        ) + fadeIn(animationSpec = tween(durationMillis = 180))
+    }
+
+    val detailPopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
+        slideOutVertically(
+            animationSpec = spring(dampingRatio = 0.88f, stiffness = 320f)
+        ) { fullHeight -> (fullHeight * 0.20f).toInt() } +
+            fadeOut(animationSpec = tween(durationMillis = 180))
     }
 
     NavHost(
         navController = navController,
         startDestination = startRoute,
         modifier = modifier,
-        enterTransition = { fadeIn(animationSpec = tween(200)) },
-        exitTransition = { fadeOut(animationSpec = tween(160)) }
+        enterTransition = { fadeIn(animationSpec = tween(360, easing = SmoothDecelEasing)) },
+        exitTransition = { fadeOut(animationSpec = tween(300, easing = SmoothDecelEasing)) }
     ) {
         composable(Screen.Onboarding.route) {
             val vm: OnboardingViewModel = viewModel(
@@ -524,30 +593,10 @@ private fun FreeStrideNavGraph(
                     defaultValue = false
                 }
             ),
-            enterTransition = {
-                scaleIn(
-                    initialScale = 0.92f,
-                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 400f)
-                ) + fadeIn(animationSpec = tween(220))
-            },
-            exitTransition = {
-                scaleOut(
-                    targetScale = 0.96f,
-                    animationSpec = tween(180)
-                ) + fadeOut(animationSpec = tween(160))
-            },
-            popEnterTransition = {
-                scaleIn(
-                    initialScale = 0.96f,
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)
-                ) + fadeIn(animationSpec = tween(200))
-            },
-            popExitTransition = {
-                scaleOut(
-                    targetScale = 0.90f,
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 440f)
-                ) + fadeOut(animationSpec = tween(180))
-            }
+            enterTransition = detailEnter,
+            exitTransition = detailExit,
+            popEnterTransition = detailPopEnter,
+            popExitTransition = detailPopExit
         ) { entry ->
             val activityId = entry.arguments?.getLong(Screen.ActivityDetail.ARG_ACTIVITY_ID) ?: 0L
             val justSaved = entry.arguments?.getBoolean(Screen.ActivityDetail.ARG_JUST_SAVED) ?: false
@@ -573,7 +622,38 @@ private fun FreeStrideNavGraph(
                         }
                         launchSingleTop = true
                     }
+                },
+                onOpenFlyover = { id ->
+                    navController.navigate(Screen.Flyover.createRoute(id))
                 }
+            )
+        }
+
+        composable(
+            route = Screen.Flyover.route,
+            arguments = listOf(
+                navArgument(Screen.Flyover.ARG_ACTIVITY_ID) {
+                    type = NavType.LongType
+                }
+            ),
+            enterTransition = detailEnter,
+            exitTransition = detailExit,
+            popEnterTransition = detailPopEnter,
+            popExitTransition = detailPopExit
+        ) { entry ->
+            val activityId = entry.arguments?.getLong(Screen.Flyover.ARG_ACTIVITY_ID) ?: 0L
+            val vm: FlyoverViewModel = viewModel(
+                factory = simpleFactory {
+                    FlyoverViewModel(
+                        activityId = activityId,
+                        activityRepository = appContainer.activityRepository,
+                        userPreferencesRepository = appContainer.userPreferencesRepository
+                    )
+                }
+            )
+            FlyoverScreen(
+                viewModel = vm,
+                onBack = { navController.popBackStack() }
             )
         }
     }

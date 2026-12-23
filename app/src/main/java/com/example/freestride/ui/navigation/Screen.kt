@@ -25,6 +25,10 @@ sealed class Screen(val route: String) {
         fun createRoute(activityId: Long, justSaved: Boolean = false): String =
             "activity_detail/$activityId?justSaved=$justSaved"
     }
+    data object Flyover : Screen("flyover/{activityId}") {
+        const val ARG_ACTIVITY_ID = "activityId"
+        fun createRoute(activityId: Long): String = "flyover/$activityId"
+    }
 }
 
 data class BottomNavItem(

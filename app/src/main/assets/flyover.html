@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FreeStride 3D Flyover</title>
+  <link href="https://unpkg.com/maplibre-gl@5.2.0/dist/maplibre-gl.css" rel="stylesheet" />
+  <style>
+    html, body, #map {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0E1013;
+      touch-action: none;
+    }
+    .maplibregl-ctrl-logo { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/maplibre-gl@5.2.0/dist/maplibre-gl.js"></script>
+  <script>
+    (function () {
+      let map = null;
+      let routePoints = [];
+      let totalDistM = 0;
+      let currentLayer = "satellite";
+      let cameraMode = "follow";
+      let buildingsVisible = true;
+      let playing = true;
+      let speedMult = 1;
+      let progress = 0; // 0..1
+      let rafId = null;
+      let lastFrameMs = 0;
+      let lastReportMs = 0;
+      let smoothedBearing = 0;
+      let orbitBearing = 0;
+      let baseFollowZoom = 15.2;
+      let mapReady = false;
+      let pendingPayload = null;
+      let tileErrors = 0;
+      let offlineReported = false;
+
+      const BASE_DURATION_SEC = 28.0; // 1x playback duration for full route
+
+      function reportOffline(reason) {
+        if (offlineReported) return;
+        offlineReported = true;
+        try {
+          if (window.AndroidBridge && window.AndroidBridge.onOfflineError) {
+            window.AndroidBridge.onOfflineError(String(reason || "offline"));
+          }
+        } catch (_) {}
+      }
+
+      if (typeof window.maplibregl === "undefined") {
+        reportOffline("MapLibre GL script unavailable offline");
+        return;
+      }
+
+      function buildStyle(layerName) {
+        const isSat = layerName !== "terrain";
+        const tiles = isSat
+          ? ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"]
+          : [
+              "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
+              "https://b.tile.opentopomap.org/{z}/{x}/{y}.png",
+              "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"
+            ];
+        return {
+          version: 8,
+          sources: {
+            basemap: {
+              type: "raster",
+              tiles: tiles,
+              tileSize: 256,
+              maxzoom: isSat ? 18 : 17
+            },
+            "terrarium-dem": {
+              type: "raster-dem",
+              tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+              tileSize: 256,
+              maxzoom: 15,
+              encoding: "terrarium"
+            },
+            openfreemap: {
+              type: "vector",
+              url: "https://tiles.openfreemap.org/planet"
+            }
+          },
+          light: {
+            anchor: "viewport",
+            color: "#FFFFFF",
+            intensity: 0.45,
+            position: [1.5, 90, 60]
+          },
+          layers: [
+            {
+              id: "sky-bg",
+              type: "background",
+              paint: { "background-color": "#0E1013" }
+            },
+            {
+              id: "basemap-layer",
+              type: "raster",
+              source: "basemap",
+              paint: { "raster-fade-duration": 200 }
+            },
+            {
+              id: "3d-buildings",
+              type: "fill-extrusion",
+              source: "openfreemap",
+              "source-layer": "building",
+              minzoom: 13,
+              layout: {
+                visibility: buildingsVisible ? "visible" : "none"
+              },
+              paint: {
+                "fill-extrusion-color": [
+                  "interpolate",
+                  ["linear"],
+                  ["coalesce", ["get", "render_height"], ["get", "height"], 10],
+                  0, "#DCE4EC",
+                  25, "#E6ECF2",
+                  60, "#F3F6FA"
+                ],
+                "fill-extrusion-height": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  13, 0,
+                  14.5, ["coalesce", ["get", "render_height"], ["get", "height"], 10]
+                ],
+                "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
+                "fill-extrusion-opacity": 0.78,
+                "fill-extrusion-vertical-gradient": true
+              }
+            }
+          ],
+          terrain: {
+            source: "terrarium-dem",
+            exaggeration: 1.5
+          },
+          sky: {
+            "sky-color": "#132238",
+            "horizon-color": "#26384F",
+            "fog-color": "#1A2736",
+            "sky-horizon-blend": 0.6,
+            "horizon-fog-blend": 0.7,
+            "fog-ground-blend": 0.5
+          }
+        };
+      }
+
+      function initMap() {
+        try {
+          map = new maplibregl.Map({
+            container: "map",
+            style: buildStyle(currentLayer),
+            center: [7.94, 46.59],
+            zoom: 14,
+            pitch: 65,
+            bearing: 0,
+            maxPitch: 75,
+            antialias: true,
+            attributionControl: false
+          });
+        } catch (err) {
+          reportOffline(err && err.message ? err.message : "webgl_init_failed");
+          return;
+        }
+
+        map.on("error", function (e) {
+          if (e && e.error) {
+            console.error("MapLibre error:", e.error.message || e.error);
+            tileErrors += 1;
+            if (tileErrors >= 8 && !mapReady) {
+              reportOffline("Tile streaming failed");
+            }
+          }
+        });
+
+        map.on("load", function () {
+          console.log("MapLibre load complete");
+        });
+
+        map.on("style.load", function () {
+          mapReady = true;
+          map.resize();
+          try {
+            map.setLight({
+              anchor: "viewport",
+              color: "#FFFFFF",
+              intensity: 0.45,
+              position: [1.5, 90, 60]
+            });
+          } catch (_) {}
+          console.log("style.load ok canvas=" + map.getCanvas().width + "x" + map.getCanvas().height);
+          ensureRouteLayers();
+          if (pendingPayload) {
+            const p = pendingPayload;
+            pendingPayload = null;
+            applyRoutePayload(p);
+          } else if (routePoints.length >= 2) {
+            updateRouteGeometry(progress);
+          }
+        });
+      }
+
+      function ensureRouteLayers() {
+        if (!map) return;
+        const emptyLine = { type: "Feature", geometry: { type: "LineString", coordinates: [] }, properties: {} };
+        const emptyPoint = { type: "Feature", geometry: { type: "Point", coordinates: [0, 0] }, properties: {} };
+
+        if (!map.getSource("route-full")) {
+          map.addSource("route-full", { type: "geojson", data: emptyLine });
+          map.addLayer({
+            id: "route-full-line",
+            type: "line",
+            source: "route-full",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "rgba(232,244,255,0.28)",
+              "line-width": 4
+            }
+          });
+        }
+        if (!map.getSource("route-active")) {
+          map.addSource("route-active", { type: "geojson", data: emptyLine });
+          map.addLayer({
+            id: "route-active-halo",
+            type: "line",
+            source: "route-active",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "#3B9EFF",
+              "line-width": 14,
+              "line-opacity": 0.42,
+              "line-blur": 4
+            }
+          });
+          map.addLayer({
+            id: "route-active-core",
+            type: "line",
+            source: "route-active",
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": "#E8F4FF",
+              "line-width": 4.5,
+              "line-opacity": 0.96
+            }
+          });
+        }
+        if (!map.getSource("route-head")) {
+          map.addSource("route-head", { type: "geojson", data: emptyPoint });
+          map.addLayer({
+            id: "route-head-glow",
+            type: "circle",
+            source: "route-head",
+            paint: {
+              "circle-radius": 13,
+              "circle-color": "#C6FF00",
+              "circle-opacity": 0.35,
+              "circle-blur": 0.6
+            }
+          });
+          map.addLayer({
+            id: "route-head-core",
+            type: "circle",
+            source: "route-head",
+            paint: {
+              "circle-radius": 6,
+              "circle-color": "#FFFFFF",
+              "circle-stroke-width": 2.5,
+              "circle-stroke-color": "#C6FF00"
+            }
+          });
+        }
+      }
+
+      function computeBearing(a, b) {
+        const toRad = Math.PI / 180;
+        const toDeg = 180 / Math.PI;
+        const lat1 = a.lat * toRad;
+        const lat2 = b.lat * toRad;
+        const dLon = (b.lng - a.lng) * toRad;
+        const y = Math.sin(dLon) * Math.cos(lat2);
+        const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+        return (Math.atan2(y, x) * toDeg + 360) % 360;
+      }
+
+      function smoothAngle(prev, target, alpha) {
+        let diff = ((target - prev + 540) % 360) - 180;
+        return (prev + diff * alpha + 360) % 360;
+      }
+
+      function sampleAtProgress(p) {
+        if (routePoints.length === 0) return null;
+        if (routePoints.length === 1 || p <= 0) {
+          const pt = routePoints[0];
+          const b = routePoints.length > 1 ? computeBearing(routePoints[0], routePoints[1]) : 0;
+          return { lat: pt.lat, lng: pt.lng, alt: pt.alt, spd: pt.spd, distM: 0, bearing: b, idx: 0 };
+        }
+        const targetDist = Math.min(Math.max(p, 0), 1) * totalDistM;
+        let idx = 0;
+        while (idx < routePoints.length - 2 && routePoints[idx + 1].distM < targetDist) {
+          idx++;
+        }
+        const a = routePoints[idx];
+        const b = routePoints[idx + 1];
+        const seg = Math.max(b.distM - a.distM, 0.0001);
+        const t = Math.min(Math.max((targetDist - a.distM) / seg, 0), 1);
+        const lookIdx = Math.min(idx + 3, routePoints.length - 1);
+        const ahead = routePoints[lookIdx];
+        return {
+          lat: a.lat + (b.lat - a.lat) * t,
+          lng: a.lng + (b.lng - a.lng) * t,
+          alt: a.alt + (b.alt - a.alt) * t,
+          spd: a.spd + (b.spd - a.spd) * t,
+          distM: targetDist,
+          bearing: computeBearing(a, ahead !== a ? ahead : b),
+          idx: idx
+        };
+      }
+
+      function getBounds() {
+        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
+        for (const p of routePoints) {
+          if (p.lat < minLat) minLat = p.lat;
+          if (p.lat > maxLat) maxLat = p.lat;
+          if (p.lng < minLng) minLng = p.lng;
+          if (p.lng > maxLng) maxLng = p.lng;
+        }
+        return [[minLng, minLat], [maxLng, maxLat]];
+      }
+
+      function updateRouteGeometry(p) {
+        if (!map || !map.getSource("route-active") || routePoints.length < 2) return;
+        const sample = sampleAtProgress(p);
+        if (!sample) return;
+
+        const coords = [];
+        for (let i = 0; i <= sample.idx; i++) {
+          coords.push([routePoints[i].lng, routePoints[i].lat]);
+        }
+        coords.push([sample.lng, sample.lat]);
+
+        map.getSource("route-active").setData({
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: coords },
+          properties: {}
+        });
+        map.getSource("route-head").setData({
+          type: "Feature",
+          geometry: { type: "Point", coordinates: [sample.lng, sample.lat] },
+          properties: {}
+        });
+        return sample;
+      }
+
+      function applyRoutePayload(payload) {
+        routePoints = (payload.points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+        if (payload.layer && payload.layer !== currentLayer) {
+          currentLayer = payload.layer;
+          map.setStyle(buildStyle(currentLayer));
+          pendingPayload = payload;
+          return;
+        }
+        if (routePoints.length < 2) return;
+
+        totalDistM = Math.max(routePoints[routePoints.length - 1].distM || 1, 1);
+        baseFollowZoom = totalDistM > 15000 ? 14.0 : (totalDistM > 4000 ? 14.8 : 15.6);
+
+        ensureRouteLayers();
+        const fullCoords = routePoints.map(p => [p.lng, p.lat]);
+        map.getSource("route-full").setData({
+          type: "Feature",
+          geometry: { type: "LineString", coordinates: fullCoords },
+          properties: {}
+        });
+
+        const first = sampleAtProgress(0);
+        smoothedBearing = first ? first.bearing : 0;
+        orbitBearing = smoothedBearing;
+        progress = 0;
+        updateRouteGeometry(0);
+
+        if (first) {
+          map.jumpTo({
+            center: [first.lng, first.lat],
+            zoom: baseFollowZoom,
+            pitch: 65,
+            bearing: smoothedBearing
+          });
+          map.resize();
+        }
+        startLoop();
+      }
+
+      function reportProgress(sample, now) {
+        if (!sample || now - lastReportMs < 95) return;
+        lastReportMs = now;
+        try {
+          if (window.AndroidBridge && window.AndroidBridge.onProgress) {
+            window.AndroidBridge.onProgress(progress, sample.distM, sample.alt, sample.spd, playing);
+          }
+        } catch (_) {}
+      }
+
+      function tick(now) {
+        rafId = requestAnimationFrame(tick);
+        if (!mapReady || routePoints.length < 2) return;
+        const dt = lastFrameMs > 0 ? Math.min((now - lastFrameMs) / 1000, 0.1) : 0.016;
+        lastFrameMs = now;
+
+        if (playing) {
+          progress += (dt * speedMult) / BASE_DURATION_SEC;
+          if (progress >= 1) {
+            progress = 1;
+            playing = false;
+          }
+        }
+
+        const sample = updateRouteGeometry(progress);
+        if (!sample) return;
+
+        if (cameraMode === "follow") {
+          smoothedBearing = smoothAngle(smoothedBearing, sample.bearing, Math.min(1, dt * 2.2));
+          map.jumpTo({
+            center: [sample.lng, sample.lat],
+            zoom: baseFollowZoom,
+            pitch: 65,
+            bearing: smoothedBearing
+          });
+        } else {
+          orbitBearing = (orbitBearing + dt * 10) % 360;
+          map.setBearing(orbitBearing);
+        }
+
+        reportProgress(sample, now);
+      }
+
+      function startLoop() {
+        if (rafId !== null) return;
+        lastFrameMs = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      window.flyoverApi = {
+        loadRoute: function (jsonStr) {
+          try {
+            const payload = typeof jsonStr === "string" ? JSON.parse(jsonStr) : jsonStr;
+            if (!mapReady) {
+              pendingPayload = payload;
+              return;
+            }
+            applyRoutePayload(payload);
+          } catch (e) {
+            reportOffline("invalid_payload");
+          }
+        },
+        setPlaying: function (flag) {
+          if (flag && progress >= 1) progress = 0;
+          playing = !!flag;
+          const s = sampleAtProgress(progress);
+          reportProgress(s, performance.now() + 200);
+        },
+        setSpeed: function (mult) {
+          speedMult = Math.max(0.5, Math.min(8, Number(mult) || 1));
+        },
+        seekTo: function (p) {
+          progress = Math.max(0, Math.min(1, Number(p) || 0));
+          const s = updateRouteGeometry(progress);
+          if (s && cameraMode === "follow" && mapReady) {
+            smoothedBearing = s.bearing;
+            map.jumpTo({ center: [s.lng, s.lat], zoom: baseFollowZoom, pitch: 65, bearing: smoothedBearing });
+          }
+          reportProgress(s, performance.now() + 200);
+        },
+        setCameraMode: function (mode) {
+          cameraMode = mode === "orbit" ? "orbit" : "follow";
+          if (!mapReady || routePoints.length < 2) return;
+          if (cameraMode === "orbit") {
+            map.fitBounds(getBounds(), { padding: 72, pitch: 56, duration: 750 });
+          } else {
+            const s = sampleAtProgress(progress);
+            if (s) {
+              smoothedBearing = s.bearing;
+              map.easeTo({ center: [s.lng, s.lat], zoom: baseFollowZoom, pitch: 65, bearing: smoothedBearing, duration: 700 });
+            }
+          }
+        },
+        setLayer: function (layerName) {
+          const next = layerName === "terrain" ? "terrain" : "satellite";
+          if (next === currentLayer || !map) return;
+          currentLayer = next;
+          pendingPayload = { points: routePoints, layer: currentLayer };
+          mapReady = false;
+          map.setStyle(buildStyle(currentLayer));
+        },
+        setBuildingsVisible: function (flag) {
+          buildingsVisible = !!flag;
+          if (!map || !map.getLayer("3d-buildings")) return;
+          map.setLayoutProperty("3d-buildings", "visibility", buildingsVisible ? "visible" : "none");
+        }
+      };
+
+      initMap();
+    })();
+  </script>
+</body>
+</html>

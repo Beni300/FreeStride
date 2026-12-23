@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.freestride.data.model.AppIconVariant
 import com.example.freestride.data.model.AppearanceStyle
 import com.example.freestride.data.model.MapLayer
 import com.example.freestride.data.model.SportType
@@ -39,7 +40,8 @@ data class UserPreferences(
     val driveBackupConsented: Boolean = false,
     val pendingDriveBackup: Boolean = false,
     val lastBackupMillis: Long = 0L,
-    val appLanguage: String? = null
+    val appLanguage: String? = null,
+    val appIconVariant: AppIconVariant = AppIconVariant.OBSIDIAN
 )
 
 class UserPreferencesRepository(private val context: Context) {
@@ -66,6 +68,7 @@ class UserPreferencesRepository(private val context: Context) {
         val PENDING_DRIVE_BACKUP = booleanPreferencesKey("pending_drive_backup")
         val LAST_BACKUP_MILLIS = longPreferencesKey("last_backup_millis")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val APP_ICON_VARIANT = stringPreferencesKey("app_icon_variant")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -90,12 +93,17 @@ class UserPreferencesRepository(private val context: Context) {
             driveBackupConsented = prefs[Keys.DRIVE_BACKUP_CONSENTED] ?: false,
             pendingDriveBackup = prefs[Keys.PENDING_DRIVE_BACKUP] ?: false,
             lastBackupMillis = prefs[Keys.LAST_BACKUP_MILLIS] ?: 0L,
-            appLanguage = prefs[Keys.APP_LANGUAGE]?.takeIf { it.isNotBlank() }
+            appLanguage = prefs[Keys.APP_LANGUAGE]?.takeIf { it.isNotBlank() },
+            appIconVariant = AppIconVariant.fromName(prefs[Keys.APP_ICON_VARIANT])
         )
     }
 
     suspend fun setAthleteName(name: String) {
         context.dataStore.edit { it[Keys.ATHLETE_NAME] = name.trim().ifBlank { "Athlete" } }
+    }
+
+    suspend fun setAppIconVariant(variant: AppIconVariant) {
+        context.dataStore.edit { it[Keys.APP_ICON_VARIANT] = variant.name }
     }
 
     suspend fun setUseMiles(useMiles: Boolean) {

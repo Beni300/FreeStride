@@ -1,5 +1,6 @@
 package com.example.freestride.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
@@ -24,6 +25,16 @@ fun SportType.labelRes(): Int = when (this) {
     SportType.HIKE -> R.string.sport_hike
     SportType.SKI -> R.string.sport_ski
     SportType.SNOWBOARD -> R.string.sport_snowboard
+}
+
+@DrawableRes
+fun SportType.iconRes(): Int = when (this) {
+    SportType.RUN -> R.drawable.ic_sport_run
+    SportType.RIDE -> R.drawable.ic_sport_ride
+    SportType.WALK -> R.drawable.ic_sport_walk
+    SportType.HIKE -> R.drawable.ic_sport_hike
+    SportType.SKI -> R.drawable.ic_sport_ski
+    SportType.SNOWBOARD -> R.drawable.ic_sport_snowboard
 }
 
 @Composable

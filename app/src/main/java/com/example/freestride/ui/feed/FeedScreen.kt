@@ -1,6 +1,10 @@
 package com.example.freestride.ui.feed
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,12 +43,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -61,6 +69,8 @@ import com.example.freestride.ui.components.onContainerColor
 import com.example.freestride.ui.theme.GlassSurface
 import com.example.freestride.ui.theme.LocalFloatingNavBottomPadding
 import com.example.freestride.util.FormatUtils
+import com.example.freestride.widget.FreeStrideGlanceWidget
+import kotlinx.coroutines.launch
 
 @Composable
 fun FeedScreen(
@@ -70,6 +80,8 @@ fun FeedScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
 
     Column(
         modifier = modifier
@@ -98,20 +110,33 @@ fun FeedScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
+                val allSelected = uiState.selectedFilter == null
+                val chipScale by animateFloatAsState(
+                    targetValue = if (allSelected) 1.04f else 1f,
+                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+                    label = "chip_all_scale"
+                )
                 FilterChip(
-                    selected = uiState.selectedFilter == null,
+                    selected = allSelected,
                     onClick = { viewModel.selectFilter(null) },
                     label = { Text(stringResource(R.string.sport_all)) },
                     shape = CircleShape,
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    ),
+                    modifier = Modifier.graphicsLayer { scaleX = chipScale; scaleY = chipScale }
                 )
             }
             items(SportType.entries) { sport ->
+                val selected = uiState.selectedFilter == sport
+                val chipScale by animateFloatAsState(
+                    targetValue = if (selected) 1.04f else 1f,
+                    animationSpec = spring(dampingRatio = 0.62f, stiffness = 420f),
+                    label = "chip_sport_scale"
+                )
                 FilterChip(
-                    selected = uiState.selectedFilter == sport,
+                    selected = selected,
                     onClick = { viewModel.selectFilter(sport) },
                     label = { Text(sport.localizedName()) },
                     leadingIcon = {
@@ -126,7 +151,8 @@ fun FeedScreen(
                         selectedContainerColor = sport.containerColor(),
                         selectedLabelColor = sport.onContainerColor(),
                         selectedLeadingIconColor = sport.onContainerColor()
-                    )
+                    ),
+                    modifier = Modifier.graphicsLayer { scaleX = chipScale; scaleY = chipScale }
                 )
             }
         }
@@ -149,13 +175,35 @@ fun FeedScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + navBottomPad),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                items(uiState.activities, key = { it.id }) { activity ->
-                    WorkoutFeedCard(
-                        activity = activity,
-                        useMiles = uiState.useMiles,
-                        onClick = { onActivityClick(activity.id) },
-                        onDelete = { viewModel.deleteActivity(activity.id) }
-                    )
+                itemsIndexed(uiState.activities, key = { _, it -> it.id }) { index, activity ->
+                    val entrance = remember(activity.id) { Animatable(0f) }
+                    LaunchedEffect(activity.id) {
+                        kotlinx.coroutines.delay((index.coerceAtMost(6) * 60L))
+                        entrance.animateTo(
+                            targetValue = 1f,
+                            animationSpec = spring(dampingRatio = 0.82f, stiffness = 300f)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            val p = entrance.value
+                            alpha = p.coerceIn(0f, 1f)
+                            translationY = (1f - p) * 24.dp.toPx()
+                            val s = 0.97f + p * 0.03f
+                            scaleX = s
+                            scaleY = s
+                        }
+                    ) {
+                        WorkoutFeedCard(
+                            activity = activity,
+                            useMiles = uiState.useMiles,
+                            onClick = { onActivityClick(activity.id) },
+                            onDelete = {
+                                viewModel.deleteActivity(activity.id)
+                                coroutineScope.launch { FreeStrideGlanceWidget.refreshAll(context) }
+                            }
+                        )
+                    }
                 }
             }
         }

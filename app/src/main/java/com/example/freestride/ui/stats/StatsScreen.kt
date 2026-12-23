@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -259,6 +260,41 @@ fun StatsScreen(
                         FormatUtils.formatElevation(prs.biggestClimbMeters, uiState.useMiles)
                     } else "—",
                     subtitle = prs.biggestClimbTitle ?: stringResource(R.string.pr_empty_climb)
+                )
+                RecordCardDrawable(
+                    iconRes = R.drawable.ic_sport_run,
+                    label = stringResource(R.string.pr_fastest_1k),
+                    value = prs.fastest1kSeconds?.let { FormatUtils.formatDuration((it * 1000).toLong()) } ?: "—",
+                    subtitle = prs.fastest1kTitle ?: stringResource(R.string.pr_empty_run)
+                )
+                RecordCardDrawable(
+                    iconRes = R.drawable.ic_sport_run,
+                    label = stringResource(R.string.pr_fastest_5k),
+                    value = prs.fastest5kSeconds?.let { FormatUtils.formatDuration((it * 1000).toLong()) } ?: "—",
+                    subtitle = prs.fastest5kTitle ?: stringResource(R.string.pr_empty_run)
+                )
+                RecordCardDrawable(
+                    iconRes = R.drawable.ic_sport_run,
+                    label = stringResource(R.string.pr_fastest_10k),
+                    value = prs.fastest10kSeconds?.let { FormatUtils.formatDuration((it * 1000).toLong()) } ?: "—",
+                    subtitle = prs.fastest10kTitle ?: stringResource(R.string.pr_empty_run)
+                )
+                RecordCardDrawable(
+                    iconRes = R.drawable.ic_metric_vert_drop,
+                    label = stringResource(R.string.pr_max_ski_vert),
+                    value = if (prs.biggestSkiVerticalMeters > 0.0) {
+                        FormatUtils.formatElevation(prs.biggestSkiVerticalMeters, uiState.useMiles)
+                    } else "—",
+                    subtitle = prs.biggestSkiVerticalTitle ?: stringResource(R.string.pr_empty_ski)
+                )
+                val speedFactor = if (uiState.useMiles) 2.236936 else 3.6
+                RecordCardDrawable(
+                    iconRes = R.drawable.ic_sport_ski,
+                    label = stringResource(R.string.pr_max_downhill_speed),
+                    value = if (prs.maxDownhillSpeedMps > 0.0) {
+                        FormatUtils.formatSpeed(prs.maxDownhillSpeedMps * speedFactor, uiState.useMiles)
+                    } else "—",
+                    subtitle = prs.maxDownhillSpeedTitle ?: stringResource(R.string.pr_empty_ski)
                 )
             }
         }
@@ -581,6 +617,66 @@ private fun StatTile(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RecordCardDrawable(
+    @androidx.annotation.DrawableRes iconRes: Int,
+    label: String,
+    value: String,
+    subtitle: String
+) {
+    GlassSurface(
+        shape = RoundedCornerShape(22.dp),
+        defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(iconRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.Black,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

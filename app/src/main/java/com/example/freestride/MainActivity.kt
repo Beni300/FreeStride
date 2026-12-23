@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.freestride.data.model.SportType
+import com.example.freestride.ui.components.LaunchIntroOverlay
 import com.example.freestride.ui.navigation.FreeStrideNavHost
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.FreeStrideTheme
@@ -59,18 +60,31 @@ class MainActivity : AppCompatActivity() {
                 val initialShowOnboarding by rememberSaveable {
                     mutableStateOf(!loadedPrefs.hasCompletedOnboarding)
                 }
+                var showLaunchIntro by rememberSaveable {
+                    mutableStateOf(!launchIntroPlayedThisProcess)
+                }
 
                 FreeStrideTheme(
                     themeMode = loadedPrefs.themeMode,
                     appearanceStyle = loadedPrefs.appearanceStyle,
                     dynamicColor = true
                 ) {
-                    FreeStrideNavHost(
-                        appContainer = appContainer,
-                        showOnboarding = initialShowOnboarding,
-                        quickStartSport = pendingStartSport.value,
-                        onQuickStartHandled = { pendingStartSport.value = null }
-                    )
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        FreeStrideNavHost(
+                            appContainer = appContainer,
+                            showOnboarding = initialShowOnboarding,
+                            quickStartSport = pendingStartSport.value,
+                            onQuickStartHandled = { pendingStartSport.value = null }
+                        )
+                        if (showLaunchIntro) {
+                            LaunchIntroOverlay(
+                                onFinished = {
+                                    launchIntroPlayedThisProcess = true
+                                    showLaunchIntro = false
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -84,6 +98,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun handleLaunchIntent(intent: Intent?) {
         val sportExtra = intent?.getStringExtra(EXTRA_START_SPORT)
+            ?: intent?.data?.takeIf { it.scheme == "freestride" && it.host == "record" }
+                ?.getQueryParameter("sport")
         if (!sportExtra.isNullOrBlank()) {
             pendingStartSport.value = SportType.fromString(sportExtra)
         }
@@ -91,5 +107,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_START_SPORT = "com.example.freestride.extra.START_SPORT"
+
+        @Volatile
+        private var launchIntroPlayedThisProcess: Boolean = false
     }
 }

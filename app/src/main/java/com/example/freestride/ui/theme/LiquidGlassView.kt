@@ -16,6 +16,7 @@ import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
+import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.annotation.RequiresApi
@@ -294,9 +295,29 @@ half4 main(float2 fragCoord) {
  * and prevents sibling `root.draw()` calls from clearing earlier glass views' pending `invalidate()`
  * state so every floating pill, button, card, and bottom bar renders its optical glass consistently.
  */
-private object LiquidGlassBackdropCache {
+internal object LiquidGlassBackdropCache {
     private const val SHARED_CAPTURE_SCALE = 0.50f
     private const val MAX_DIM = 1280
+    private const val TRANSITION_THROTTLE_MS = 180L
+
+    @Volatile
+    private var transitionActiveUntilMs: Long = 0L
+
+    @Volatile
+    private var lastTransitionCaptureMs: Long = 0L
+
+    fun notifyNavigationTransition(durationMs: Long = 460L) {
+        transitionActiveUntilMs = SystemClock.uptimeMillis() + durationMs
+    }
+
+    fun onTransitionSettled() {
+        transitionActiveUntilMs = 0L
+        lastTransitionCaptureMs = 0L
+        entries.values.forEach { entry ->
+            entry.views.forEach { it.requestBackdropRefresh() }
+            entry.rootRef.get()?.postInvalidateOnAnimation()
+        }
+    }
 
     private class RootEntry(root: View) {
         val rootRef = WeakReference(root)
@@ -371,6 +392,10 @@ private object LiquidGlassBackdropCache {
 
     private fun captureAndDispatch(entry: RootEntry) {
         if (activeCaptureDepth > 0) return
+        val now = SystemClock.uptimeMillis()
+        if (now < transitionActiveUntilMs && (now - lastTransitionCaptureMs) < TRANSITION_THROTTLE_MS) {
+            return
+        }
         val root = entry.rootRef.get() ?: return
         val rw = root.width
         val rh = root.height
@@ -378,6 +403,9 @@ private object LiquidGlassBackdropCache {
 
         val eligible = entry.views.filter { it.shouldCaptureFromShared() }
         if (eligible.isEmpty()) return
+        if (now < transitionActiveUntilMs) {
+            lastTransitionCaptureMs = now
+        }
 
         val scale = minOf(
             SHARED_CAPTURE_SCALE,
@@ -637,6 +665,12 @@ class LiquidGlassView(context: Context) : View(context) {
             }
             postDelayed(initialSettleRunnable, 120L)
         }
+    }
+
+    internal fun requestBackdropRefresh() {
+        forceDirty = true
+        hasDrawnCurrentEffect = false
+        invalidateWithHost()
     }
 
     internal fun shouldCaptureFromShared(): Boolean {

@@ -89,6 +89,12 @@ class RecordViewModel(
         }
     }
 
+    fun setAudioCuesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAudioCuesEnabled(enabled)
+        }
+    }
+
     fun updatePreviewLocation(
         latitude: Double,
         longitude: Double,

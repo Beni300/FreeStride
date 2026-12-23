@@ -126,6 +126,8 @@ object StoryCardRenderer {
         canvas.drawText("FreeStride", 256f, 316f, brandPaint)
 
         val sport = SportType.fromString(activity.sportType)
+        val routeGlow = if (sport.isWinterSport) Color.argb(110, 59, 158, 255) else Color.argb(100, 198, 255, 0)
+        val routeCore = if (sport.isWinterSport) Color.parseColor("#E8F4FF") else Color.parseColor("#C6FF00")
         val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#AEB8C5")
             textSize = 32f
@@ -169,14 +171,14 @@ object StoryCardRenderer {
                 strokeWidth = 28f
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
-                color = Color.argb(100, 198, 255, 0)
+                color = routeGlow
             }
             val core = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = 11f
                 strokeCap = Paint.Cap.ROUND
                 strokeJoin = Paint.Join.ROUND
-                color = Color.parseColor("#C6FF00")
+                color = routeCore
             }
             canvas.drawPath(path, halo)
             canvas.drawPath(path, core)

@@ -80,6 +80,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -567,53 +568,105 @@ fun RecordScreen(
 
                     val autoPauseGreen = Color(0xFF10B981)
                     val autoPauseRim = Color(0xFF34D399)
-                    LiquidGlassSurface(
-                        modifier = Modifier
-                            .height(36.dp)
-                            .clickable {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled)
-                            },
-                        cornerRadius = 18.dp,
-                        blurRadius = 1.2.dp,
-                        refractionHeight = 12.dp,
-                        refractionStrength = 16.dp,
-                        surfaceTint = if (prefs.autoPauseEnabled) {
-                            autoPauseGreen.copy(alpha = 0.26f)
-                        } else if (isDark) {
-                            BrandObsidian.copy(alpha = 0.14f)
-                        } else {
-                            Color.White.copy(alpha = 0.22f)
-                        },
-                        rimColor = if (prefs.autoPauseEnabled) autoPauseRim else null,
-                        rimWidth = 1.2.dp,
-                        contentColor = if (isDark) Color.White else BrandObsidian
-                    ) {
-                        Row(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LiquidGlassSurface(
                             modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(horizontal = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Rounded.PauseCircleOutline,
-                                contentDescription = null,
-                                tint = when {
-                                    prefs.autoPauseEnabled && isDark -> autoPauseRim
-                                    isDark -> Color.White.copy(alpha = 0.85f)
-                                    else -> BrandObsidian
+                                .height(36.dp)
+                                .clickable {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled)
                                 },
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Text(
-                                text = stringResource(R.string.label_auto_pause),
-                                style = MaterialTheme.typography.labelMedium.copy(shadow = glassChipLabelShadow),
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isDark) Color.White else BrandObsidian,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                            cornerRadius = 18.dp,
+                            blurRadius = 1.2.dp,
+                            refractionHeight = 12.dp,
+                            refractionStrength = 16.dp,
+                            surfaceTint = if (prefs.autoPauseEnabled) {
+                                autoPauseGreen.copy(alpha = 0.24f)
+                            } else if (isDark) {
+                                BrandObsidian.copy(alpha = 0.14f)
+                            } else {
+                                Color.White.copy(alpha = 0.22f)
+                            },
+                            rimColor = if (prefs.autoPauseEnabled) autoPauseRim else null,
+                            rimWidth = 1.2.dp,
+                            contentColor = if (isDark) Color.White else BrandObsidian
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.PauseCircleOutline,
+                                    contentDescription = null,
+                                    tint = when {
+                                        prefs.autoPauseEnabled && isDark -> autoPauseRim
+                                        isDark -> Color.White.copy(alpha = 0.85f)
+                                        else -> BrandObsidian
+                                    },
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_auto_pause),
+                                    style = MaterialTheme.typography.labelMedium.copy(shadow = glassChipLabelShadow),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isDark) Color.White else BrandObsidian,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+
+                        LiquidGlassSurface(
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clickable {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    viewModel.setAudioCuesEnabled(!prefs.audioCuesEnabled)
+                                },
+                            cornerRadius = 18.dp,
+                            blurRadius = 1.2.dp,
+                            refractionHeight = 12.dp,
+                            refractionStrength = 16.dp,
+                            surfaceTint = if (prefs.audioCuesEnabled) {
+                                BrandVoltLime.copy(alpha = 0.24f)
+                            } else if (isDark) {
+                                BrandObsidian.copy(alpha = 0.14f)
+                            } else {
+                                Color.White.copy(alpha = 0.22f)
+                            },
+                            rimColor = if (prefs.audioCuesEnabled) BrandVoltLime else null,
+                            rimWidth = 1.2.dp,
+                            contentColor = if (isDark) Color.White else BrandObsidian
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(horizontal = 12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_action_audio_cues),
+                                    contentDescription = null,
+                                    tint = when {
+                                        prefs.audioCuesEnabled && isDark -> BrandVoltLime
+                                        isDark -> Color.White.copy(alpha = 0.85f)
+                                        else -> BrandObsidian
+                                    },
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_audio_cues_short),
+                                    style = MaterialTheme.typography.labelMedium.copy(shadow = glassChipLabelShadow),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isDark) Color.White else BrandObsidian,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                 } else {
@@ -627,15 +680,26 @@ fun RecordScreen(
                         unselectedContentColor = Color.White.copy(alpha = 0.85f)
                     )
 
-                    FilterChip(
-                        selected = prefs.autoPauseEnabled,
-                        onClick = { viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled) },
-                        leadingIcon = {
-                            Icon(Icons.Rounded.PauseCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        label = { Text(stringResource(R.string.label_auto_pause)) },
-                        shape = CircleShape
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = prefs.autoPauseEnabled,
+                            onClick = { viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled) },
+                            leadingIcon = {
+                                Icon(Icons.Rounded.PauseCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            },
+                            label = { Text(stringResource(R.string.label_auto_pause)) },
+                            shape = CircleShape
+                        )
+                        FilterChip(
+                            selected = prefs.audioCuesEnabled,
+                            onClick = { viewModel.setAudioCuesEnabled(!prefs.audioCuesEnabled) },
+                            leadingIcon = {
+                                Icon(painterResource(R.drawable.ic_action_audio_cues), contentDescription = null, modifier = Modifier.size(16.dp))
+                            },
+                            label = { Text(stringResource(R.string.label_audio_cues_short)) },
+                            shape = CircleShape
+                        )
+                    }
                 }
             }
         }

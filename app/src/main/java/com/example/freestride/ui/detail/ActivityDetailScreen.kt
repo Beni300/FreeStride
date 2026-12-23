@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Terrain
+import androidx.compose.material.icons.rounded.ViewInAr
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -54,8 +55,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SmallFloatingActionButton
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,6 +73,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,6 +89,7 @@ import com.example.freestride.ui.components.MapAttributionBadge
 import com.example.freestride.ui.components.MapLayerSwitcherButton
 import com.example.freestride.ui.components.OsmMapView
 import com.example.freestride.ui.components.SpeedProfileChart
+import com.example.freestride.ui.components.TopStatusBannerHost
 import com.example.freestride.ui.components.containerColor
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
@@ -103,6 +104,8 @@ import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.util.FormatUtils
 import com.example.freestride.util.PolylineEncoder
 import com.example.freestride.util.StoryCardRenderer
+import com.example.freestride.widget.FreeStrideGlanceWidget
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -111,12 +114,13 @@ fun ActivityDetailScreen(
     viewModel: ActivityDetailViewModel,
     justSaved: Boolean,
     onBack: () -> Unit,
-    onDoneToFeed: () -> Unit
+    onDoneToFeed: () -> Unit,
+    onOpenFlyover: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = androidx.compose.runtime.rememberCoroutineScope()
     var recenterTrigger by remember { mutableIntStateOf(0) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
@@ -143,13 +147,6 @@ fun ActivityDetailScreen(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
 
-    LaunchedEffect(message) {
-        message?.let {
-            snackbarHostState.showSnackbar(it)
-            viewModel.clearMessage()
-        }
-    }
-
     val activity = uiState.activity
 
     fun shareActivitySummary(item: ActivityEntity) {
@@ -173,7 +170,6 @@ fun ActivityDetailScreen(
     }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             if (!useGlass) {
                 TopAppBar(
@@ -273,6 +269,12 @@ fun ActivityDetailScreen(
 
         val safeTop = maxOf(statusTop, cutoutTop, innerPadding.calculateTopPadding())
         Box(modifier = Modifier.fillMaxSize()) {
+            TopStatusBannerHost(
+                message = message,
+                onDismiss = { viewModel.clearMessage() },
+                topExtraPadding = if (useGlass) 66.dp else 12.dp,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
             LazyColumn(
                 state = listState,
                 modifier = Modifier
@@ -426,6 +428,77 @@ fun ActivityDetailScreen(
                             .align(Alignment.BottomStart)
                             .padding(10.dp)
                     )
+
+                    if (routePoints.size >= 2) {
+                        val flyoverLabel = stringResource(R.string.action_3d_flyover)
+                        if (useGlass) {
+                            LiquidGlassSurface(
+                                cornerRadius = 20.dp,
+                                blurRadius = 1.4.dp,
+                                refractionHeight = 12.dp,
+                                refractionStrength = 16.dp,
+                                surfaceTint = BrandVoltLime.copy(alpha = 0.30f),
+                                rimColor = BrandVoltLime,
+                                rimWidth = 1.3.dp,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp)
+                                    .height(38.dp)
+                                    .clickable { onOpenFlyover(activity.id) }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ViewInAr,
+                                        contentDescription = null,
+                                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = flyoverLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDark) Color.White else BrandObsidian,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        } else {
+                            Button(
+                                onClick = { onOpenFlyover(activity.id) },
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BrandVoltLime,
+                                    contentColor = BrandObsidian
+                                ),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(10.dp)
+                                    .height(38.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ViewInAr,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = flyoverLabel,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Black,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
 
                     Column(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -725,30 +798,82 @@ fun ActivityDetailScreen(
                                 softWrap = false
                             )
                         }
-                        OutlinedButton(
-                            onClick = {
-                                StoryCardRenderer.renderAndShareStoryCard(
-                                    context = context,
-                                    activity = activity,
-                                    rawCoords = routePoints,
-                                    privacyZones = uiState.privacyZones,
-                                    useMiles = uiState.useMiles,
-                                    isLiquidGlass = appearanceStyle == AppearanceStyle.LIQUID_GLASS
+                        if (useGlass) {
+                            LiquidGlassSurface(
+                                cornerRadius = 25.dp,
+                                blurRadius = 1.6.dp,
+                                surfaceTint = BrandVoltLime.copy(alpha = 0.22f),
+                                rimColor = BrandVoltLime,
+                                rimWidth = 1.4.dp,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .clickable {
+                                        StoryCardRenderer.renderAndShareStoryCard(
+                                            context = context,
+                                            activity = activity,
+                                            rawCoords = routePoints,
+                                            privacyZones = uiState.privacyZones,
+                                            useMiles = uiState.useMiles,
+                                            isLiquidGlass = true
+                                        )
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_action_share_card),
+                                        contentDescription = null,
+                                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.action_share_story_card),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDark) Color.White else BrandObsidian,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        } else {
+                            Button(
+                                onClick = {
+                                    StoryCardRenderer.renderAndShareStoryCard(
+                                        context = context,
+                                        activity = activity,
+                                        rawCoords = routePoints,
+                                        privacyZones = uiState.privacyZones,
+                                        useMiles = uiState.useMiles,
+                                        isLiquidGlass = false
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = BrandVoltLime,
+                                    contentColor = BrandObsidian
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp),
+                                shape = CircleShape
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_action_share_card),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
                                 )
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(50.dp),
-                            shape = CircleShape
-                        ) {
-                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = stringResource(R.string.action_share_story_card),
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                softWrap = false
-                            )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(R.string.action_share_story_card),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
                         }
                     }
                     OutlinedButton(
@@ -915,7 +1040,10 @@ fun ActivityDetailScreen(
                 TextButton(
                     onClick = {
                         showDeleteDialog = false
-                        viewModel.deleteActivity(onBack)
+                        viewModel.deleteActivity {
+                            coroutineScope.launch { FreeStrideGlanceWidget.refreshAll(context) }
+                            onBack()
+                        }
                     }
                 ) {
                     Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)

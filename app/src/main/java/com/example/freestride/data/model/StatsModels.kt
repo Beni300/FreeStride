@@ -15,7 +15,17 @@ data class PersonalRecords(
     val fastestPaceSecPerKm: Double? = null,
     val fastestPaceTitle: String? = null,
     val biggestClimbMeters: Double = 0.0,
-    val biggestClimbTitle: String? = null
+    val biggestClimbTitle: String? = null,
+    val fastest1kSeconds: Double? = null,
+    val fastest1kTitle: String? = null,
+    val fastest5kSeconds: Double? = null,
+    val fastest5kTitle: String? = null,
+    val fastest10kSeconds: Double? = null,
+    val fastest10kTitle: String? = null,
+    val biggestSkiVerticalMeters: Double = 0.0,
+    val biggestSkiVerticalTitle: String? = null,
+    val maxDownhillSpeedMps: Double = 0.0,
+    val maxDownhillSpeedTitle: String? = null
 )
 
 data class StatsUiState(

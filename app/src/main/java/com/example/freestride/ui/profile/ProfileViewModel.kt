@@ -17,10 +17,13 @@ import com.example.freestride.data.local.OfflineRegionEntity
 import com.example.freestride.data.local.PrivacyZoneEntity
 import com.example.freestride.data.local.UserPreferences
 import com.example.freestride.data.local.UserPreferencesRepository
+import com.example.freestride.data.model.AppIconVariant
 import com.example.freestride.data.model.AppearanceStyle
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.ThemeMode
+import com.example.freestride.util.AppIconManager
 import com.example.freestride.util.LanguageManager
+import com.example.freestride.widget.FreeStrideGlanceWidget
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +101,15 @@ class ProfileViewModel(
         viewModelScope.launch {
             userPreferencesRepository.setAppLanguage(tag)
             LanguageManager.applyLanguage(context, tag)
+            FreeStrideGlanceWidget.refreshAll(context)
+        }
+    }
+
+    fun setAppIconVariant(context: Context, variant: AppIconVariant) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAppIconVariant(variant)
+            AppIconManager.applyIcon(context, variant)
+            _message.value = "App icon updated."
         }
     }
 
