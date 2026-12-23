@@ -62,13 +62,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +85,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.freestride.FreeStrideApp
 import com.example.freestride.R
@@ -152,7 +153,7 @@ fun RecordScreen(
     var recenterTrigger by remember { mutableIntStateOf(0) }
     var showOfflineMaps by remember { mutableStateOf(false) }
     var showSosDialog by remember { mutableStateOf(false) }
-    var metricsExpanded by remember { mutableStateOf(false) }
+    var metricsExpanded by rememberSaveable { mutableStateOf(false) }
     var isCardMorphing by remember { mutableStateOf(false) }
 
     LaunchedEffect(metricsExpanded) {
@@ -191,15 +192,16 @@ fun RecordScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LifecycleStartEffect(Unit) {
         locationGranted = hasLocationPermission(context)
+        onStopOrDispose { }
     }
 
     val isIdle = trackingState.status == TrackingStatus.IDLE
     @SuppressLint("MissingPermission")
-    DisposableEffect(locationGranted, isIdle) {
+    LifecycleStartEffect(locationGranted, isIdle) {
         if (!locationGranted || !isIdle) {
-            onDispose { }
+            onStopOrDispose { }
         } else {
             val fusedClient = LocationServices.getFusedLocationProviderClient(context)
             fusedClient.lastLocation.addOnSuccessListener { location ->
@@ -233,7 +235,7 @@ fun RecordScreen(
                 }
             }
             fusedClient.requestLocationUpdates(request, callback, Looper.getMainLooper())
-            onDispose { fusedClient.removeLocationUpdates(callback) }
+            onStopOrDispose { fusedClient.removeLocationUpdates(callback) }
         }
     }
 

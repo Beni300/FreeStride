@@ -32,6 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -214,7 +216,7 @@ fun OsmMapView(
 
     // Keep map tiles and route geometry strictly LTR even in RTL locales
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        val mapView = remember(context) {
+        val createMapView = { camera: DoubleArray ->
             Configuration.getInstance().userAgentValue = FreeStrideApp.OSM_USER_AGENT
             MapView(context).apply {
                 setTileSource(tileSourceFor(mapLayer))
@@ -223,10 +225,19 @@ fun OsmMapView(
                 isTilesScaledToDpi = true
                 minZoomLevel = 3.0
                 maxZoomLevel = 19.0
-                controller.setZoom(15.5)
-                controller.setCenter(GeoPoint(48.8566, 2.3522))
+                controller.setZoom(camera[2])
+                controller.setCenter(GeoPoint(camera[0], camera[1]))
             }
         }
+        // The camera outlives the view, so returning to a map or rotating keeps the user's position and zoom
+        val mapView = rememberSaveable(
+            context,
+            saver = Saver<MapView, DoubleArray>(
+                save = { doubleArrayOf(it.mapCenter.latitude, it.mapCenter.longitude, it.zoomLevelDouble) },
+                restore = createMapView
+            )
+        ) { createMapView(doubleArrayOf(48.8566, 2.3522, 15.5)) }
+        val hasCenteredOnce = rememberSaveable { booleanArrayOf(false) }
 
         // Two-layer glowing active route polyline: soft outer halo (#443B9EFF) + crisp inner core (#E8F4FF)
         val haloPolyline = remember(mapView) {
@@ -291,8 +302,7 @@ fun OsmMapView(
 
         val lastState = remember {
             object {
-                var lastRecenterTrigger = -1
-                var hasCenteredOnce = false
+                var lastRecenterTrigger = recenterTrigger
                 var lastRouteSize = -1
                 var lastMapLayer: MapLayer? = mapLayer
             }
@@ -390,12 +400,12 @@ fun OsmMapView(
                         map.controller.animateTo(geoPoints.first())
                         map.controller.setZoom(16.0)
                     }
-                } else if (currentLocation != null && (shouldRecenter || followUser || !lastState.hasCenteredOnce)) {
+                } else if (currentLocation != null && (shouldRecenter || followUser || !hasCenteredOnce[0])) {
                     val target = GeoPoint(currentLocation.first, currentLocation.second)
-                    if (!lastState.hasCenteredOnce) {
+                    if (!hasCenteredOnce[0]) {
                         map.controller.setZoom(16.5)
                         map.controller.setCenter(target)
-                        lastState.hasCenteredOnce = true
+                        hasCenteredOnce[0] = true
                     } else {
                         map.controller.animateTo(target)
                     }
