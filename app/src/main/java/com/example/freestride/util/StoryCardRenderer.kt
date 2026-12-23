@@ -40,8 +40,9 @@ object StoryCardRenderer {
         val shareIntent = withContext(Dispatchers.IO) {
             runCatching {
                 val clippedCoords = PrivacyZoneClipper.clipCoordinates(rawCoords, privacyZones)
-                val bitmap = renderBitmap(context, activity, clippedCoords, useMiles, isLiquidGlass)
+                val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
                 val outFile = try {
+                    drawCard(bitmap, context, activity, clippedCoords, useMiles, isLiquidGlass)
                     val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
                     File(sharedDir, "freestride_story_${activity.id}.png").also { file ->
                         FileOutputStream(file).use { stream ->
@@ -78,14 +79,14 @@ object StoryCardRenderer {
         }
     }
 
-    private fun renderBitmap(
+    private fun drawCard(
+        bitmap: Bitmap,
         context: Context,
         activity: ActivityEntity,
         coords: List<Pair<Double, Double>>,
         useMiles: Boolean,
         isLiquidGlass: Boolean
-    ): Bitmap {
-        val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+    ) {
         val canvas = Canvas(bitmap)
 
         // Deep obsidian gradient background
@@ -244,7 +245,5 @@ object StoryCardRenderer {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         canvas.drawText(context.getString(R.string.story_card_footer), 132f, 1666f, footerPaint)
-
-        return bitmap
     }
 }

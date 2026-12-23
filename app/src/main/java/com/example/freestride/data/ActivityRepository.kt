@@ -56,8 +56,8 @@ class ActivityRepository(
             ?: return@withContext Result.failure(IllegalStateException("Activity not found"))
         val rawPoints = dao.getTrackPoints(activityId)
         val zones = privacyZoneDao?.getAllZonesOnce().orEmpty()
-        val points = if (zones.isNotEmpty()) PrivacyZoneClipper.clipTrackPoints(rawPoints, zones) else rawPoints
-        val xml = GpxExporter.buildGpxXml(activity, points)
+        val (safeActivity, points) = PrivacyZoneClipper.clipForExport(activity, rawPoints, zones)
+        val xml = GpxExporter.buildGpxXml(safeActivity, points)
         GpxExporter.exportToUri(context, uri, xml)
     }
 
@@ -72,8 +72,7 @@ class ActivityRepository(
         val zones = privacyZoneDao?.getAllZonesOnce().orEmpty()
         val items = activities.map { activity ->
             val rawPoints = dao.getTrackPoints(activity.id)
-            val points = if (zones.isNotEmpty()) PrivacyZoneClipper.clipTrackPoints(rawPoints, zones) else rawPoints
-            activity to points
+            PrivacyZoneClipper.clipForExport(activity, rawPoints, zones)
         }
         val xml = GpxExporter.buildMultiActivityGpxXml(items)
         GpxExporter.exportToUri(context, uri, xml).map { activities.size }
@@ -81,12 +80,7 @@ class ActivityRepository(
 
     suspend fun importGpxFromUri(context: Context, uri: Uri): Result<Int> =
         withContext(Dispatchers.IO) {
-            GpxImporter.importFromUri(context, uri).mapCatching { importedList ->
-                for (item in importedList) {
-                    dao.insertActivityWithPoints(item.activity, item.points)
-                }
-                importedList.size
-            }
+            GpxImporter.importFromUri(context, uri).mapCatching { dao.insertNewActivities(it) }
         }
 
     fun computeSplits(points: List<TrackPointEntity>, useMiles: Boolean): List<SplitItem> {

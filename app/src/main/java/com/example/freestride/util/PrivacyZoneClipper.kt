@@ -1,5 +1,6 @@
 package com.example.freestride.util
 
+import com.example.freestride.data.local.ActivityEntity
 import com.example.freestride.data.local.PrivacyZoneEntity
 import com.example.freestride.data.local.TrackPointEntity
 
@@ -39,6 +40,24 @@ object PrivacyZoneClipper {
             end--
         }
         return if (end >= start) points.subList(start, end + 1) else emptyList()
+    }
+
+    /**
+     * The only form in which a workout may leave the app. Clips the stored route line as well,
+     * because [GpxExporter] falls back to it when no track points are left.
+     */
+    fun clipForExport(
+        activity: ActivityEntity,
+        points: List<TrackPointEntity>,
+        zones: List<PrivacyZoneEntity>
+    ): Pair<ActivityEntity, List<TrackPointEntity>> {
+        if (zones.isEmpty()) return activity to points
+        val route = if (points.isEmpty()) {
+            PolylineEncoder.encode(clipCoordinates(PolylineEncoder.decode(activity.encodedPolyline), zones))
+        } else {
+            ""
+        }
+        return activity.copy(encodedPolyline = route) to clipTrackPoints(points, zones)
     }
 
     fun clipCoordinates(

@@ -1,7 +1,6 @@
 package com.example.freestride.backup
 
 import android.content.Context
-import androidx.room.withTransaction
 import com.example.freestride.auth.GoogleSignInHelper
 import com.example.freestride.data.local.FreeStrideDatabase
 import com.example.freestride.util.GpxExporter
@@ -55,7 +54,7 @@ object DriveBackupManager {
             val activities = database.activityDao().getAllActivitiesOnce()
             val items = activities.map { act ->
                 val rawPoints = database.activityDao().getTrackPoints(act.id)
-                act to PrivacyZoneClipper.clipTrackPoints(rawPoints, zones)
+                PrivacyZoneClipper.clipForExport(act, rawPoints, zones)
             }
             val xml = GpxExporter.buildMultiActivityGpxXml(items)
             val existingFileId = findExistingBackupFileId(accessToken)
@@ -138,19 +137,7 @@ object DriveBackupManager {
                 tempFile.delete()
             }
 
-            var insertedCount = 0
-            database.withTransaction {
-                val existingKeys = database.activityDao().getAllActivitiesOnce()
-                    .mapTo(mutableSetOf()) { "${it.startTimeMillis}|${it.sportType}|${it.distanceMeters.toInt()}" }
-                for (item in imported) {
-                    val key = "${item.activity.startTimeMillis}|${item.activity.sportType}|${item.activity.distanceMeters.toInt()}"
-                    if (existingKeys.add(key)) {
-                        database.activityDao().insertActivityWithPoints(item.activity, item.points)
-                        insertedCount++
-                    }
-                }
-            }
-            insertedCount
+            database.activityDao().insertNewActivities(imported)
         }
     }
 
@@ -164,9 +151,11 @@ object DriveBackupManager {
             setRequestProperty("Authorization", "Bearer $accessToken")
         }
         return try {
-            if (conn.responseCode !in 200..299) {
-                conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-                null
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                // "Unknown" must not look like "no backup": that would upload a second file
+                val errText = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                error("Drive lookup failed with HTTP $code${if (errText.isNotBlank()) ": $errText" else ""}")
             } else {
                 val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val files = JSONObject(text).optJSONArray("files") ?: return null

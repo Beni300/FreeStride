@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.example.freestride.util.ImportedActivity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -45,6 +46,28 @@ interface ActivityDao {
             insertTrackPoints(points.map { it.copy(activityId = activityId) })
         }
         return activityId
+    }
+
+    /** A point's exact time and position identify a recording, even when an export clipped its start. */
+    @Query(
+        """
+        SELECT EXISTS(
+            SELECT 1 FROM activities a JOIN track_points p ON p.activityId = a.id
+            WHERE a.startTimeMillis BETWEEN :timestampMillis - 604800000 AND :timestampMillis + 604800000
+            AND p.timestampMillis = :timestampMillis
+            AND ABS(p.latitude - :latitude) < 0.000001 AND ABS(p.longitude - :longitude) < 0.000001
+        )
+        """
+    )
+    suspend fun hasRecordedPoint(timestampMillis: Long, latitude: Double, longitude: Double): Boolean
+
+    /** Imports all or nothing, skips workouts that are already stored, and returns how many were added. */
+    @Transaction
+    suspend fun insertNewActivities(items: List<ImportedActivity>): Int = items.count { (activity, points) ->
+        val first = points.first()
+        val isNew = !hasRecordedPoint(first.timestampMillis, first.latitude, first.longitude)
+        if (isNew) insertActivityWithPoints(activity, points)
+        isNew
     }
 
     @Update

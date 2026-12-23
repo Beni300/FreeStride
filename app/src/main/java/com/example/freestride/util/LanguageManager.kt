@@ -92,11 +92,12 @@ object LanguageManager {
 
     fun getCurrentAppLanguageTag(fallbackPref: String?): String? {
         val locales = AppCompatDelegate.getApplicationLocales()
-        return if (!locales.isEmpty) {
+        val tag = if (!locales.isEmpty) {
             locales.toLanguageTags().split(",").firstOrNull()?.takeIf { it.isNotBlank() }
         } else {
             fallbackPref?.takeIf { it.isNotBlank() }
         }
+        return normalizeIndonesianTag(tag)
     }
 
     fun displayNameForTag(tag: String?): String {

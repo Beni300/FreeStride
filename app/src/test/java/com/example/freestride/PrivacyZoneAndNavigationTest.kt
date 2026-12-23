@@ -1,8 +1,11 @@
 package com.example.freestride
 
+import com.example.freestride.data.local.ActivityEntity
 import com.example.freestride.data.local.PrivacyZoneEntity
 import com.example.freestride.data.local.TrackPointEntity
+import com.example.freestride.util.GpxExporter
 import com.example.freestride.util.PisteMatcher
+import com.example.freestride.util.PolylineEncoder
 import com.example.freestride.util.PrivacyZoneClipper
 import com.example.freestride.util.RouteNavigator
 import org.junit.Assert.assertEquals
@@ -43,6 +46,23 @@ class PrivacyZoneAndNavigationTest {
 
         val clippedCoords = PrivacyZoneClipper.clipCoordinates(raw.map { it.latitude to it.longitude }, listOf(home))
         assertEquals(2, clippedCoords.size)
+    }
+
+    @Test
+    fun exportNeverContainsPointsFromAWorkoutInsideAPrivacyZone() {
+        val home = PrivacyZoneEntity(id = 1L, name = "Home", latitude = 48.8566, longitude = 2.3522, radiusMeters = 250.0)
+        val inside = listOf(pt(1, 48.8566, 2.3522), pt(2, 48.8570, 2.3524), pt(3, 48.8568, 2.3522))
+        val activity = ActivityEntity(
+            title = "Garden laps", sportType = "RUN", startTimeMillis = 1_000L, durationMillis = 2_000L,
+            distanceMeters = 80.0, elevationGainMeters = 0.0, avgPaceSecondsPerKm = 0.0,
+            encodedPolyline = PolylineEncoder.encode(inside.map { it.latitude to it.longitude })
+        )
+        // With track points, and for old workouts that only have the stored route line
+        for (points in listOf(inside, emptyList())) {
+            val (safeActivity, safePoints) = PrivacyZoneClipper.clipForExport(activity, points, listOf(home))
+            assertFalse(GpxExporter.buildGpxXml(safeActivity, safePoints).contains("<trkpt"))
+        }
+        assertTrue(GpxExporter.buildGpxXml(activity, emptyList()).contains("<trkpt"))
     }
 
     @Test

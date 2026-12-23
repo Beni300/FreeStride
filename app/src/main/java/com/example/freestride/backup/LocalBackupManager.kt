@@ -24,7 +24,7 @@ object LocalBackupManager {
             val activities = database.activityDao().getAllActivitiesOnce()
             val items = activities.map { act ->
                 val rawPoints = database.activityDao().getTrackPoints(act.id)
-                act to PrivacyZoneClipper.clipTrackPoints(rawPoints, zones)
+                PrivacyZoneClipper.clipForExport(act, rawPoints, zones)
             }
             val xml = GpxExporter.buildMultiActivityGpxXml(items)
             val fileName = "freestride_backup_${LocalDate.now()}.gpx"

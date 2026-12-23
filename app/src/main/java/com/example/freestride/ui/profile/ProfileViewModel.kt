@@ -262,7 +262,11 @@ class ProfileViewModel(
             val result = activityRepository.importGpxFromUri(context, uri)
             _message.value = result.fold(
                 onSuccess = { count ->
-                    if (count == 1) "Imported 1 workout from GPX." else "Imported $count workouts from GPX."
+                    when (count) {
+                        0 -> "These workouts are already in FreeStride."
+                        1 -> "Imported 1 workout from GPX."
+                        else -> "Imported $count workouts from GPX."
+                    }
                 },
                 onFailure = { "Import failed: ${it.localizedMessage ?: "Invalid GPX file"}" }
             )

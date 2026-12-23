@@ -49,6 +49,7 @@ class ScheduledBackupWorker(
     }
 
     companion object {
+        private const val LEGACY_WORK_NAME = "freestride_weekly_backup"
         private const val UNIQUE_LOCAL_WORK_NAME = "freestride_weekly_local_backup"
         private const val UNIQUE_DRIVE_WORK_NAME = "freestride_weekly_drive_backup"
         private const val KEY_MODE = "backup_mode"
@@ -58,6 +59,7 @@ class ScheduledBackupWorker(
 
         fun scheduleWeekly(context: Context) {
             val wm = WorkManager.getInstance(context)
+            wm.cancelUniqueWork(LEGACY_WORK_NAME)
             // Offline local SAF backup never requires network connectivity
             val localConstraints = Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
