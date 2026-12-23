@@ -43,7 +43,7 @@ object PrivacyZoneClipper {
     }
 
     /**
-     * Every GPX export and backup must go through this. Clips the stored route line as well,
+     * Every GPX export must go through this (backups keep full routes). Clips the stored route line as well,
      * because [GpxExporter] falls back to it when no track points are left.
      */
     fun clipForExport(

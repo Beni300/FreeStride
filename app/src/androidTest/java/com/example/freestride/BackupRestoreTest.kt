@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.example.freestride.backup.loadBackupItems
 import com.example.freestride.data.local.ActivityEntity
 import com.example.freestride.data.local.FreeStrideDatabase
 import com.example.freestride.data.local.PrivacyZoneEntity
@@ -48,8 +49,10 @@ class BackupRestoreTest {
         points
     )
 
-    private suspend fun exportAndRead(zones: List<PrivacyZoneEntity>): List<ImportedActivity> {
-        val items = dao.getAllActivitiesOnce().map { PrivacyZoneClipper.clipForExport(it, dao.getTrackPoints(it.id), zones) }
+    private suspend fun exportAndRead(zones: List<PrivacyZoneEntity>): List<ImportedActivity> =
+        writeAndRead(dao.getAllActivitiesOnce().map { PrivacyZoneClipper.clipForExport(it, dao.getTrackPoints(it.id), zones) })
+
+    private fun writeAndRead(items: List<Pair<ActivityEntity, List<TrackPointEntity>>>): List<ImportedActivity> {
         val file = File.createTempFile("backup", ".gpx", context.cacheDir)
         try {
             file.writeText(GpxExporter.buildMultiActivityGpxXml(items))
@@ -72,6 +75,18 @@ class BackupRestoreTest {
         val backup = exportAndRead(emptyList())
         dao.deleteActivityById(dao.getAllActivitiesOnce().single().id)
         assertEquals("a deleted workout comes back once", 1, dao.insertNewActivities(backup + backup))
+        assertEquals(20, dao.getTrackPoints(dao.getAllActivitiesOnce().single().id).size)
+    }
+
+    @Test
+    fun aBackupRestoresTheFullRouteOfAWorkoutInsideAPrivacyZone() = runBlocking {
+        database.privacyZoneDao().insertZone(
+            PrivacyZoneEntity(name = "Home", latitude = 48.8566, longitude = 2.3522, radiusMeters = 50_000.0)
+        )
+        val id = save(track(longitude = 2.3522))
+        val backup = writeAndRead(loadBackupItems(database))
+        dao.deleteActivityById(id)
+        assertEquals(1, dao.insertNewActivities(backup))
         assertEquals(20, dao.getTrackPoints(dao.getAllActivitiesOnce().single().id).size)
     }
 

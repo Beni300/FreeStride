@@ -5,7 +5,6 @@ import com.example.freestride.auth.GoogleSignInHelper
 import com.example.freestride.data.local.FreeStrideDatabase
 import com.example.freestride.util.GpxExporter
 import com.example.freestride.util.GpxImporter
-import com.example.freestride.util.PrivacyZoneClipper
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -41,7 +40,7 @@ object DriveBackupManager {
     }
 
     /**
-     * Uploads privacy-zone clipped GPX archive to Drive appDataFolder using an ephemeral in-memory
+     * Uploads the full GPX archive to the private Drive appDataFolder using an ephemeral in-memory
      * access token. Tokens are never persisted to disk or plaintext preferences.
      */
     suspend fun uploadBackup(
@@ -50,12 +49,7 @@ object DriveBackupManager {
         database: FreeStrideDatabase
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
-            val zones = database.privacyZoneDao().getAllZonesOnce()
-            val activities = database.activityDao().getAllActivitiesOnce()
-            val items = activities.map { act ->
-                val rawPoints = database.activityDao().getTrackPoints(act.id)
-                PrivacyZoneClipper.clipForExport(act, rawPoints, zones)
-            }
+            val items = loadBackupItems(database)
             val xml = GpxExporter.buildMultiActivityGpxXml(items)
             val existingFileId = findExistingBackupFileId(accessToken)
             val boundary = "FreeStrideBoundary${System.currentTimeMillis()}"

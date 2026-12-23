@@ -32,7 +32,7 @@ A free, local-first Android fitness tracker built with **Kotlin** and **Jetpack 
 ### Privacy, Data & Ecosystem
 - **Local-First Storage:** Room database (with KSP) as the single source of truth; zero required backend.
 - **GPX Import/Export & Privacy Zones:** SAF-based GPX import/export and configurable privacy zones that trim start/end points from shared exports and story cards without altering local data.
-- **Backups:** Local weekly SAF folder backup (`WorkManager`) and optional opt-in **Google Drive** backup via Credential Manager.
+- **Backups:** Local weekly SAF folder backup (`WorkManager`) and optional opt-in **Google Drive** backup via Credential Manager. Backups keep full routes, including privacy zones, so don't share the backup file; use GPX export instead.
 - **Extras:** Offline TTS audio split/pace cues, Gear mileage tracker, Weekly Goals & streaks, shareable Story Cards, Health Connect sync, Glance home-screen widget, and Quick Settings Tile.
 
 ---
