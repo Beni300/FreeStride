@@ -246,4 +246,63 @@ class SkiLiftAndAutoPauseTest {
         )
         assertTrue(spike <= 15.0f)
     }
+
+    @Test
+    fun disablingAutoPauseWhileAutoPausedResumesAndClearsState() {
+        val controller = AutoPauseController(consecutiveToPause = 2, consecutiveToResume = 2)
+        assertEquals(AutoPauseTransition.NONE, controller.onSpeedSample(0.1f, SportType.RUN, true))
+        assertEquals(AutoPauseTransition.AUTO_PAUSE, controller.onSpeedSample(0.1f, SportType.RUN, true))
+        assertTrue(controller.isAutoPaused)
+
+        // Turning auto-pause off must emit AUTO_RESUME instead of trapping the workout
+        assertEquals(AutoPauseTransition.AUTO_RESUME, controller.onSpeedSample(0.0f, SportType.RUN, false))
+        assertFalse(controller.isAutoPaused)
+        assertEquals(AutoPauseTransition.NONE, controller.onAutoPauseDisabled())
+    }
+
+    @Test
+    fun skiLiftDetectorClearsWindowOnExitTracksTrueMaxAndHandlesMonotonicRollbackAndNorthBearing() {
+        val detector = SkiLiftDetector()
+        // Ascent with true-north bearing 0f and wall-clock jump backwards on monotonic safe timestamps
+        val enterEvents = (0..4).map { i ->
+            detector.onSample(
+                MotionSample(
+                    timestampMillis = 100_000L - i * 10_000L, // wall clock moves backwards
+                    speedMps = 4.0f,
+                    altitudeMeters = 1800.0 + i * 5.0,
+                    bearingDegrees = 0.0f,
+                    monotonicMillis = i * 5_000L // monotonic clock moves cleanly forward
+                )
+            )
+        }
+        assertTrue(enterEvents.contains(LiftEvent.ENTERED_LIFT))
+        assertTrue(detector.isOnLift)
+        assertEquals(1820.0, detector.peakLiftAltitude, 0.01)
+
+        // Exit lift downhill
+        val exitEvent = detector.onSample(
+            MotionSample(
+                timestampMillis = 200_000L,
+                speedMps = 9.0f,
+                altitudeMeters = 1810.0,
+                bearingDegrees = 180.0f,
+                monotonicMillis = 28_000L
+            )
+        )
+        assertEquals(LiftEvent.EXITED_LIFT_NEW_RUN, exitEvent)
+        assertFalse(detector.isOnLift)
+
+        // Single subsequent upward sample must NOT immediately re-trigger ON_LIFT because window was cleared
+        val afterExit = detector.onSample(
+            MotionSample(
+                timestampMillis = 205_000L,
+                speedMps = 4.0f,
+                altitudeMeters = 1830.0,
+                bearingDegrees = 0.0f,
+                monotonicMillis = 33_000L
+            )
+        )
+        assertEquals(LiftEvent.NONE, afterExit)
+        assertFalse(detector.isOnLift)
+    }
 }

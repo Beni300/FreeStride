@@ -1,8 +1,10 @@
 package com.example.freestride.ui.record
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.freestride.R
 import com.example.freestride.data.ActivityRepository
 import com.example.freestride.data.local.ActivityEntity
 import com.example.freestride.data.local.GearDao
@@ -57,6 +59,13 @@ class RecordViewModel(
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
 
+    private val _saveError = MutableStateFlow<String?>(null)
+    val saveError: StateFlow<String?> = _saveError.asStateFlow()
+
+    fun clearSaveError() {
+        _saveError.value = null
+    }
+
     init {
         viewModelScope.launch {
             val prefs = userPreferencesRepository.preferences.first()
@@ -71,9 +80,10 @@ class RecordViewModel(
     }
 
     fun selectSport(context: Context, sportType: SportType) {
-        trackingStateHolder.update { it.copy(sportType = sportType) }
-        if (trackingStateHolder.state.value.elapsedMillis > 0L) {
+        if (trackingStateHolder.state.value.status != TrackingStatus.IDLE) {
             LocationTrackingService.sendAction(context, LocationTrackingService.ACTION_SET_SPORT, sportType)
+        } else {
+            trackingStateHolder.update { it.copy(sportType = sportType) }
         }
     }
 
@@ -143,6 +153,15 @@ class RecordViewModel(
         trackingStateHolder.reset()
     }
 
+    private fun sportNameRes(sport: SportType): Int = when (sport) {
+        SportType.RUN -> R.string.sport_run
+        SportType.RIDE -> R.string.sport_ride
+        SportType.WALK -> R.string.sport_walk
+        SportType.HIKE -> R.string.sport_hike
+        SportType.SKI -> R.string.sport_ski
+        SportType.SNOWBOARD -> R.string.sport_snowboard
+    }
+
     fun saveWorkout(
         context: Context? = null,
         title: String,
@@ -152,6 +171,7 @@ class RecordViewModel(
     ) {
         if (_isSaving.value) return
         _isSaving.value = true
+        _saveError.value = null
 
         viewModelScope.launch {
             try {
@@ -175,9 +195,10 @@ class RecordViewModel(
                     sportType = sportType
                 )
                 val movingMillis = if (snapshot.movingMillis > 0L) snapshot.movingMillis else duration
+                val fallbackTitle = context?.getString(sportNameRes(sportType)) ?: sportType.displayName
 
                 val entity = ActivityEntity(
-                    title = title.trim().ifBlank { "${sportType.displayName} Activity" },
+                    title = title.trim().ifBlank { fallbackTitle },
                     sportType = sportType.name,
                     startTimeMillis = if (snapshot.startTimeMillis > 0L) snapshot.startTimeMillis else System.currentTimeMillis(),
                     durationMillis = duration,
@@ -221,6 +242,9 @@ class RecordViewModel(
                 trackingStateHolder.reset()
                 _showSaveSheet.value = false
                 onSaved(savedId)
+            } catch (t: Throwable) {
+                Log.e("RecordViewModel", "Failed to save workout", t)
+                _saveError.value = t.localizedMessage ?: "Failed to save workout"
             } finally {
                 _isSaving.value = false
             }

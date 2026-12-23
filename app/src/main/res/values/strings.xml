@@ -6,6 +6,8 @@
   <string name="attribution_carto" translatable="false">© OpenStreetMap contributors © CARTO</string>
   <string name="attribution_opentopo" translatable="false">© OpenTopoMap (CC-BY-SA)</string>
   <string name="attribution_esri" translatable="false">Imagery © Esri</string>
+  <string name="attribution_flyover" translatable="false">© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM</string>
+  <string name="notif_format_pair" translatable="false">%1$s • %2$s</string>
   <!-- Navigation -->
   <string name="nav_feed">Feed</string>
   <string name="nav_record">Record</string>

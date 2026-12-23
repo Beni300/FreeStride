@@ -7,7 +7,8 @@ data class MotionSample(
     val timestampMillis: Long,
     val speedMps: Float,
     val altitudeMeters: Double,
-    val bearingDegrees: Float? = null
+    val bearingDegrees: Float? = null,
+    val monotonicMillis: Long = timestampMillis
 )
 
 enum class LiftEvent {
@@ -18,9 +19,11 @@ enum class LiftEvent {
 
 /**
  * Pure-Kotlin rolling-window ski lift/gondola detector.
+ * - Uses [MotionSample.monotonicMillis] for window/duration math so NTP clock changes never corrupt state.
  * - Counts initial downhill Run 1 if the skier starts descending before taking a lift.
  * - Enters ON_LIFT on sustained ascent (>= +6m over ~15-20s window), steady speed (~1.8-8.5 m/s)
  *   with low variance, and stable bearing.
+ * - Clears the rolling window on every state transition so stale ascent samples cannot re-trigger ON_LIFT.
  * - Exits ON_LIFT and increments runs count on sustained downhill movement (<= -5m drop).
  */
 class SkiLiftDetector(
@@ -38,7 +41,8 @@ class SkiLiftDetector(
         private set
     var runsCount: Int = 0
         private set
-    private var peakLiftAltitude: Double = Double.NEGATIVE_INFINITY
+    var peakLiftAltitude: Double = Double.NEGATIVE_INFINITY
+        private set
     private var peakDescentAnchor: Double = Double.NEGATIVE_INFINITY
 
     fun reset() {
@@ -52,15 +56,21 @@ class SkiLiftDetector(
     fun onSample(sample: MotionSample): LiftEvent {
         if (!sample.altitudeMeters.isFinite() || !sample.speedMps.isFinite()) return LiftEvent.NONE
 
+        // Guard against monotonic/clock rollback
+        if (window.isNotEmpty() && sample.monotonicMillis < window.last().monotonicMillis) {
+            window.clear()
+        }
+
         window.addLast(sample)
-        val cutoff = sample.timestampMillis - windowMillis
-        while (window.isNotEmpty() && window.first().timestampMillis < cutoff) {
+        val cutoff = sample.monotonicMillis - windowMillis
+        while (window.isNotEmpty() && window.first().monotonicMillis < cutoff) {
             window.removeFirst()
         }
 
         if (isOnLift) {
-            if (sample.altitudeMeters > peakLiftAltitude) {
-                peakLiftAltitude = sample.altitudeMeters
+            val windowMaxAlt = window.maxOfOrNull { it.altitudeMeters } ?: sample.altitudeMeters
+            if (windowMaxAlt > peakLiftAltitude) {
+                peakLiftAltitude = windowMaxAlt
             }
             val dropFromPeak = peakLiftAltitude - sample.altitudeMeters
             val windowDrop = if (window.size >= 2) window.first().altitudeMeters - sample.altitudeMeters else 0.0
@@ -71,6 +81,7 @@ class SkiLiftDetector(
                 runsCount += 1
                 peakLiftAltitude = Double.NEGATIVE_INFINITY
                 peakDescentAnchor = sample.altitudeMeters
+                window.clear()
                 return LiftEvent.EXITED_LIFT_NEW_RUN
             }
             return LiftEvent.NONE
@@ -91,7 +102,7 @@ class SkiLiftDetector(
 
         if (window.size < minSamples) return LiftEvent.NONE
 
-        val spanMs = window.last().timestampMillis - window.first().timestampMillis
+        val spanMs = window.last().monotonicMillis - window.first().monotonicMillis
         if (spanMs < 10_000L) return LiftEvent.NONE
 
         val ascent = window.last().altitudeMeters - window.first().altitudeMeters
@@ -113,7 +124,8 @@ class SkiLiftDetector(
         }
 
         isOnLift = true
-        peakLiftAltitude = sample.altitudeMeters
+        peakLiftAltitude = window.maxOf { it.altitudeMeters }
+        window.clear()
         return LiftEvent.ENTERED_LIFT
     }
 
