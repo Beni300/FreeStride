@@ -43,7 +43,7 @@ object PrivacyZoneClipper {
     }
 
     /**
-     * The only form in which a workout may leave the app. Clips the stored route line as well,
+     * Every GPX export and backup must go through this. Clips the stored route line as well,
      * because [GpxExporter] falls back to it when no track points are left.
      */
     fun clipForExport(

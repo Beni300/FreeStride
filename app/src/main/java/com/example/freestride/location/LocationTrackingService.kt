@@ -433,7 +433,9 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         }
         lowPowerMode = lowPower
         val request = if (lowPower) {
-            LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 7000L)
+            // Saves power by asking less often. Balanced priority has ~100 m accuracy, which
+            // MAX_ACCURACY_METERS rejects, so a lift or auto-pause would never end.
+            LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 7000L)
                 .setMinUpdateIntervalMillis(4000L)
                 .build()
         } else {

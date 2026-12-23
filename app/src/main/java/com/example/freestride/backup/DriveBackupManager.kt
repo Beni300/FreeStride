@@ -101,7 +101,7 @@ object DriveBackupManager {
             } finally {
                 conn.disconnect()
             }
-            activities.size
+            GpxExporter.countWithRoute(items)
         }
     }
 

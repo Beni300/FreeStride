@@ -34,7 +34,7 @@ object LocalBackupManager {
             val out = context.contentResolver.openOutputStream(target.uri)
                 ?: error("Could not write to backup file.")
             out.bufferedWriter(Charsets.UTF_8).use { it.write(xml) }
-            activities.size
+            GpxExporter.countWithRoute(items)
         }
     }
 }

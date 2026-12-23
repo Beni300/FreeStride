@@ -14,6 +14,10 @@ object GpxExporter {
 
     private val isoFormatter = DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC)
 
+    /** Workouts that lie entirely inside a privacy zone have no route left and are not in the file. */
+    fun countWithRoute(items: List<Pair<ActivityEntity, List<TrackPointEntity>>>): Int =
+        items.count { (activity, points) -> points.isNotEmpty() || activity.encodedPolyline.isNotEmpty() }
+
     fun buildGpxXml(activity: ActivityEntity, points: List<TrackPointEntity>): String {
         return buildMultiActivityGpxXml(listOf(activity to points))
     }

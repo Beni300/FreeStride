@@ -75,7 +75,7 @@ class ActivityRepository(
             PrivacyZoneClipper.clipForExport(activity, rawPoints, zones)
         }
         val xml = GpxExporter.buildMultiActivityGpxXml(items)
-        GpxExporter.exportToUri(context, uri, xml).map { activities.size }
+        GpxExporter.exportToUri(context, uri, xml).map { GpxExporter.countWithRoute(items) }
     }
 
     suspend fun importGpxFromUri(context: Context, uri: Uri): Result<Int> =

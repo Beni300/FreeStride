@@ -61,6 +61,7 @@ class PrivacyZoneAndNavigationTest {
         for (points in listOf(inside, emptyList())) {
             val (safeActivity, safePoints) = PrivacyZoneClipper.clipForExport(activity, points, listOf(home))
             assertFalse(GpxExporter.buildGpxXml(safeActivity, safePoints).contains("<trkpt"))
+            assertEquals("must not be reported as saved", 0, GpxExporter.countWithRoute(listOf(safeActivity to safePoints)))
         }
         assertTrue(GpxExporter.buildGpxXml(activity, emptyList()).contains("<trkpt"))
     }
