@@ -1,11 +1,15 @@
 package com.example.freestride.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -44,7 +48,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,9 +60,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -225,101 +234,118 @@ private fun FloatingLiquidGlassBottomBar(
     modifier: Modifier = Modifier
 ) {
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val haptics = LocalHapticFeedback.current
     val capsuleShape = RoundedCornerShape(percent = 50)
-    val surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.48f)
+    val surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
     val indicatorColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
     val activeContentColor = if (isDark) BrandVoltLime else MaterialTheme.colorScheme.primary
     val inactiveContentColor = if (isDark) Color.White.copy(alpha = 0.72f) else BrandObsidian.copy(alpha = 0.68f)
 
-    LiquidGlassSurface(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
-            .height(66.dp),
-        cornerRadius = 33.dp,
-        blurRadius = 5.dp,
-        refractionHeight = 20.dp,
-        refractionStrength = 20.dp,
-        depthEffect = false,
-        surfaceTint = surfaceTint
+            .height(66.dp)
     ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(5.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
         val tabCount = bottomNavItems.size
-        val tabWidth = maxWidth / tabCount
-        val targetOffset = if (isLtr) {
-            tabWidth * selectedIndex
-        } else {
-            tabWidth * (tabCount - 1 - selectedIndex)
-        }
+        val innerMaxWidth = (maxWidth - 10.dp).coerceAtLeast(1.dp)
+        val tabWidth = innerMaxWidth / tabCount
+        // Modifier.offset(x) already mirrors Start→End in RTL layouts
+        val targetOffset = tabWidth * selectedIndex
         val animatedOffset by animateDpAsState(
             targetValue = targetOffset,
-            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+            animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
             label = "glass_tab_indicator"
         )
+        val glideProgress = (abs(animatedOffset.value - targetOffset.value) / tabWidth.value.coerceAtLeast(1f))
+            .coerceIn(0f, 1f)
 
-        // Smooth gliding capsule highlight behind the selected tab
-        Box(
-            modifier = Modifier
-                .offset(x = animatedOffset)
-                .width(tabWidth)
-                .fillMaxHeight()
-                .clip(capsuleShape)
-                .background(indicatorColor)
-        )
-
-        Row(
+        LiquidGlassSurface(
             modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
+            cornerRadius = 33.dp,
+            blurRadius = 2.dp,
+            refractionHeight = 22.dp,
+            refractionStrength = 24.dp,
+            depthEffect = false,
+            isMoving = glideProgress > 0.02f,
+            surfaceTint = surfaceTint
         ) {
-            bottomNavItems.forEachIndexed { index, item ->
-                val selected = index == selectedIndex
-                val label = stringResource(item.labelRes)
-                val tint by animateColorAsState(
-                    targetValue = if (selected) activeContentColor else inactiveContentColor,
-                    animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
-                    label = "glass_tab_tint"
-                )
-                Column(
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(5.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                // Smooth gliding capsule highlight with subtle mid-flight horizontal stretch
+                Box(
                     modifier = Modifier
-                        .weight(1f)
+                        .offset(x = animatedOffset)
+                        .width(tabWidth)
                         .fillMaxHeight()
+                        .graphicsLayer {
+                            scaleX = 1f + glideProgress * 0.14f
+                            scaleY = 1f - glideProgress * 0.04f
+                        }
                         .clip(capsuleShape)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Tab,
-                            onClick = { onTabSelected(index) }
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                        .background(indicatorColor)
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                        contentDescription = label,
-                        tint = tint,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        ),
-                        color = tint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        softWrap = false
-                    )
+                    bottomNavItems.forEachIndexed { index, item ->
+                        val selected = index == selectedIndex
+                        val label = stringResource(item.labelRes)
+                        val tint by animateColorAsState(
+                            targetValue = if (selected) activeContentColor else inactiveContentColor,
+                            animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+                            label = "glass_tab_tint"
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(capsuleShape)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    role = Role.Tab,
+                                    onClick = {
+                                        if (index != selectedIndex) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            onTabSelected(index)
+                                        }
+                                    }
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(
+                                imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                contentDescription = label,
+                                tint = tint,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = tint,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                softWrap = false
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
-}
+
+private fun tabIndexForRoute(route: String?): Int =
+    bottomNavItems.indexOfFirst { it.screen.route == route }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -330,20 +356,41 @@ private fun FreeStrideNavGraph(
     isFloatingGlassMode: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val effectsSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
-    val spatialOffsetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val dirSign = if (isLtr) 1 else -1
+    val tabSlideSpec = spring<IntOffset>(dampingRatio = 0.86f, stiffness = 420f)
     val contentStatusBarMod = if (isFloatingGlassMode) {
         Modifier.windowInsetsPadding(WindowInsets.statusBars)
     } else {
         Modifier
     }
 
+    val tabEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
+        val fromIdx = tabIndexForRoute(initialState.destination.route)
+        val toIdx = tabIndexForRoute(targetState.destination.route)
+        if (fromIdx >= 0 && toIdx >= 0 && fromIdx != toIdx) {
+            val slideDir = if (toIdx > fromIdx) dirSign else -dirSign
+            slideInHorizontally(animationSpec = tabSlideSpec) { fullWidth ->
+                (fullWidth * 0.14f).toInt() * slideDir
+            } + fadeIn(animationSpec = tween(200))
+        } else {
+            fadeIn(animationSpec = tween(200))
+        }
+    }
+
+    val tabExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.ExitTransition = {
+        scaleOut(
+            targetScale = 0.985f,
+            animationSpec = tween(180)
+        ) + fadeOut(animationSpec = tween(160))
+    }
+
     NavHost(
         navController = navController,
         startDestination = startRoute,
         modifier = modifier,
-        enterTransition = { fadeIn(animationSpec = effectsSpec) },
-        exitTransition = { fadeOut(animationSpec = effectsSpec) }
+        enterTransition = { fadeIn(animationSpec = tween(200)) },
+        exitTransition = { fadeOut(animationSpec = tween(160)) }
     ) {
         composable(Screen.Onboarding.route) {
             val vm: OnboardingViewModel = viewModel(
@@ -365,7 +412,13 @@ private fun FreeStrideNavGraph(
             )
         }
 
-        composable(Screen.Feed.route) {
+        composable(
+            route = Screen.Feed.route,
+            enterTransition = tabEnter,
+            exitTransition = tabExit,
+            popEnterTransition = tabEnter,
+            popExitTransition = tabExit
+        ) {
             val vm: FeedViewModel = viewModel(
                 factory = simpleFactory {
                     FeedViewModel(
@@ -392,7 +445,13 @@ private fun FreeStrideNavGraph(
             )
         }
 
-        composable(Screen.Record.route) {
+        composable(
+            route = Screen.Record.route,
+            enterTransition = tabEnter,
+            exitTransition = tabExit,
+            popEnterTransition = tabEnter,
+            popExitTransition = tabExit
+        ) {
             val vm: RecordViewModel = viewModel(
                 factory = simpleFactory {
                     RecordViewModel(
@@ -411,7 +470,13 @@ private fun FreeStrideNavGraph(
             )
         }
 
-        composable(Screen.Stats.route) {
+        composable(
+            route = Screen.Stats.route,
+            enterTransition = tabEnter,
+            exitTransition = tabExit,
+            popEnterTransition = tabEnter,
+            popExitTransition = tabExit
+        ) {
             val vm: StatsViewModel = viewModel(
                 factory = simpleFactory {
                     StatsViewModel(
@@ -426,7 +491,13 @@ private fun FreeStrideNavGraph(
             )
         }
 
-        composable(Screen.Profile.route) {
+        composable(
+            route = Screen.Profile.route,
+            enterTransition = tabEnter,
+            exitTransition = tabExit,
+            popEnterTransition = tabEnter,
+            popExitTransition = tabExit
+        ) {
             val vm: ProfileViewModel = viewModel(
                 factory = simpleFactory {
                     ProfileViewModel(
@@ -454,12 +525,28 @@ private fun FreeStrideNavGraph(
                 }
             ),
             enterTransition = {
-                slideInHorizontally(animationSpec = spatialOffsetSpec) { it / 4 } +
-                    fadeIn(animationSpec = effectsSpec)
+                scaleIn(
+                    initialScale = 0.92f,
+                    animationSpec = spring(dampingRatio = 0.82f, stiffness = 400f)
+                ) + fadeIn(animationSpec = tween(220))
             },
             exitTransition = {
-                slideOutHorizontally(animationSpec = spatialOffsetSpec) { it / 4 } +
-                    fadeOut(animationSpec = effectsSpec)
+                scaleOut(
+                    targetScale = 0.96f,
+                    animationSpec = tween(180)
+                ) + fadeOut(animationSpec = tween(160))
+            },
+            popEnterTransition = {
+                scaleIn(
+                    initialScale = 0.96f,
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f)
+                ) + fadeIn(animationSpec = tween(200))
+            },
+            popExitTransition = {
+                scaleOut(
+                    targetScale = 0.90f,
+                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 440f)
+                ) + fadeOut(animationSpec = tween(180))
             }
         ) { entry ->
             val activityId = entry.arguments?.getLong(Screen.ActivityDetail.ARG_ACTIVITY_ID) ?: 0L

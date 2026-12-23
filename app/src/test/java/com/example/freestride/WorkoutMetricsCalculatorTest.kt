@@ -4,6 +4,7 @@ import com.example.freestride.data.local.UserPreferences
 import com.example.freestride.data.model.MapLayer
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.ThemeMode
+import com.example.freestride.location.MslAltitudeResolver
 import com.example.freestride.ui.components.buildSatelliteTileUrl
 import com.example.freestride.util.RawMetricPoint
 import com.example.freestride.util.WorkoutMetricsCalculator
@@ -115,5 +116,36 @@ class WorkoutMetricsCalculatorTest {
         assertEquals(SportType.RUN, defaults.preferredSport)
         assertEquals(ThemeMode.SYSTEM, defaults.themeMode)
         assertEquals(null, defaults.accountEmail)
+    }
+
+    @Test
+    fun mslAltitudeResolverPrefersMslOverWgs84AndFallsBackCleanly() {
+        // Jona, CH: swisstopo ground ~475.2 m MSL vs ~524.0 m raw WGS84 ellipsoidal height
+        val msl = MslAltitudeResolver.selectAltitudeMeters(
+            hasMslAltitude = true,
+            mslAltitudeMeters = 475.2,
+            hasRawAltitude = true,
+            rawAltitudeMeters = 524.0,
+            barometerFallback = 470.0
+        )
+        assertEquals(475.2, msl!!, 0.001)
+
+        val rawFallback = MslAltitudeResolver.selectAltitudeMeters(
+            hasMslAltitude = false,
+            mslAltitudeMeters = Double.NaN,
+            hasRawAltitude = true,
+            rawAltitudeMeters = 524.0,
+            barometerFallback = 470.0
+        )
+        assertEquals(524.0, rawFallback!!, 0.001)
+
+        val baroFallback = MslAltitudeResolver.selectAltitudeMeters(
+            hasMslAltitude = false,
+            mslAltitudeMeters = Double.NaN,
+            hasRawAltitude = false,
+            rawAltitudeMeters = Double.NaN,
+            barometerFallback = 476.5
+        )
+        assertEquals(476.5, baroFallback!!, 0.001)
     }
 }

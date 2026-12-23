@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -141,19 +142,19 @@ class ActivityDetailViewModel(
             splits = splits,
             elevationChart = elevationChart,
             speedChart = speedChart,
-            avgSpeedDisplay = safeAvgSpeedMps * speedFactor,
-            maxSpeedDisplay = resolvedMaxSpeedMps * speedFactor,
+            avgSpeedDisplay = (safeAvgSpeedMps * speedFactor).takeIf { it.isFinite() } ?: 0.0,
+            maxSpeedDisplay = (resolvedMaxSpeedMps * speedFactor).takeIf { it.isFinite() } ?: 0.0,
             movingDurationMillis = movingMillis,
-            elevationLossMeters = maxOf(activity?.elevationLossMeters ?: 0.0, eleSummary.lossMeters),
-            minElevationMeters = if (eleSummary.hasValidAltitude) eleSummary.minMeters else (activity?.minElevationMeters ?: 0.0),
-            maxElevationMeters = if (eleSummary.hasValidAltitude) eleSummary.maxMeters else (activity?.maxElevationMeters ?: 0.0),
+            elevationLossMeters = maxOf(activity?.elevationLossMeters ?: 0.0, eleSummary.lossMeters).takeIf { it.isFinite() } ?: 0.0,
+            minElevationMeters = (if (eleSummary.hasValidAltitude) eleSummary.minMeters else (activity?.minElevationMeters ?: 0.0)).takeIf { it.isFinite() } ?: 0.0,
+            maxElevationMeters = (if (eleSummary.hasValidAltitude) eleSummary.maxMeters else (activity?.maxElevationMeters ?: 0.0)).takeIf { it.isFinite() } ?: 0.0,
             availableGear = gear,
             privacyZones = zones,
             mapLayer = prefs.mapLayer,
             useMiles = prefs.useMiles,
             isLoading = false
         )
-    }.stateIn(
+    }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
         initialValue = ActivityDetailUiState()
@@ -161,27 +162,32 @@ class ActivityDetailViewModel(
 
     fun setMapLayer(mapLayer: MapLayer) {
         viewModelScope.launch {
-            userPreferencesRepository.setMapLayer(mapLayer)
+            runCatching { userPreferencesRepository.setMapLayer(mapLayer) }
         }
     }
 
     fun assignGear(gearId: Long?) {
         viewModelScope.launch {
-            val current = uiState.value.activity ?: return@launch
-            val oldGearId = current.gearId
-            if (oldGearId == gearId) return@launch
-            activityRepository.updateActivityGearId(activityId, gearId)
-            val sport = SportType.fromString(current.sportType)
-            val vert = if (sport.isWinterSport) current.verticalDropMeters else current.elevationGainMeters
-            if (gearDao != null) {
-                if (oldGearId != null) {
-                    gearDao.addMileage(oldGearId, -current.distanceMeters, -vert)
+            runCatching {
+                val current = uiState.value.activity ?: return@launch
+                val oldGearId = current.gearId
+                if (oldGearId == gearId) return@launch
+                activityRepository.updateActivityGearId(activityId, gearId)
+                val sport = SportType.fromString(current.sportType)
+                val vert = if (sport.isWinterSport) current.verticalDropMeters else current.elevationGainMeters
+                if (gearDao != null) {
+                    if (oldGearId != null) {
+                        gearDao.addMileage(oldGearId, -current.distanceMeters, -vert)
+                    }
+                    if (gearId != null) {
+                        gearDao.addMileage(gearId, current.distanceMeters, vert)
+                    }
                 }
-                if (gearId != null) {
-                    gearDao.addMileage(gearId, current.distanceMeters, vert)
-                }
+            }.onSuccess {
+                _message.value = "Gear assignment updated."
+            }.onFailure { err ->
+                _message.value = "Could not update gear: ${err.localizedMessage ?: "error"}"
             }
-            _message.value = "Gear assignment updated."
         }
     }
 
@@ -255,8 +261,9 @@ class ActivityDetailViewModel(
 
     fun deleteActivity(onDeleted: () -> Unit) {
         viewModelScope.launch {
-            activityRepository.deleteActivity(activityId)
-            onDeleted()
+            runCatching { activityRepository.deleteActivity(activityId) }
+                .onSuccess { onDeleted() }
+                .onFailure { err -> _message.value = "Delete failed: ${err.localizedMessage ?: "error"}" }
         }
     }
 

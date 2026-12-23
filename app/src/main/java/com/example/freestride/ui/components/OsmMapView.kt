@@ -425,10 +425,10 @@ fun MapLayerSwitcherButton(
                     .size(44.dp)
                     .clickable { expanded = true },
                 cornerRadius = 22.dp,
-                blurRadius = 4.dp,
+                blurRadius = 1.2.dp,
                 refractionHeight = 14.dp,
-                refractionStrength = 16.dp,
-                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.44f)
+                refractionStrength = 18.dp,
+                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
             ) {
                 Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                     Icon(
@@ -542,10 +542,10 @@ fun MapAttributionBadge(
             LiquidGlassSurface(
                 modifier = modifier,
                 cornerRadius = 14.dp,
-                blurRadius = 3.5.dp,
+                blurRadius = 1.2.dp,
                 refractionHeight = 10.dp,
-                refractionStrength = 10.dp,
-                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.44f) else Color.White.copy(alpha = 0.56f)
+                refractionStrength = 18.dp,
+                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
             ) {
                 Text(
                     text = mapLayer.attribution,

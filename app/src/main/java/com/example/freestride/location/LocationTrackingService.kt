@@ -110,12 +110,14 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
 
         locationProcessorJob = lifecycleScope.launch {
             for (location in locationChannel) {
-                val resolvedMsl = MslAltitudeResolver.resolveMslAltitudeMeters(
-                    context = this@LocationTrackingService,
-                    location = location,
-                    barometerFallback = latestBarometerAltitude
-                )
-                handleLocationUpdate(location, resolvedMsl)
+                runCatching {
+                    val resolvedMsl = MslAltitudeResolver.resolveMslAltitudeMeters(
+                        context = this@LocationTrackingService,
+                        location = location,
+                        barometerFallback = latestBarometerAltitude
+                    )
+                    handleLocationUpdate(location, resolvedMsl)
+                }
             }
         }
     }
@@ -214,7 +216,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         }
 
         barometerSensor?.let {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+            runCatching { sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL) }
         }
         startForegroundWithType()
         startLocationUpdates(lowPower = false)
@@ -232,10 +234,10 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         if (manual) {
             autoPauseController.onManualPause()
             stopLocationUpdates()
+            lastAcceptedLocation = null
         } else {
             startLocationUpdates(lowPower = true)
         }
-        lastAcceptedLocation = null
 
         stateHolder.update {
             it.copy(
@@ -273,7 +275,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         }
         stopTimerLoop()
         stopLocationUpdates()
-        sensorManager?.unregisterListener(this)
+        runCatching { sensorManager?.unregisterListener(this) }
         lastAcceptedLocation = null
 
         stateHolder.update {
@@ -290,7 +292,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
     private fun discardAndStop() {
         stopTimerLoop()
         stopLocationUpdates()
-        sensorManager?.unregisterListener(this)
+        runCatching { sensorManager?.unregisterListener(this) }
         accumulatedElapsedMillis = 0L
         lastAcceptedLocation = null
         elevationAnchor = null
@@ -324,7 +326,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         if (!hasLocationPermission()) return
         if (locationUpdatesActive && lowPowerMode == lowPower) return
         if (locationUpdatesActive) {
-            fusedClient.removeLocationUpdates(locationCallback)
+            runCatching { fusedClient.removeLocationUpdates(locationCallback) }
             locationUpdatesActive = false
         }
         lowPowerMode = lowPower
@@ -338,13 +340,15 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
                 .setMinUpdateDistanceMeters(2f)
                 .build()
         }
-        fusedClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
-        locationUpdatesActive = true
+        runCatching {
+            fusedClient.requestLocationUpdates(request, locationCallback, Looper.getMainLooper())
+            locationUpdatesActive = true
+        }
     }
 
     private fun stopLocationUpdates() {
         if (!locationUpdatesActive) return
-        fusedClient.removeLocationUpdates(locationCallback)
+        runCatching { fusedClient.removeLocationUpdates(locationCallback) }
         locationUpdatesActive = false
     }
 
@@ -359,7 +363,9 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
                     } else 0.0
                     current.copy(elapsedMillis = elapsed, avgPaceSecondsPerKm = avgPace)
                 }
-                updateNotification()
+                if (stateHolder.state.value.status != TrackingStatus.IDLE) {
+                    updateNotification()
+                }
                 delay(1000L)
             }
         }
@@ -378,6 +384,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
 
         val current = stateHolder.state.value
         val sampleTime = if (location.time > 0L) location.time else System.currentTimeMillis()
+        val hasValidAltitude = resolvedMslAltitude != null || latestBarometerAltitude != null
         val effectiveAltitude = resolvedMslAltitude ?: latestBarometerAltitude ?: 0.0
 
         if (current.status == TrackingStatus.PAUSED && current.manualPauseOverride) {
@@ -386,20 +393,37 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
 
         val prev = lastAcceptedLocation
         val deltaMeters = if (prev != null) prev.distanceTo(location).toDouble() else 0.0
-        val computedSpeedMps = when {
-            location.hasSpeed() && location.speed >= 0f -> location.speed
-            prev != null -> {
-                val dtSec = (sampleTime - prev.time).coerceAtLeast(1L) / 1000.0
-                (deltaMeters / dtSec).toFloat()
-            }
-            else -> 0f
-        }
+        val dtFromPrevMillis = if (prev != null) (sampleTime - prev.time) else 0L
+        val computedSpeedMps = resolveEffectiveSpeedMps(
+            reportedSpeedMps = if (location.hasSpeed()) location.speed else null,
+            deltaMeters = deltaMeters,
+            dtMillis = dtFromPrevMillis,
+            sportType = current.sportType
+        )
 
         // Auto-Pause / Auto-Resume (never overrides manual pause)
+        if (current.status == TrackingStatus.AUTO_PAUSED && !current.manualPauseOverride) {
+            val transition = autoPauseController.onSpeedSample(computedSpeedMps, current.sportType, autoPauseEnabled)
+            if (transition == AutoPauseTransition.AUTO_RESUME) {
+                resumeTracking()
+            }
+            lastAcceptedLocation = location
+            stateHolder.update {
+                it.copy(
+                    lastAccuracyMeters = location.accuracy,
+                    currentLatitude = location.latitude,
+                    currentLongitude = location.longitude,
+                    currentAltitudeMeters = effectiveAltitude
+                )
+            }
+            return
+        }
+
         if (!current.manualPauseOverride && current.status != TrackingStatus.ON_LIFT) {
             when (autoPauseController.onSpeedSample(computedSpeedMps, current.sportType, autoPauseEnabled)) {
                 AutoPauseTransition.AUTO_PAUSE -> {
                     pauseTracking(manual = false)
+                    lastAcceptedLocation = location
                     return
                 }
                 AutoPauseTransition.AUTO_RESUME -> {
@@ -412,12 +436,17 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         // Ski / Snowboard lift detection
         var isOnLiftNow = current.status == TrackingStatus.ON_LIFT
         if (current.sportType.isWinterSport && !current.manualPauseOverride) {
+            val derivedBearing = when {
+                location.hasBearing() && location.bearing != 0f -> location.bearing
+                prev != null && deltaMeters >= 2.0 -> ((prev.bearingTo(location) + 360f) % 360f)
+                else -> null
+            }
             val liftEvent = skiLiftDetector.onSample(
                 MotionSample(
                     timestampMillis = sampleTime,
                     speedMps = computedSpeedMps,
                     altitudeMeters = effectiveAltitude,
-                    bearingDegrees = if (location.hasBearing()) location.bearing else null
+                    bearingDegrees = derivedBearing
                 )
             )
             when (liftEvent) {
@@ -503,7 +532,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
 
         var elevationGainToAdd = 0.0
         var elevationLossToAdd = 0.0
-        if (location.hasAltitude() || latestBarometerAltitude != null) {
+        if (hasValidAltitude && effectiveAltitude.isFinite()) {
             minElevationSeen = minOf(minElevationSeen ?: effectiveAltitude, effectiveAltitude)
             maxElevationSeen = maxOf(maxElevationSeen ?: effectiveAltitude, effectiveAltitude)
             val anchor = elevationAnchor
@@ -536,10 +565,11 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
             val currentPace = computeCurrentPace(updatedPoints, location)
 
             val isWinter = state.sportType.isWinterSport
-            val newDownhillDist = if (isWinter && elevationLossToAdd >= 0.0) state.downhillDistanceMeters + deltaMeters else state.downhillDistanceMeters
-            val newDownhillDur = if (isWinter) state.downhillDurationMillis + movingDelta else state.downhillDurationMillis
-            val newVertDrop = if (isWinter) state.verticalDropMeters + elevationLossToAdd else state.verticalDropMeters
-            val newMaxDownhill = if (isWinter) maxOf(state.maxDownhillSpeedMps, filteredMaxSpeed) else state.maxDownhillSpeedMps
+            val newDownhillDist = if (isWinter && !isOnLiftNow && elevationGainToAdd == 0.0) state.downhillDistanceMeters + deltaMeters else state.downhillDistanceMeters
+            val newDownhillDur = if (isWinter && !isOnLiftNow) state.downhillDurationMillis + movingDelta else state.downhillDurationMillis
+            val newVertDrop = if (isWinter && !isOnLiftNow) state.verticalDropMeters + elevationLossToAdd else state.verticalDropMeters
+            val newMaxDownhill = if (isWinter && !isOnLiftNow) maxOf(state.maxDownhillSpeedMps, filteredMaxSpeed) else state.maxDownhillSpeedMps
+            val syncedRuns = if (isWinter) maxOf(state.runsCount, skiLiftDetector.runsCount) else state.runsCount
 
             // Audio split cue every km/mi
             val splitLen = if (useMiles) FormatUtils.METERS_PER_MILE else FormatUtils.METERS_PER_KM
@@ -557,6 +587,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
                 minElevationMeters = minElevationSeen ?: state.minElevationMeters,
                 maxElevationMeters = maxElevationSeen ?: state.maxElevationMeters,
                 maxSpeedMps = maxOf(state.maxSpeedMps, filteredMaxSpeed),
+                runsCount = syncedRuns,
                 downhillDistanceMeters = newDownhillDist,
                 downhillDurationMillis = newDownhillDur,
                 verticalDropMeters = newVertDrop,
@@ -673,7 +704,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
     }
 
     private fun updateNotification() {
-        notificationManager.notify(NOTIFICATION_ID, buildNotification())
+        runCatching { notificationManager.notify(NOTIFICATION_ID, buildNotification()) }
     }
 
     override fun onDestroy() {
@@ -681,7 +712,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
         locationProcessorJob?.cancel()
         locationChannel.close()
         stopLocationUpdates()
-        sensorManager?.unregisterListener(this)
+        runCatching { sensorManager?.unregisterListener(this) }
         audioCueManager.shutdown()
         super.onDestroy()
     }

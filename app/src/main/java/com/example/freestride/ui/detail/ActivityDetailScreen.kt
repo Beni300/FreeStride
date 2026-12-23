@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -141,6 +141,7 @@ fun ActivityDetailScreen(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val listState = rememberLazyListState()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val cutoutTop = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
 
     LaunchedEffect(message) {
         message?.let {
@@ -270,6 +271,7 @@ fun ActivityDetailScreen(
             uiState.splits.filter { it.paceSecondsPerKm > 0.0 }.maxOfOrNull { it.paceSecondsPerKm } ?: 1.0
         }
 
+        val safeTop = maxOf(statusTop, cutoutTop, innerPadding.calculateTopPadding())
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
@@ -280,8 +282,8 @@ fun ActivityDetailScreen(
                 contentPadding = PaddingValues(
                     start = 16.dp,
                     end = 16.dp,
-                    top = if (useGlass) statusTop + 72.dp else 8.dp,
-                    bottom = if (useGlass) innerPadding.calculateBottomPadding() + 20.dp else 8.dp
+                    top = if (useGlass) safeTop + 84.dp else 12.dp,
+                    bottom = if (useGlass) innerPadding.calculateBottomPadding() + 24.dp else 16.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -312,13 +314,13 @@ fun ActivityDetailScreen(
                                 )
                                 Column {
                                     Text(
-                                        text = "Activity Saved!",
+                                        text = stringResource(R.string.label_activity_saved),
                                         style = MaterialTheme.typography.titleLarge,
                                         fontWeight = FontWeight.Black,
                                         color = androidx.compose.ui.graphics.Color.White
                                     )
                                     Text(
-                                        text = "Stored locally with full GPS metrics & graphs",
+                                        text = stringResource(R.string.detail_saved_subtitle),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f)
                                     )
@@ -338,7 +340,7 @@ fun ActivityDetailScreen(
                                         .weight(1f)
                                         .height(48.dp)
                                 ) {
-                                    Text("Share", fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.action_share), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -365,7 +367,7 @@ fun ActivityDetailScreen(
                                         .weight(1f)
                                         .height(48.dp)
                                 ) {
-                                    Text("Done", fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.action_done), fontWeight = FontWeight.Black, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -442,10 +444,10 @@ fun ActivityDetailScreen(
                                         .size(44.dp)
                                         .clickable { recenterTrigger++ },
                                     cornerRadius = 22.dp,
-                                    blurRadius = 4.dp,
+                                    blurRadius = 1.2.dp,
                                     refractionHeight = 14.dp,
-                                    refractionStrength = 16.dp,
-                                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.44f)
+                                    refractionStrength = 18.dp,
+                                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
                                 ) {
                                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                         Icon(
@@ -563,12 +565,12 @@ fun ActivityDetailScreen(
                             }
                             Row(modifier = Modifier.fillMaxWidth()) {
                                 DetailCompactStat(
-                                    label = "Downhill Dist",
+                                    label = stringResource(R.string.label_downhill_dist),
                                     value = FormatUtils.formatDistance(activity.downhillDistanceMeters, uiState.useMiles),
                                     modifier = Modifier.weight(1f)
                                 )
                                 DetailCompactStat(
-                                    label = "Downhill Time",
+                                    label = stringResource(R.string.label_downhill_time),
                                     value = FormatUtils.formatDuration(activity.downhillDurationMillis),
                                     modifier = Modifier.weight(1f)
                                 )
@@ -576,7 +578,7 @@ fun ActivityDetailScreen(
                             if (activity.maxDownhillSpeedMps > 0.0) {
                                 val downFactor = if (uiState.useMiles) 2.236936 else 3.6
                                 DetailCompactStat(
-                                    label = "Max Downhill Speed",
+                                    label = stringResource(R.string.label_max_downhill_speed),
                                     value = FormatUtils.formatSpeed(activity.maxDownhillSpeedMps * downFactor, uiState.useMiles)
                                 )
                             }
@@ -605,7 +607,7 @@ fun ActivityDetailScreen(
                             ) {
                                 Icon(Icons.Rounded.Terrain, contentDescription = null, tint = BrandVoltLime)
                                 Text(
-                                    text = activity.pisteSummary ?: "No piste matched yet (© OpenStreetMap)",
+                                    text = activity.pisteSummary ?: stringResource(R.string.piste_empty_state),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -621,7 +623,7 @@ fun ActivityDetailScreen(
                                         .weight(1f)
                                         .height(44.dp)
                                 ) {
-                                    Text("Match Cache", maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.action_match_cache), maxLines = 1, softWrap = false)
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -632,7 +634,7 @@ fun ActivityDetailScreen(
                                         .weight(1f)
                                         .height(44.dp)
                                 ) {
-                                    Text("Import GeoJSON", maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.action_import_geojson), maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -664,7 +666,7 @@ fun ActivityDetailScreen(
                                     FilterChip(
                                         selected = activity.gearId == null,
                                         onClick = { viewModel.assignGear(null) },
-                                        label = { Text("None") },
+                                        label = { Text(stringResource(R.string.label_none)) },
                                         shape = CircleShape
                                     )
                                 }
@@ -772,7 +774,7 @@ fun ActivityDetailScreen(
             if (uiState.splits.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Split Breakdown (${FormatUtils.distanceUnit(uiState.useMiles)})",
+                        text = "${stringResource(R.string.label_splits)} (${FormatUtils.distanceUnit(uiState.useMiles)})",
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(top = 6.dp)
                     )
@@ -796,13 +798,13 @@ fun ActivityDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(statusTop + 68.dp)
+                    .height(safeTop + 76.dp)
                     .align(Alignment.TopCenter)
                     .background(
                         androidx.compose.ui.graphics.Brush.verticalGradient(
                             listOf(
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.85f),
-                                MaterialTheme.colorScheme.background.copy(alpha = 0.35f),
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.88f),
+                                MaterialTheme.colorScheme.background.copy(alpha = 0.42f),
                                 Color.Transparent
                             )
                         )
@@ -813,8 +815,7 @@ fun ActivityDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
-                    .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = safeTop + 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -823,11 +824,11 @@ fun ActivityDetailScreen(
                         .size(46.dp)
                         .clickable { onBack() },
                     cornerRadius = 23.dp,
-                    blurRadius = 5.dp,
+                    blurRadius = 1.6.dp,
                     refractionHeight = 14.dp,
-                    refractionStrength = 16.dp,
+                    refractionStrength = 20.dp,
                     isMoving = isScrolling,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f)
                 ) {
                     Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                         Icon(
@@ -844,11 +845,11 @@ fun ActivityDetailScreen(
                         .weight(1f)
                         .height(46.dp),
                     cornerRadius = 23.dp,
-                    blurRadius = 5.dp,
+                    blurRadius = 1.6.dp,
                     refractionHeight = 16.dp,
-                    refractionStrength = 16.dp,
+                    refractionStrength = 20.dp,
                     isMoving = isScrolling,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f)
                 ) {
                     Box(
                         modifier = Modifier
@@ -870,11 +871,11 @@ fun ActivityDetailScreen(
                 LiquidGlassSurface(
                     modifier = Modifier.height(46.dp),
                     cornerRadius = 23.dp,
-                    blurRadius = 5.dp,
+                    blurRadius = 1.6.dp,
                     refractionHeight = 14.dp,
-                    refractionStrength = 16.dp,
+                    refractionStrength = 20.dp,
                     isMoving = isScrolling,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.76f)
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f)
                 ) {
                     Row(
                         modifier = Modifier
@@ -909,7 +910,7 @@ fun ActivityDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text(stringResource(R.string.action_delete_workout_title)) },
-            text = { Text("\"${activity.title}\" and all its GPS trackpoints will be permanently removed.") },
+            text = { Text(stringResource(R.string.delete_workout_confirm_fmt, activity.title)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -917,12 +918,12 @@ fun ActivityDetailScreen(
                         viewModel.deleteActivity(onBack)
                     }
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         )

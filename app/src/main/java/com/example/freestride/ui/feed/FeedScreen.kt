@@ -318,7 +318,7 @@ private fun WorkoutFeedCard(
                         useMiles
                     )
                     Text(
-                        text = "Avg Speed: $speedDisplay",
+                        text = "${stringResource(R.string.label_avg_speed)}: $speedDisplay",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

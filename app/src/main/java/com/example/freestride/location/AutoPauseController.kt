@@ -1,6 +1,31 @@
 package com.example.freestride.location
 
 import com.example.freestride.data.model.SportType
+import com.example.freestride.util.WorkoutMetricsCalculator
+
+/**
+ * Resolves effective movement speed, falling back to displacement-derived speed when a GPS chip
+ * or emulator reports missing or zero speed despite clear horizontal displacement.
+ */
+fun resolveEffectiveSpeedMps(
+    reportedSpeedMps: Float?,
+    deltaMeters: Double,
+    dtMillis: Long,
+    sportType: SportType
+): Float {
+    val cap = WorkoutMetricsCalculator.maxPlausibleSpeedMps(sportType).toFloat()
+    val derived = if (dtMillis in 250L..30_000L && deltaMeters >= 2.0) {
+        (deltaMeters / (dtMillis / 1000.0)).toFloat().coerceAtMost(cap)
+    } else {
+        0f
+    }
+    return when {
+        reportedSpeedMps != null && reportedSpeedMps.isFinite() && reportedSpeedMps > 0.25f ->
+            reportedSpeedMps.coerceAtMost(cap)
+        derived > 0.25f -> derived
+        else -> reportedSpeedMps?.takeIf { it.isFinite() && it >= 0f } ?: 0f
+    }
+}
 
 enum class AutoPauseTransition {
     NONE,

@@ -196,11 +196,13 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                Column(modifier = Modifier.padding(horizontal = 4.dp)) {
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
                     Text(
                         text = stringResource(R.string.nav_profile),
                         style = MaterialTheme.typography.displaySmall,
-                        color = MaterialTheme.colorScheme.onBackground
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        softWrap = false
                     )
                     Text(
                         text = stringResource(R.string.profile_subtitle),
@@ -328,11 +330,11 @@ fun ProfileScreen(
                             ) {
                                 Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Sign Out (Use Offline Profile)", fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.action_sign_out_offline), fontWeight = FontWeight.Bold)
                             }
                         } else {
                             Text(
-                                text = "Using local offline profile. Optionally connect a Google account via Credential Manager.",
+                                text = stringResource(R.string.profile_offline_account_desc),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -570,7 +572,7 @@ fun ProfileScreen(
                             }
                         }
                         if (uiState.gearList.isEmpty()) {
-                            Text("Track shoe, bike, or ski mileage with replacement alerts.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.gear_empty_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
                             uiState.gearList.forEach { gear ->
                                 val warn = GoalsCalculator.isGearNearThreshold(gear.distanceMeters, gear.thresholdMeters)
@@ -581,7 +583,7 @@ fun ProfileScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text("${gear.name} (${gear.gearType})", fontWeight = FontWeight.SemiBold)
                                         Text(
-                                            text = "${FormatUtils.formatDistance(gear.distanceMeters, uiState.preferences.useMiles)} / ${FormatUtils.formatDistance(gear.thresholdMeters, uiState.preferences.useMiles)}" + if (warn) " • Replace soon" else "",
+                                            text = "${FormatUtils.formatDistance(gear.distanceMeters, uiState.preferences.useMiles)} / ${FormatUtils.formatDistance(gear.thresholdMeters, uiState.preferences.useMiles)}" + if (warn) " • ${stringResource(R.string.gear_replace_soon)}" else "",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = if (warn) BrandVoltLime else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
@@ -620,7 +622,7 @@ fun ProfileScreen(
                             }
                         }
                         if (uiState.privacyZones.isEmpty()) {
-                            Text("Trim start/end points from GPX exports and shared story cards.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.privacy_zones_empty_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         } else {
                             uiState.privacyZones.forEach { zone ->
                                 Row(
@@ -629,7 +631,7 @@ fun ProfileScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(zone.name, fontWeight = FontWeight.SemiBold)
-                                        Text("${zone.radiusMeters.toInt()} m radius", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(stringResource(R.string.privacy_zone_radius_fmt, zone.radiusMeters.toInt()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     IconButton(onClick = { viewModel.deletePrivacyZone(zone.id) }) {
                                         Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.action_delete))
@@ -687,7 +689,7 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (uiState.preferences.localBackupTreeUri != null) {
-                                    "${stringResource(R.string.label_local_backup)} (Active)"
+                                    "${stringResource(R.string.label_local_backup)} (${stringResource(R.string.label_active_suffix)})"
                                 } else {
                                     stringResource(R.string.label_local_backup)
                                 },
@@ -710,7 +712,7 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = if (uiState.preferences.pendingDriveBackup) {
-                                    "${stringResource(R.string.label_drive_backup)} (Queued)"
+                                    "${stringResource(R.string.label_drive_backup)} (${stringResource(R.string.label_queued_suffix)})"
                                 } else {
                                     stringResource(R.string.label_drive_backup)
                                 },
@@ -722,12 +724,12 @@ fun ProfileScreen(
                                 onClick = { requestDriveAction(restore = true) },
                                 modifier = Modifier.align(Alignment.End)
                             ) {
-                                Text("Restore from Google Drive")
+                                Text(stringResource(R.string.action_restore_drive))
                             }
                         }
                         if (uiState.preferences.lastBackupMillis > 0L) {
                             Text(
-                                text = "Last backup: ${FormatUtils.formatDateTime(uiState.preferences.lastBackupMillis)}",
+                                text = stringResource(R.string.label_last_backup_fmt, FormatUtils.formatDateTime(uiState.preferences.lastBackupMillis)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -750,7 +752,7 @@ fun ProfileScreen(
                         Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "100% Free & Local-First • Zero required accounts, zero API keys, zero silent uploads.",
+                            text = stringResource(R.string.profile_privacy_banner),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -797,17 +799,17 @@ fun ProfileScreen(
             title = { Text(stringResource(R.string.label_gear)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Name") }, singleLine = true)
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.label_name)) }, singleLine = true)
                     SymmetricalSegmentedPill(
                         options = listOf(
-                            SegmentedOption("SHOE", "Shoe"),
-                            SegmentedOption("BIKE", "Bike"),
-                            SegmentedOption("SKIS", "Skis")
+                            SegmentedOption("SHOE", stringResource(R.string.gear_type_shoe)),
+                            SegmentedOption("BIKE", stringResource(R.string.gear_type_bike)),
+                            SegmentedOption("SKIS", stringResource(R.string.gear_type_skis))
                         ),
                         selectedValue = gearType,
                         onOptionSelected = { gearType = it }
                     )
-                    OutlinedTextField(value = thresholdKm, onValueChange = { thresholdKm = it }, label = { Text("Alert threshold (km)") }, singleLine = true)
+                    OutlinedTextField(value = thresholdKm, onValueChange = { thresholdKm = it }, label = { Text(stringResource(R.string.label_alert_threshold_km)) }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -831,10 +833,10 @@ fun ProfileScreen(
             title = { Text(stringResource(R.string.label_privacy_zones)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = zoneName, onValueChange = { zoneName = it }, label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(value = latText, onValueChange = { latText = it }, label = { Text("Latitude") }, singleLine = true)
-                    OutlinedTextField(value = lonText, onValueChange = { lonText = it }, label = { Text("Longitude") }, singleLine = true)
-                    OutlinedTextField(value = radiusText, onValueChange = { radiusText = it }, label = { Text("Radius (m)") }, singleLine = true)
+                    OutlinedTextField(value = zoneName, onValueChange = { zoneName = it }, label = { Text(stringResource(R.string.label_name)) }, singleLine = true)
+                    OutlinedTextField(value = latText, onValueChange = { latText = it }, label = { Text(stringResource(R.string.label_latitude)) }, singleLine = true)
+                    OutlinedTextField(value = lonText, onValueChange = { lonText = it }, label = { Text(stringResource(R.string.label_longitude)) }, singleLine = true)
+                    OutlinedTextField(value = radiusText, onValueChange = { radiusText = it }, label = { Text(stringResource(R.string.label_radius_m)) }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -860,8 +862,8 @@ fun ProfileScreen(
             title = { Text(stringResource(R.string.label_weekly_goals)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = distKm, onValueChange = { distKm = it }, label = { Text("Distance goal (km)") }, singleLine = true)
-                    OutlinedTextField(value = vertM, onValueChange = { vertM = it }, label = { Text("Vertical goal (m)") }, singleLine = true)
+                    OutlinedTextField(value = distKm, onValueChange = { distKm = it }, label = { Text(stringResource(R.string.label_distance_goal_km)) }, singleLine = true)
+                    OutlinedTextField(value = vertM, onValueChange = { vertM = it }, label = { Text(stringResource(R.string.label_vertical_goal_m)) }, singleLine = true)
                 }
             },
             confirmButton = {
@@ -882,14 +884,14 @@ fun ProfileScreen(
             onDismissRequest = { showDriveConsentDialog = false },
             title = { Text(stringResource(R.string.label_drive_backup)) },
             text = {
-                Text("FreeStride only uploads to your private Google Drive appDataFolder when you explicitly approve it. No tokens are stored in plaintext and nothing is uploaded silently.")
+                Text(stringResource(R.string.drive_consent_desc))
             },
             confirmButton = {
                 Button(onClick = {
                     showDriveConsentDialog = false
                     viewModel.setDriveBackupConsent(enabled = true, consented = true)
                     requestDriveAction(restore = false)
-                }) { Text("Allow & Back Up") }
+                }) { Text(stringResource(R.string.action_allow_backup)) }
             },
             dismissButton = {
                 TextButton(onClick = { showDriveConsentDialog = false }) { Text(stringResource(R.string.action_cancel)) }

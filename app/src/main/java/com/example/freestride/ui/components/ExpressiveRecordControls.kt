@@ -3,10 +3,12 @@ package com.example.freestride.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -31,7 +33,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -40,7 +46,14 @@ import androidx.compose.ui.unit.dp
 import com.example.freestride.R
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.TrackingStatus
-import com.example.freestride.ui.components.localizedName
+import com.example.freestride.ui.theme.BrandObsidian
+import com.example.freestride.ui.theme.BrandVoltLime
+import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.LiquidGlassSurface
+import com.example.freestride.ui.theme.LocalGlassRenderMode
+
+private val AmberAccent = Color(0xFFF59E0B)
+private val CoralStopAccent = Color(0xFFEF4444)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -55,15 +68,17 @@ fun ExpressiveRecordControls(
 ) {
     val haptics = LocalHapticFeedback.current
     val isRecording = status == TrackingStatus.RECORDING
+    val useGlass = LocalGlassRenderMode.current != GlassRenderMode.STANDARD_SOLID
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
-    // Morph smoothly from circle (44.dp corner on 88.dp button) to rounded squircle (24.dp corner) when active
+    // Morph smoothly from circle/capsule to rounded squircle (24.dp corner) when active
     val morphCorner by animateDpAsState(
-        targetValue = if (isRecording) 24.dp else 44.dp,
+        targetValue = if (isRecording) 24.dp else 36.dp,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "record_morph_corner"
     )
     val morphScale by animateFloatAsState(
-        targetValue = if (isRecording) 1.04f else 1.0f,
+        targetValue = if (isRecording) 1.03f else 1.0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "record_morph_scale"
     )
@@ -86,39 +101,184 @@ fun ExpressiveRecordControls(
         label = "record_morph_on_color"
     )
 
+    val glassCtaFg = if (isDark) Color.White else BrandObsidian
+    val glassLabelShadow = if (isDark) {
+        Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 1.5f), blurRadius = 6f)
+    } else {
+        null
+    }
+
     if (status == TrackingStatus.IDLE) {
-        Surface(
-            onClick = {
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                onStart()
-            },
-            modifier = modifier
-                .height(76.dp)
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = morphScale
-                    scaleY = morphScale
-                },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            shadowElevation = 8.dp
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+        if (useGlass) {
+            LiquidGlassSurface(
+                modifier = modifier
+                    .height(72.dp)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = morphScale
+                        scaleY = morphScale
+                    }
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onStart()
+                    },
+                cornerRadius = 36.dp,
+                blurRadius = 2.dp,
+                refractionHeight = 20.dp,
+                refractionStrength = 24.dp,
+                surfaceTint = BrandVoltLime.copy(alpha = 0.32f),
+                rimColor = BrandVoltLime,
+                rimWidth = 1.5.dp,
+                contentColor = glassCtaFg
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(32.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "${stringResource(R.string.action_start)} ${sportType.localizedName()}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "${stringResource(R.string.action_start)} ${sportType.localizedName()}",
+                        style = MaterialTheme.typography.titleLarge.copy(shadow = glassLabelShadow),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = glassCtaFg,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+        } else {
+            Surface(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onStart()
+                },
+                modifier = modifier
+                    .height(76.dp)
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = morphScale
+                        scaleY = morphScale
+                    },
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shadowElevation = 8.dp
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "${stringResource(R.string.action_start)} ${sportType.localizedName()}",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                }
+            }
+        }
+    } else if (useGlass) {
+        val activeTint = if (isRecording) AmberAccent.copy(alpha = 0.30f) else BrandVoltLime.copy(alpha = 0.32f)
+        val activeRim = if (isRecording) AmberAccent else BrandVoltLime
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .weight(1.35f)
+                    .height(72.dp)
+                    .graphicsLayer {
+                        scaleX = morphScale
+                        scaleY = morphScale
+                    }
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (isRecording) onPause() else onResume()
+                    },
+                cornerRadius = morphCorner,
+                blurRadius = 2.dp,
+                refractionHeight = 18.dp,
+                refractionStrength = 22.dp,
+                surfaceTint = activeTint,
+                rimColor = activeRim,
+                rimWidth = 1.5.dp,
+                contentColor = glassCtaFg
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (isRecording) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = stringResource(if (isRecording) R.string.action_pause else R.string.action_resume),
+                        tint = if (isDark) activeRim else BrandObsidian,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(if (isRecording) R.string.action_pause else R.string.action_resume),
+                        style = MaterialTheme.typography.titleLarge.copy(shadow = glassLabelShadow),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = glassCtaFg,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
+            }
+
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(72.dp)
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onFinish()
+                    },
+                cornerRadius = 24.dp,
+                blurRadius = 2.dp,
+                refractionHeight = 18.dp,
+                refractionStrength = 22.dp,
+                surfaceTint = CoralStopAccent.copy(alpha = 0.30f),
+                rimColor = CoralStopAccent,
+                rimWidth = 1.5.dp,
+                contentColor = Color.White
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Flag,
+                        contentDescription = stringResource(R.string.action_finish),
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_finish),
+                        style = MaterialTheme.typography.titleMedium.copy(shadow = glassLabelShadow),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     } else {

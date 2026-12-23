@@ -8,8 +8,21 @@ import android.os.Build
 import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +43,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material.icons.rounded.Emergency
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.GpsNotFixed
 import androidx.compose.material.icons.rounded.LocationOn
@@ -58,9 +73,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,6 +89,7 @@ import com.example.freestride.FreeStrideApp
 import com.example.freestride.R
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.TrackingStatus
+import com.example.freestride.location.MslAltitudeResolver
 import com.example.freestride.ui.components.ExpressiveRecordControls
 import com.example.freestride.ui.components.MapAttributionBadge
 import com.example.freestride.ui.components.MapLayerSwitcherButton
@@ -96,6 +116,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private fun hasLocationPermission(context: Context): Boolean {
@@ -116,6 +137,7 @@ fun RecordScreen(
     val context = LocalContext.current
     val app = context.applicationContext as FreeStrideApp
     val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
     val trackingState by viewModel.trackingState.collectAsStateWithLifecycle()
     val prefs by viewModel.preferences.collectAsStateWithLifecycle()
     val showSaveSheet by viewModel.showSaveSheet.collectAsStateWithLifecycle()
@@ -128,6 +150,14 @@ fun RecordScreen(
     var recenterTrigger by remember { mutableIntStateOf(0) }
     var showOfflineMaps by remember { mutableStateOf(false) }
     var showSosDialog by remember { mutableStateOf(false) }
+    var metricsExpanded by remember { mutableStateOf(false) }
+    var isCardMorphing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(metricsExpanded) {
+        isCardMorphing = true
+        delay(320L)
+        isCardMorphing = false
+    }
 
     val requiredPermissions = remember {
         buildList {
@@ -172,11 +202,15 @@ fun RecordScreen(
             val fusedClient = LocationServices.getFusedLocationProviderClient(context)
             fusedClient.lastLocation.addOnSuccessListener { location ->
                 if (location != null) {
-                    viewModel.updatePreviewLocation(
-                        latitude = location.latitude,
-                        longitude = location.longitude,
-                        accuracyMeters = if (location.hasAccuracy()) location.accuracy else null
-                    )
+                    scope.launch {
+                        val msl = MslAltitudeResolver.resolveMslAltitudeMeters(context, location)
+                        viewModel.updatePreviewLocation(
+                            latitude = location.latitude,
+                            longitude = location.longitude,
+                            accuracyMeters = if (location.hasAccuracy()) location.accuracy else null,
+                            altitudeMeters = msl
+                        )
+                    }
                 }
             }
             val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 3000L)
@@ -185,11 +219,15 @@ fun RecordScreen(
             val callback = object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
                     val loc = result.lastLocation ?: return
-                    viewModel.updatePreviewLocation(
-                        latitude = loc.latitude,
-                        longitude = loc.longitude,
-                        accuracyMeters = if (loc.hasAccuracy()) loc.accuracy else null
-                    )
+                    scope.launch {
+                        val msl = MslAltitudeResolver.resolveMslAltitudeMeters(context, loc)
+                        viewModel.updatePreviewLocation(
+                            latitude = loc.latitude,
+                            longitude = loc.longitude,
+                            accuracyMeters = if (loc.hasAccuracy()) loc.accuracy else null,
+                            altitudeMeters = msl
+                        )
+                    }
                 }
             }
             fusedClient.requestLocationUpdates(request, callback, Looper.getMainLooper())
@@ -267,12 +305,12 @@ fun RecordScreen(
                     LiquidGlassSurface(
                         modifier = Modifier
                             .height(36.dp)
-                            .widthIn(min = 104.dp),
+                            .widthIn(min = 132.dp),
                         cornerRadius = 18.dp,
-                        blurRadius = 4.dp,
-                        refractionHeight = 14.dp,
-                        refractionStrength = 14.dp,
-                        surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.50f),
+                        blurRadius = 1.2.dp,
+                        refractionHeight = 12.dp,
+                        refractionStrength = 18.dp,
+                        surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f),
                         contentColor = if (isDark) Color.White else BrandObsidian
                     ) {
                         Row(
@@ -333,10 +371,12 @@ fun RecordScreen(
                                 .size(44.dp)
                                 .clickable { showSosDialog = true },
                             cornerRadius = 22.dp,
-                            blurRadius = 4.dp,
+                            blurRadius = 1.2.dp,
                             refractionHeight = 14.dp,
-                            refractionStrength = 14.dp,
-                            surfaceTint = Color(0xFFB91C1C).copy(alpha = 0.65f)
+                            refractionStrength = 18.dp,
+                            surfaceTint = Color(0xFFB91C1C).copy(alpha = 0.36f),
+                            rimColor = Color(0xFFEF4444),
+                            rimWidth = 1.2.dp
                         ) {
                             Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.Emergency, contentDescription = stringResource(R.string.action_sos), tint = Color.White, modifier = Modifier.size(20.dp))
@@ -353,22 +393,24 @@ fun RecordScreen(
                                     }
                                 },
                             cornerRadius = 22.dp,
-                            blurRadius = 4.dp,
+                            blurRadius = 1.2.dp,
                             refractionHeight = 14.dp,
-                            refractionStrength = 16.dp,
+                            refractionStrength = 18.dp,
                             surfaceTint = if (targetRoute.isNotEmpty()) {
-                                BrandVoltLime.copy(alpha = 0.80f)
+                                BrandVoltLime.copy(alpha = 0.32f)
                             } else if (isDark) {
-                                BrandObsidian.copy(alpha = 0.36f)
+                                BrandObsidian.copy(alpha = 0.14f)
                             } else {
-                                Color.White.copy(alpha = 0.44f)
-                            }
+                                Color.White.copy(alpha = 0.22f)
+                            },
+                            rimColor = if (targetRoute.isNotEmpty()) BrandVoltLime else null,
+                            rimWidth = 1.4.dp
                         ) {
                             Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.AltRoute,
                                     contentDescription = "Target route",
-                                    tint = if (targetRoute.isNotEmpty()) BrandObsidian else if (isDark) Color.White else BrandObsidian,
+                                    tint = if (targetRoute.isNotEmpty() && isDark) BrandVoltLime else if (isDark) Color.White else BrandObsidian,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -383,10 +425,10 @@ fun RecordScreen(
                                 .size(44.dp)
                                 .clickable { recenterTrigger++ },
                             cornerRadius = 22.dp,
-                            blurRadius = 4.dp,
+                            blurRadius = 1.2.dp,
                             refractionHeight = 14.dp,
-                            refractionStrength = 16.dp,
-                            surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.44f)
+                            refractionStrength = 18.dp,
+                            surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
                         ) {
                             Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = if (isDark) Color.White else BrandObsidian, modifier = Modifier.size(20.dp))
@@ -454,25 +496,147 @@ fun RecordScreen(
             }
 
             if (isIdle) {
-                ScrollableSymmetricalChipRow(
-                    options = SportType.entries.map { sport ->
-                        SegmentedOption(sport, sport.localizedName(), sport.icon())
-                    },
-                    selectedValue = trackingState.sportType,
-                    onOptionSelected = { viewModel.selectSport(context, it) },
-                    trackColor = BrandObsidian.copy(alpha = 0.78f),
-                    unselectedContentColor = Color.White.copy(alpha = 0.85f)
-                )
+                if (useGlass) {
+                    val sportScrollState = rememberScrollState()
+                    val glassChipLabelShadow = if (isDark) {
+                        Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 1f), blurRadius = 5f)
+                    } else null
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(sportScrollState),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SportType.entries.forEach { sport ->
+                            val selected = sport == trackingState.sportType
+                            LiquidGlassSurface(
+                                modifier = Modifier
+                                    .height(42.dp)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        if (!selected) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            viewModel.selectSport(context, sport)
+                                        }
+                                    },
+                                cornerRadius = 21.dp,
+                                blurRadius = 1.2.dp,
+                                refractionHeight = 12.dp,
+                                refractionStrength = 16.dp,
+                                surfaceTint = if (selected) {
+                                    BrandVoltLime.copy(alpha = 0.32f)
+                                } else if (isDark) {
+                                    BrandObsidian.copy(alpha = 0.14f)
+                                } else {
+                                    Color.White.copy(alpha = 0.22f)
+                                },
+                                rimColor = if (selected) BrandVoltLime else null,
+                                rimWidth = 1.5.dp,
+                                contentColor = if (isDark) Color.White else BrandObsidian
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        imageVector = sport.icon(),
+                                        contentDescription = null,
+                                        tint = when {
+                                            selected && isDark -> BrandVoltLime
+                                            isDark -> Color.White.copy(alpha = 0.90f)
+                                            else -> BrandObsidian
+                                        },
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Text(
+                                        text = sport.localizedName(),
+                                        style = MaterialTheme.typography.labelLarge.copy(shadow = glassChipLabelShadow),
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                        color = if (isDark) Color.White else BrandObsidian,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                FilterChip(
-                    selected = prefs.autoPauseEnabled,
-                    onClick = { viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled) },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.PauseCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
-                    },
-                    label = { Text(stringResource(R.string.label_auto_pause)) },
-                    shape = CircleShape
-                )
+                    val autoPauseGreen = Color(0xFF10B981)
+                    val autoPauseRim = Color(0xFF34D399)
+                    LiquidGlassSurface(
+                        modifier = Modifier
+                            .height(36.dp)
+                            .clickable {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled)
+                            },
+                        cornerRadius = 18.dp,
+                        blurRadius = 1.2.dp,
+                        refractionHeight = 12.dp,
+                        refractionStrength = 16.dp,
+                        surfaceTint = if (prefs.autoPauseEnabled) {
+                            autoPauseGreen.copy(alpha = 0.26f)
+                        } else if (isDark) {
+                            BrandObsidian.copy(alpha = 0.14f)
+                        } else {
+                            Color.White.copy(alpha = 0.22f)
+                        },
+                        rimColor = if (prefs.autoPauseEnabled) autoPauseRim else null,
+                        rimWidth = 1.2.dp,
+                        contentColor = if (isDark) Color.White else BrandObsidian
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.PauseCircleOutline,
+                                contentDescription = null,
+                                tint = when {
+                                    prefs.autoPauseEnabled && isDark -> autoPauseRim
+                                    isDark -> Color.White.copy(alpha = 0.85f)
+                                    else -> BrandObsidian
+                                },
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.label_auto_pause),
+                                style = MaterialTheme.typography.labelMedium.copy(shadow = glassChipLabelShadow),
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDark) Color.White else BrandObsidian,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                } else {
+                    ScrollableSymmetricalChipRow(
+                        options = SportType.entries.map { sport ->
+                            SegmentedOption(sport, sport.localizedName(), sport.icon())
+                        },
+                        selectedValue = trackingState.sportType,
+                        onOptionSelected = { viewModel.selectSport(context, it) },
+                        trackColor = BrandObsidian.copy(alpha = 0.78f),
+                        unselectedContentColor = Color.White.copy(alpha = 0.85f)
+                    )
+
+                    FilterChip(
+                        selected = prefs.autoPauseEnabled,
+                        onClick = { viewModel.setAutoPauseEnabled(!prefs.autoPauseEnabled) },
+                        leadingIcon = {
+                            Icon(Icons.Rounded.PauseCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                        },
+                        label = { Text(stringResource(R.string.label_auto_pause)) },
+                        shape = CircleShape
+                    )
+                }
             }
         }
 
@@ -492,11 +656,11 @@ fun RecordScreen(
             if (!locationGranted) {
                 LiquidGlassSurface(
                     cornerRadius = 28.dp,
-                    blurRadius = 6.dp,
+                    blurRadius = 2.dp,
                     refractionHeight = 22.dp,
-                    refractionStrength = 20.dp,
+                    refractionStrength = 22.dp,
                     depthEffect = true,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.54f) else Color.White.copy(alpha = 0.62f),
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f),
                     defaultColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                     shadowElevation = 8.dp,
                     modifier = Modifier.fillMaxWidth()
@@ -537,32 +701,68 @@ fun RecordScreen(
                     }
                 }
             } else {
+                val metricShadow = if (useGlass && isDark) {
+                    Shadow(color = Color.Black.copy(alpha = 0.65f), offset = Offset(0f, 1.5f), blurRadius = 7f)
+                } else null
                 LiquidGlassSurface(
                     cornerRadius = 32.dp,
-                    blurRadius = 6.dp,
+                    blurRadius = 2.dp,
                     refractionHeight = 24.dp,
-                    refractionStrength = 22.dp,
+                    refractionStrength = 26.dp,
                     depthEffect = true,
-                    isMoving = trackingState.status == TrackingStatus.RECORDING,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.48f) else Color.White.copy(alpha = 0.58f),
+                    isMoving = isCardMorphing,
+                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f),
                     defaultColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.96f),
                     shadowElevation = 10.dp,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(
+                            animationSpec = spring(dampingRatio = 0.78f, stiffness = 380f)
+                        )
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                metricsExpanded = !metricsExpanded
+                            }
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 32.dp, height = 4.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f))
+                            )
+                            Icon(
+                                imageVector = if (metricsExpanded) Icons.Rounded.ExpandMore else Icons.Rounded.ExpandLess,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+
                         Text(
                             text = "${stringResource(R.string.label_distance).uppercase()} (${FormatUtils.distanceUnit(prefs.useMiles).uppercase()})",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(
-                            text = FormatUtils.formatDistance(trackingState.distanceMeters, prefs.useMiles, includeUnit = false),
-                            style = MaterialTheme.typography.displayLarge,
+                        RollingMetricText(
+                            value = FormatUtils.formatDistance(trackingState.distanceMeters, prefs.useMiles, includeUnit = false),
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontFeatureSettings = "tnum",
+                                shadow = metricShadow
+                            ),
                             color = MaterialTheme.colorScheme.onSurface
                         )
 
@@ -589,6 +789,35 @@ fun RecordScreen(
                                 LiveSecondaryMetric(
                                     label = "${stringResource(R.string.label_current_pace).uppercase()} (${FormatUtils.paceUnit(prefs.useMiles)})",
                                     value = FormatUtils.formatPace(trackingState.currentPaceSecondsPerKm, prefs.useMiles, false)
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(
+                            visible = metricsExpanded,
+                            enter = fadeIn(tween(200)),
+                            exit = fadeOut(tween(140))
+                        ) {
+                            val speedFactor = if (prefs.useMiles) 2.236936 else 3.6
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 14.dp),
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                            ) {
+                                LiveSecondaryMetric(
+                                    label = stringResource(R.string.label_elevation).uppercase(),
+                                    value = trackingState.currentAltitudeMeters?.let {
+                                        FormatUtils.formatElevation(it, prefs.useMiles)
+                                    } ?: "—"
+                                )
+                                LiveSecondaryMetric(
+                                    label = stringResource(R.string.label_elev_gain).uppercase(),
+                                    value = "+${FormatUtils.formatElevation(trackingState.elevationGainMeters, prefs.useMiles)}"
+                                )
+                                LiveSecondaryMetric(
+                                    label = stringResource(R.string.label_max_speed).uppercase(),
+                                    value = FormatUtils.formatSpeed(trackingState.maxSpeedMps * speedFactor, prefs.useMiles)
                                 )
                             }
                         }
@@ -699,6 +928,30 @@ fun RecordScreen(
 }
 
 @Composable
+private fun RollingMetricText(
+    value: String,
+    style: androidx.compose.ui.text.TextStyle,
+    color: Color
+) {
+    AnimatedContent(
+        targetState = value,
+        transitionSpec = {
+            (slideInVertically(animationSpec = tween(180)) { it / 3 } + fadeIn(tween(180))) togetherWith
+                (slideOutVertically(animationSpec = tween(140)) { -it / 3 } + fadeOut(tween(140)))
+        },
+        label = "rolling_metric_value"
+    ) { target ->
+        Text(
+            text = target,
+            style = style,
+            color = color,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+@Composable
 private fun LiveSecondaryMetric(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
@@ -708,9 +961,12 @@ private fun LiveSecondaryMetric(label: String, value: String) {
             maxLines = 1,
             softWrap = false
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
+        RollingMetricText(
+            value = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.ExtraBold,
+                fontFeatureSettings = "tnum"
+            ),
             color = MaterialTheme.colorScheme.onSurface
         )
     }

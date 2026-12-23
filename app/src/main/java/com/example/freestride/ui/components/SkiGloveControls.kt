@@ -2,12 +2,15 @@ package com.example.freestride.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -34,10 +37,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -46,12 +54,18 @@ import com.example.freestride.R
 import com.example.freestride.data.model.TrackingStatus
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.BrandVoltLime
+import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.LiquidGlassSurface
+import com.example.freestride.ui.theme.LocalGlassRenderMode
 import kotlin.math.roundToInt
+
+private val CoralFinishAccent = Color(0xFFEF4444)
 
 /**
  * Glove-friendly winter-sport control deck:
  * - While actively recording or on lift: slide-to-pause guard prevents accidental pocket taps.
- * - While paused: enlarged Pause/Resume & Finish buttons for gloved thumbs.
+ * - While paused: enlarged Resume & Finish buttons for gloved thumbs.
+ * Uses optical Liquid Glass + volt-lime/coral specular rims when Liquid Glass mode is enabled.
  */
 @Composable
 fun SkiGloveControls(
@@ -62,6 +76,14 @@ fun SkiGloveControls(
     modifier: Modifier = Modifier
 ) {
     val isPaused = status == TrackingStatus.PAUSED || status == TrackingStatus.AUTO_PAUSED
+    val useGlass = LocalGlassRenderMode.current != GlassRenderMode.STANDARD_SOLID
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val haptics = LocalHapticFeedback.current
+    val textShadow = if (isDark) {
+        Shadow(color = Color.Black.copy(alpha = 0.55f), offset = Offset(0f, 1.5f), blurRadius = 6f)
+    } else {
+        null
+    }
 
     if (!isPaused) {
         var trackWidthPx by remember { mutableFloatStateOf(1f) }
@@ -71,19 +93,11 @@ fun SkiGloveControls(
         val maxDragPx = (trackWidthPx - thumbSizePx - with(density) { 12.dp.toPx() }).coerceAtLeast(1f)
         val animatedDrag by animateFloatAsState(targetValue = dragPx, label = "ski_slide_drag")
 
-        Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(72.dp)
-                .onSizeChanged { trackWidthPx = it.width.toFloat() },
-            shape = CircleShape,
-            color = BrandObsidian.copy(alpha = 0.90f),
-            contentColor = Color.White,
-            shadowElevation = 8.dp
-        ) {
+        val sliderContent: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .height(72.dp)
                     .padding(6.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -95,15 +109,15 @@ fun SkiGloveControls(
                     Icon(
                         imageVector = Icons.Rounded.Lock,
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.55f),
+                        tint = (if (isDark || !useGlass) Color.White else BrandObsidian).copy(alpha = 0.65f),
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.label_slide_to_pause),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleMedium.copy(shadow = if (useGlass) textShadow else null),
                         fontWeight = FontWeight.Bold,
-                        color = Color.White.copy(alpha = 0.85f)
+                        color = (if (isDark || !useGlass) Color.White else BrandObsidian).copy(alpha = 0.90f)
                     )
                 }
 
@@ -111,11 +125,18 @@ fun SkiGloveControls(
                     modifier = Modifier
                         .offset { IntOffset(animatedDrag.roundToInt(), 0) }
                         .size(60.dp)
-                        .background(BrandVoltLime, CircleShape)
+                        .background(
+                            if (useGlass) BrandVoltLime.copy(alpha = 0.72f) else BrandVoltLime,
+                            CircleShape
+                        )
+                        .then(
+                            if (useGlass) Modifier.border(1.5.dp, BrandVoltLime, CircleShape) else Modifier
+                        )
                         .pointerInput(maxDragPx) {
                             detectHorizontalDragGestures(
                                 onDragEnd = {
                                     if (dragPx >= maxDragPx * 0.78f) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onPause()
                                     }
                                     dragPx = 0f
@@ -134,6 +155,114 @@ fun SkiGloveControls(
                         contentDescription = stringResource(R.string.action_pause),
                         tint = BrandObsidian,
                         modifier = Modifier.size(28.dp)
+                    )
+                }
+            }
+        }
+
+        if (useGlass) {
+            LiquidGlassSurface(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .onSizeChanged { trackWidthPx = it.width.toFloat() },
+                cornerRadius = 36.dp,
+                blurRadius = 2.dp,
+                refractionHeight = 20.dp,
+                refractionStrength = 22.dp,
+                isMoving = dragPx > 2f,
+                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f),
+                rimColor = BrandVoltLime.copy(alpha = 0.72f),
+                rimWidth = 1.5.dp,
+                contentColor = if (isDark) Color.White else BrandObsidian
+            ) {
+                sliderContent()
+            }
+        } else {
+            Surface(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(72.dp)
+                    .onSizeChanged { trackWidthPx = it.width.toFloat() },
+                shape = CircleShape,
+                color = BrandObsidian.copy(alpha = 0.90f),
+                contentColor = Color.White,
+                shadowElevation = 8.dp
+            ) {
+                sliderContent()
+            }
+        }
+    } else if (useGlass) {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onResume()
+                    },
+                cornerRadius = 26.dp,
+                blurRadius = 2.dp,
+                refractionHeight = 18.dp,
+                refractionStrength = 22.dp,
+                surfaceTint = BrandVoltLime.copy(alpha = 0.32f),
+                rimColor = BrandVoltLime,
+                rimWidth = 1.5.dp,
+                contentColor = if (isDark) Color.White else BrandObsidian
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_resume),
+                        style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
+                        fontWeight = FontWeight.Black,
+                        color = if (isDark) Color.White else BrandObsidian
+                    )
+                }
+            }
+            LiquidGlassSurface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(68.dp)
+                    .clickable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onFinish()
+                    },
+                cornerRadius = 26.dp,
+                blurRadius = 2.dp,
+                refractionHeight = 18.dp,
+                refractionStrength = 22.dp,
+                surfaceTint = CoralFinishAccent.copy(alpha = 0.30f),
+                rimColor = CoralFinishAccent,
+                rimWidth = 1.5.dp,
+                contentColor = Color.White
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Flag, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_finish),
+                        style = MaterialTheme.typography.titleLarge.copy(shadow = textShadow),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White
                     )
                 }
             }

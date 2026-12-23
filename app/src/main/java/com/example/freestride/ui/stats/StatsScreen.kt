@@ -234,7 +234,7 @@ fun StatsScreen(
                     value = if (prs.longestRunMeters > 0.0) {
                         FormatUtils.formatDistance(prs.longestRunMeters, uiState.useMiles)
                     } else "—",
-                    subtitle = prs.longestRunTitle ?: "Log a run to set a record"
+                    subtitle = prs.longestRunTitle ?: stringResource(R.string.pr_empty_run)
                 )
                 RecordCard(
                     icon = Icons.AutoMirrored.Rounded.DirectionsBike,
@@ -242,7 +242,7 @@ fun StatsScreen(
                     value = if (prs.longestRideMeters > 0.0) {
                         FormatUtils.formatDistance(prs.longestRideMeters, uiState.useMiles)
                     } else "—",
-                    subtitle = prs.longestRideTitle ?: "Log a ride to set a record"
+                    subtitle = prs.longestRideTitle ?: stringResource(R.string.pr_empty_ride)
                 )
                 RecordCard(
                     icon = Icons.Rounded.Bolt,
@@ -250,7 +250,7 @@ fun StatsScreen(
                     value = prs.fastestPaceSecPerKm?.let {
                         FormatUtils.formatPace(it, uiState.useMiles)
                     } ?: "—",
-                    subtitle = prs.fastestPaceTitle ?: "Record a workout to unlock"
+                    subtitle = prs.fastestPaceTitle ?: stringResource(R.string.pr_empty_pace)
                 )
                 RecordCard(
                     icon = Icons.Rounded.Terrain,
@@ -258,7 +258,7 @@ fun StatsScreen(
                     value = if (prs.biggestClimbMeters > 0.0) {
                         FormatUtils.formatElevation(prs.biggestClimbMeters, uiState.useMiles)
                     } else "—",
-                    subtitle = prs.biggestClimbTitle ?: "Climb a hill to set a record"
+                    subtitle = prs.biggestClimbTitle ?: stringResource(R.string.pr_empty_climb)
                 )
             }
         }

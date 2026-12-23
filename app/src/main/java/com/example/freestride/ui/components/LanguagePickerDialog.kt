@@ -87,14 +87,14 @@ fun LanguagePickerDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = option.nativeName,
+                                    text = if (option.tag == null) stringResource(R.string.label_system_default) else option.nativeName,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     color = if (isSelected) MaterialTheme.colorScheme.primary
                                     else MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = option.englishName,
+                                    text = if (option.tag == null) stringResource(R.string.label_follow_device_language) else option.englishName,
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )

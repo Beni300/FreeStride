@@ -148,72 +148,76 @@ class RecordViewModel(
         _isSaving.value = true
 
         viewModelScope.launch {
-            val snapshot = trackingStateHolder.state.value
-            val encoded = PolylineEncoder.encode(
-                snapshot.trackPoints.map { it.latitude to it.longitude }
-            )
-            val duration = snapshot.elapsedMillis.coerceAtLeast(1000L)
-            val avgPace = if (snapshot.distanceMeters >= 10.0) {
-                (duration / 1000.0) / (snapshot.distanceMeters / 1000.0)
-            } else {
-                0.0
-            }
-
-            val eleSummary = WorkoutMetricsCalculator.calculateElevationSummary(
-                snapshot.trackPoints.map { it.altitude }
-            )
-            val filteredMaxSpeed = WorkoutMetricsCalculator.calculateFilteredMaxSpeedMps(
-                speedsMps = snapshot.trackPoints.map { it.speedMps.toDouble() },
-                sportType = sportType
-            )
-            val movingMillis = if (snapshot.movingMillis > 0L) snapshot.movingMillis else duration
-
-            val entity = ActivityEntity(
-                title = title.trim().ifBlank { "${sportType.displayName} Activity" },
-                sportType = sportType.name,
-                startTimeMillis = if (snapshot.startTimeMillis > 0L) snapshot.startTimeMillis else System.currentTimeMillis(),
-                durationMillis = duration,
-                distanceMeters = snapshot.distanceMeters,
-                elevationGainMeters = maxOf(snapshot.elevationGainMeters, eleSummary.gainMeters),
-                avgPaceSecondsPerKm = avgPace,
-                encodedPolyline = encoded,
-                movingDurationMillis = movingMillis,
-                elevationLossMeters = maxOf(snapshot.elevationLossMeters, eleSummary.lossMeters),
-                minElevationMeters = if (eleSummary.hasValidAltitude) eleSummary.minMeters else snapshot.minElevationMeters,
-                maxElevationMeters = if (eleSummary.hasValidAltitude) eleSummary.maxMeters else snapshot.maxElevationMeters,
-                maxSpeedMps = maxOf(snapshot.maxSpeedMps, filteredMaxSpeed),
-                runsCount = snapshot.runsCount,
-                downhillDistanceMeters = snapshot.downhillDistanceMeters,
-                downhillDurationMillis = snapshot.downhillDurationMillis,
-                verticalDropMeters = snapshot.verticalDropMeters,
-                maxDownhillSpeedMps = snapshot.maxDownhillSpeedMps,
-                gearId = gearId
-            )
-            val trackEntities = snapshot.trackPoints.map { pt ->
-                TrackPointEntity(
-                    activityId = 0L,
-                    latitude = pt.latitude,
-                    longitude = pt.longitude,
-                    altitude = pt.altitude,
-                    timestampMillis = pt.timestampMillis,
-                    speedMps = pt.speedMps,
-                    accuracyMeters = pt.accuracyMeters,
-                    isLiftSegment = pt.isLiftSegment
+            try {
+                val snapshot = trackingStateHolder.state.value
+                val encoded = PolylineEncoder.encode(
+                    snapshot.trackPoints.map { it.latitude to it.longitude }
                 )
-            }
+                val duration = snapshot.elapsedMillis.coerceAtLeast(1000L)
+                val safeDist = snapshot.distanceMeters.takeIf { it.isFinite() && it >= 0.0 } ?: 0.0
+                val avgPace = if (safeDist >= 10.0) {
+                    (duration / 1000.0) / (safeDist / 1000.0)
+                } else {
+                    0.0
+                }
 
-            val savedId = activityRepository.saveActivityWithPoints(entity, trackEntities)
-            if (gearId != null && gearDao != null) {
-                val verticalAdd = if (sportType.isWinterSport) entity.verticalDropMeters else entity.elevationGainMeters
-                gearDao.addMileage(gearId, entity.distanceMeters, verticalAdd)
+                val eleSummary = WorkoutMetricsCalculator.calculateElevationSummary(
+                    snapshot.trackPoints.map { it.altitude }
+                )
+                val filteredMaxSpeed = WorkoutMetricsCalculator.calculateFilteredMaxSpeedMps(
+                    speedsMps = snapshot.trackPoints.map { it.speedMps.toDouble() },
+                    sportType = sportType
+                )
+                val movingMillis = if (snapshot.movingMillis > 0L) snapshot.movingMillis else duration
+
+                val entity = ActivityEntity(
+                    title = title.trim().ifBlank { "${sportType.displayName} Activity" },
+                    sportType = sportType.name,
+                    startTimeMillis = if (snapshot.startTimeMillis > 0L) snapshot.startTimeMillis else System.currentTimeMillis(),
+                    durationMillis = duration,
+                    distanceMeters = safeDist,
+                    elevationGainMeters = maxOf(snapshot.elevationGainMeters, eleSummary.gainMeters).takeIf { it.isFinite() } ?: 0.0,
+                    avgPaceSecondsPerKm = avgPace.takeIf { it.isFinite() } ?: 0.0,
+                    encodedPolyline = encoded,
+                    movingDurationMillis = movingMillis,
+                    elevationLossMeters = maxOf(snapshot.elevationLossMeters, eleSummary.lossMeters).takeIf { it.isFinite() } ?: 0.0,
+                    minElevationMeters = (if (eleSummary.hasValidAltitude) eleSummary.minMeters else snapshot.minElevationMeters).takeIf { it.isFinite() } ?: 0.0,
+                    maxElevationMeters = (if (eleSummary.hasValidAltitude) eleSummary.maxMeters else snapshot.maxElevationMeters).takeIf { it.isFinite() } ?: 0.0,
+                    maxSpeedMps = maxOf(snapshot.maxSpeedMps, filteredMaxSpeed).takeIf { it.isFinite() } ?: 0.0,
+                    runsCount = snapshot.runsCount,
+                    downhillDistanceMeters = snapshot.downhillDistanceMeters.takeIf { it.isFinite() } ?: 0.0,
+                    downhillDurationMillis = snapshot.downhillDurationMillis,
+                    verticalDropMeters = snapshot.verticalDropMeters.takeIf { it.isFinite() } ?: 0.0,
+                    maxDownhillSpeedMps = snapshot.maxDownhillSpeedMps.takeIf { it.isFinite() } ?: 0.0,
+                    gearId = gearId
+                )
+                val trackEntities = snapshot.trackPoints.map { pt ->
+                    TrackPointEntity(
+                        activityId = 0L,
+                        latitude = pt.latitude,
+                        longitude = pt.longitude,
+                        altitude = pt.altitude.takeIf { it.isFinite() } ?: 0.0,
+                        timestampMillis = pt.timestampMillis,
+                        speedMps = pt.speedMps.takeIf { it.isFinite() } ?: 0f,
+                        accuracyMeters = pt.accuracyMeters.takeIf { it.isFinite() } ?: 0f,
+                        isLiftSegment = pt.isLiftSegment
+                    )
+                }
+
+                val savedId = activityRepository.saveActivityWithPoints(entity, trackEntities)
+                if (gearId != null && gearDao != null) {
+                    val verticalAdd = if (sportType.isWinterSport) entity.verticalDropMeters else entity.elevationGainMeters
+                    runCatching { gearDao.addMileage(gearId, entity.distanceMeters, verticalAdd) }
+                }
+                if (context != null) {
+                    runCatching { FreeStrideGlanceWidget.refreshAll(context) }
+                }
+                trackingStateHolder.reset()
+                _showSaveSheet.value = false
+                onSaved(savedId)
+            } finally {
+                _isSaving.value = false
             }
-            if (context != null) {
-                FreeStrideGlanceWidget.refreshAll(context)
-            }
-            trackingStateHolder.reset()
-            _showSaveSheet.value = false
-            _isSaving.value = false
-            onSaved(savedId)
         }
     }
 }

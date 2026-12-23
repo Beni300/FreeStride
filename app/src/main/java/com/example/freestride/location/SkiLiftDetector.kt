@@ -18,6 +18,7 @@ enum class LiftEvent {
 
 /**
  * Pure-Kotlin rolling-window ski lift/gondola detector.
+ * - Counts initial downhill Run 1 if the skier starts descending before taking a lift.
  * - Enters ON_LIFT on sustained ascent (>= +6m over ~15-20s window), steady speed (~1.8-8.5 m/s)
  *   with low variance, and stable bearing.
  * - Exits ON_LIFT and increments runs count on sustained downhill movement (<= -5m drop).
@@ -38,15 +39,19 @@ class SkiLiftDetector(
     var runsCount: Int = 0
         private set
     private var peakLiftAltitude: Double = Double.NEGATIVE_INFINITY
+    private var peakDescentAnchor: Double = Double.NEGATIVE_INFINITY
 
     fun reset() {
         window.clear()
         isOnLift = false
         runsCount = 0
         peakLiftAltitude = Double.NEGATIVE_INFINITY
+        peakDescentAnchor = Double.NEGATIVE_INFINITY
     }
 
     fun onSample(sample: MotionSample): LiftEvent {
+        if (!sample.altitudeMeters.isFinite() || !sample.speedMps.isFinite()) return LiftEvent.NONE
+
         window.addLast(sample)
         val cutoff = sample.timestampMillis - windowMillis
         while (window.isNotEmpty() && window.first().timestampMillis < cutoff) {
@@ -65,9 +70,23 @@ class SkiLiftDetector(
                 isOnLift = false
                 runsCount += 1
                 peakLiftAltitude = Double.NEGATIVE_INFINITY
+                peakDescentAnchor = sample.altitudeMeters
                 return LiftEvent.EXITED_LIFT_NEW_RUN
             }
             return LiftEvent.NONE
+        }
+
+        // Track initial downhill run before any lift has been taken
+        if (runsCount == 0) {
+            if (sample.altitudeMeters > peakDescentAnchor) {
+                peakDescentAnchor = sample.altitudeMeters
+            }
+            if (peakDescentAnchor.isFinite() &&
+                (peakDescentAnchor - sample.altitudeMeters) >= minDescentExitMeters &&
+                sample.speedMps >= 1.5f
+            ) {
+                runsCount = 1
+            }
         }
 
         if (window.size < minSamples) return LiftEvent.NONE

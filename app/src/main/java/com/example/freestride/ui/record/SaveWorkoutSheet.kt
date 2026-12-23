@@ -151,7 +151,7 @@ fun SaveWorkoutSheet(
                             FilterChip(
                                 selected = selectedGearId == null,
                                 onClick = { selectedGearId = null },
-                                label = { Text("None") },
+                                label = { Text(stringResource(R.string.label_none)) },
                                 shape = CircleShape
                             )
                         }

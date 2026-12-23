@@ -42,8 +42,10 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.freestride.R
 import com.example.freestride.util.ChartPoint
 import com.example.freestride.util.ElevationChartData
 import com.example.freestride.util.FormatUtils
@@ -63,13 +65,13 @@ fun ElevationProfileChart(
     val lineColor = MaterialTheme.colorScheme.secondary
 
     ChartCardContainer(
-        title = "Elevation Profile",
+        title = stringResource(R.string.label_elevation_profile),
         icon = Icons.Rounded.Terrain,
         accentColor = lineColor,
         modifier = modifier
     ) {
         if (!data.hasData || data.points.size < 2) {
-            ChartEmptyState("Not enough altitude data recorded for this workout.")
+            ChartEmptyState(stringResource(R.string.chart_empty_altitude))
         } else {
             var scrubbedIndex by remember(data) { mutableStateOf<Int?>(null) }
             val activePoint = scrubbedIndex?.let { data.points.getOrNull(it) }
@@ -93,9 +95,9 @@ fun ElevationProfileChart(
                     )
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        ChartStatCallout("MIN", "${data.minValue.roundToInt()} $eleUnit")
-                        ChartStatCallout("MAX", "${data.maxValue.roundToInt()} $eleUnit")
-                        ChartStatCallout("GAIN", "+${data.gainValue.roundToInt()} $eleUnit", lineColor)
+                        ChartStatCallout(stringResource(R.string.chart_min), "${data.minValue.roundToInt()} $eleUnit")
+                        ChartStatCallout(stringResource(R.string.chart_max), "${data.maxValue.roundToInt()} $eleUnit")
+                        ChartStatCallout(stringResource(R.string.chart_gain), "+${data.gainValue.roundToInt()} $eleUnit", lineColor)
                     }
                 }
             }
@@ -139,13 +141,13 @@ fun SpeedProfileChart(
     val lineColor = MaterialTheme.colorScheme.primary
 
     ChartCardContainer(
-        title = "Speed Profile",
+        title = stringResource(R.string.label_speed_profile),
         icon = Icons.Rounded.Speed,
         accentColor = lineColor,
         modifier = modifier
     ) {
         if (!data.hasData || data.points.size < 2) {
-            ChartEmptyState("Not enough GPS speed samples recorded for this workout.")
+            ChartEmptyState(stringResource(R.string.chart_empty_speed))
         } else {
             var scrubbedIndex by remember(data) { mutableStateOf<Int?>(null) }
             val activePoint = scrubbedIndex?.let { data.points.getOrNull(it) }
@@ -170,11 +172,11 @@ fun SpeedProfileChart(
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         ChartStatCallout(
-                            "AVG",
+                            stringResource(R.string.chart_avg),
                             String.format(Locale.US, "%.1f %s", data.avgValue, speedUnit)
                         )
                         ChartStatCallout(
-                            "MAX",
+                            stringResource(R.string.chart_max),
                             String.format(Locale.US, "%.1f %s", data.maxValue, speedUnit),
                             lineColor
                         )

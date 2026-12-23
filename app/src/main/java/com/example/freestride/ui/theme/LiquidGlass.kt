@@ -120,12 +120,14 @@ fun glassBorderStroke(
 fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 28.dp,
-    blurRadius: Dp = 5.dp,
-    refractionHeight: Dp = 18.dp,
-    refractionStrength: Dp = 18.dp,
+    blurRadius: Dp = 1.8.dp,
+    refractionHeight: Dp = 20.dp,
+    refractionStrength: Dp = 22.dp,
     depthEffect: Boolean = false,
     isMoving: Boolean = false,
     surfaceTint: Color? = null,
+    rimColor: Color? = null,
+    rimWidth: Dp = 1.dp,
     defaultColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
     shadowElevation: Dp = 0.dp,
@@ -137,9 +139,9 @@ fun LiquidGlassSurface(
     val shape = RoundedCornerShape(cornerRadius)
 
     val resolvedTint = surfaceTint ?: if (isDark) {
-        BrandObsidian.copy(alpha = 0.44f)
+        BrandObsidian.copy(alpha = 0.14f)
     } else {
-        Color.White.copy(alpha = 0.52f)
+        Color.White.copy(alpha = 0.22f)
     }
 
     if (mode == GlassRenderMode.STANDARD_SOLID) {
@@ -170,6 +172,7 @@ fun LiquidGlassSurface(
     val refHeightPx = with(density) { refractionHeight.toPx() }
     val refStrengthPx = with(density) { refractionStrength.toPx() }
     val tintArgb = resolvedTint.toArgb()
+    val rimArgb = rimColor?.toArgb() ?: 0
 
     Box(
         modifier = modifier
@@ -210,6 +213,7 @@ fun LiquidGlassSurface(
                 view.refractionStrengthPx = refStrengthPx
                 view.depthEffect = depthEffect
                 view.tintColor = tintArgb
+                view.rimTintColor = rimArgb
                 view.isDarkMode = isDark
                 view.motionAmount = animatedMotion
                 view.touchLightOffset = touchLightOffset
@@ -221,10 +225,16 @@ fun LiquidGlassSurface(
                     .matchParentSize()
                     .background(resolvedTint)
                     .border(
-                        width = 1.dp,
-                        color = if (isDark) Color.White.copy(alpha = 0.27f) else Color.White.copy(alpha = 0.67f),
+                        width = rimWidth,
+                        color = rimColor ?: if (isDark) Color.White.copy(alpha = 0.27f) else Color.White.copy(alpha = 0.67f),
                         shape = shape
                     )
+            )
+        } else if (rimColor != null) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .border(width = rimWidth, color = rimColor, shape = shape)
             )
         }
         Surface(

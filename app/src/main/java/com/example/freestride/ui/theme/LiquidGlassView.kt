@@ -71,7 +71,8 @@ object LiquidGlassDirtyHash {
         cornerRadiusPx: Float,
         tintColor: Int,
         isDarkMode: Boolean,
-        depthEffect: Boolean
+        depthEffect: Boolean,
+        rimTintColor: Int = 0
     ): Long {
         val tx = (tiltX * 50f).toInt() and 0xFF
         val ty = (tiltY * 50f).toInt() and 0xFF
@@ -86,6 +87,7 @@ object LiquidGlassDirtyHash {
         bits = (bits shl 8) or py.toLong()
         bits = (bits shl 10) or r.toLong()
         bits = bits xor (tintColor.toLong() shl 2)
+        bits = bits xor (rimTintColor.toLong() shl 11)
         if (isDarkMode) bits = bits or 1L
         if (depthEffect) bits = bits or 2L
         return bits
@@ -116,12 +118,14 @@ object LiquidGlassSensorTracker : SensorEventListener {
         listeners.add(onChanged)
         refCount++
         if (refCount == 1) {
-            val sm = context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
-            sensorManager = sm
-            activeSensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY)
-                ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-            activeSensor?.let { sensor ->
-                sm?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+            runCatching {
+                val sm = context.applicationContext.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+                sensorManager = sm
+                activeSensor = sm?.getDefaultSensor(Sensor.TYPE_GRAVITY)
+                    ?: sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+                activeSensor?.let { sensor ->
+                    sm?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
+                }
             }
         }
     }
@@ -131,7 +135,7 @@ object LiquidGlassSensorTracker : SensorEventListener {
         listeners.remove(onChanged)
         refCount = (refCount - 1).coerceAtLeast(0)
         if (refCount == 0) {
-            sensorManager?.unregisterListener(this)
+            runCatching { sensorManager?.unregisterListener(this) }
             sensorManager = null
             activeSensor = null
         }
@@ -177,6 +181,7 @@ uniform float uDepthEffect;
 uniform float uDispersion;
 uniform float2 uLightDir;
 uniform half4 uTintColor;
+uniform half4 uRimColor;
 uniform float uIsDark;
 
 float sdRoundRect(float2 p, float2 b, float r) {
@@ -220,7 +225,7 @@ half4 main(float2 fragCoord) {
 
     // Optional radial depth bend for thick glass cards/sheets
     float2 radialDir = length(p) > 0.001 ? normalize(p) : float2(0.0);
-    float depthBend = uDepthEffect * (1.0 - smoothstep(0.0, maxR * 0.9, distIn)) * 0.14;
+    float depthBend = uDepthEffect * (1.0 - smoothstep(0.0, maxR * 0.9, distIn)) * 0.18;
 
     // Push sample coordinates inward along the normal near curved edges/corners
     float2 refractOffset = -normal * (lensCurve * uRefractionStrength) - radialDir * (depthBend * uRefractionStrength);
@@ -258,21 +263,22 @@ half4 main(float2 fragCoord) {
     // Readable surface tint
     rgb = mix(rgb, uTintColor.rgb, uTintColor.a);
 
-    // Grazing-angle Fresnel rim + sensor/touch-driven specular highlight
+    // Tight grazing-angle Fresnel rim + sensor/touch-driven specular highlight (zero milky center wash)
     float2 lightDir = length(uLightDir) > 0.001 ? normalize(uLightDir) : normalize(float2(-0.5, -0.8));
     float ndl = max(dot(normal, lightDir), 0.0);
-    float fresnel = pow(edgeT, 3.0);
-    float spec = pow(ndl, 6.0) * smoothstep(0.35, 1.0, edgeT);
-    float oppositeSpec = pow(max(dot(normal, -lightDir), 0.0), 8.0) * smoothstep(0.55, 1.0, edgeT);
+    float fresnel = pow(edgeT, 5.5);
+    float spec = pow(ndl, 10.0) * smoothstep(0.68, 1.0, edgeT);
+    float oppositeSpec = pow(max(dot(normal, -lightDir), 0.0), 12.0) * smoothstep(0.75, 1.0, edgeT);
 
     float rimGain = uIsDark > 0.5 ? 0.30 : 0.48;
     float specGain = uIsDark > 0.5 ? 0.52 : 0.72;
-    rgb += half3(1.0) * half(fresnel * rimGain * 0.38 + spec * specGain + oppositeSpec * rimGain * 0.45);
+    half3 rimBase = uRimColor.a > 0.01 ? mix(half3(1.0), uRimColor.rgb, uRimColor.a) : half3(1.0);
+    rgb += rimBase * half(fresnel * rimGain * 0.24 + spec * specGain * 0.62 + oppositeSpec * rimGain * 0.26);
 
     // Crisp 1.2px inner specular edge hairline
-    float hairline = smoothstep(2.0, 0.4, distIn);
+    float hairline = smoothstep(1.8, 0.35, distIn);
     float hairlineShade = 0.22 + 0.78 * ndl;
-    rgb += half3(1.0) * half(hairline * hairlineShade * (uIsDark > 0.5 ? 0.26 : 0.48));
+    rgb += rimBase * half(hairline * hairlineShade * (uIsDark > 0.5 ? 0.28 : 0.48));
 
     float coverage = 1.0 - smoothstep(-0.75, 0.75, d);
     return half4(clamp(rgb, half3(0.0), half3(1.0)) * half(coverage), half(coverage));
@@ -289,8 +295,8 @@ half4 main(float2 fragCoord) {
  * state so every floating pill, button, card, and bottom bar renders its optical glass consistently.
  */
 private object LiquidGlassBackdropCache {
-    private const val SHARED_CAPTURE_SCALE = 0.30f
-    private const val MAX_DIM = 900
+    private const val SHARED_CAPTURE_SCALE = 0.50f
+    private const val MAX_DIM = 1280
 
     private class RootEntry(root: View) {
         val rootRef = WeakReference(root)
@@ -320,7 +326,6 @@ private object LiquidGlassBackdropCache {
                     root.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
                 }
             }
-            sharedBitmap?.recycle()
             sharedBitmap = null
             sharedCanvas = null
         }
@@ -385,8 +390,8 @@ private object LiquidGlassBackdropCache {
         entry.actualScaleY = bh.toFloat() / rh.toFloat()
 
         var bmp = entry.sharedBitmap
-        if (bmp == null || bmp.width != bw || bmp.height != bh) {
-            bmp = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888)
+        if (bmp == null || bmp.isRecycled || bmp.width != bw || bmp.height != bh) {
+            bmp = runCatching { Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return
             entry.sharedBitmap = bmp
             entry.sharedCanvas = Canvas(bmp)
         }
@@ -476,7 +481,16 @@ class LiquidGlassView(context: Context) : View(context) {
             }
         }
 
-    var tintColor: Int = Color.argb(140, 14, 16, 19)
+    var tintColor: Int = Color.argb(36, 14, 16, 19)
+        set(value) {
+            if (field != value) {
+                field = value
+                forceDirty = true
+                invalidate()
+            }
+        }
+
+    var rimTintColor: Int = 0
         set(value) {
             if (field != value) {
                 field = value
@@ -614,12 +628,14 @@ class LiquidGlassView(context: Context) : View(context) {
         forceDirty = true
         hasDrawnCurrentEffect = false
         if (w > 0 && h > 0) {
+            removeCallbacks(initialSettleRunnable)
             post {
                 if (isAttachedToWindow) {
                     invalidateWithHost()
                     rootView?.postInvalidateOnAnimation()
                 }
             }
+            postDelayed(initialSettleRunnable, 120L)
         }
     }
 
@@ -681,7 +697,8 @@ class LiquidGlassView(context: Context) : View(context) {
             cornerRadiusPx = cornerRadiusPx,
             tintColor = tintColor,
             isDarkMode = isDarkMode,
-            depthEffect = depthEffect
+            depthEffect = depthEffect,
+            rimTintColor = rimTintColor
         )
         val newHash = LiquidGlassDirtyHash.compute(
             pixels = pixelBuffer,
@@ -702,8 +719,8 @@ class LiquidGlassView(context: Context) : View(context) {
 
         // Copy slice into per-view Bitmap (never recycle while RenderThread may hold a reference)
         var slice = localSliceBitmap
-        if (slice == null || slice.width != sw || slice.height != sh) {
-            slice = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
+        if (slice == null || slice.isRecycled || slice.width != sw || slice.height != sh) {
+            slice = runCatching { Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888) }.getOrNull() ?: return
             localSliceBitmap = slice
             localSliceCanvas = Canvas(slice)
         }
@@ -729,8 +746,8 @@ class LiquidGlassView(context: Context) : View(context) {
             return
         }
 
-        // Stage C — Light GPU blur preserving street/route structure for lens refraction
-        val safeBlur = blurRadiusPx.coerceAtLeast(1.0f)
+        // Stage C — Light GPU blur (clamped 1.5–6.5 px) preserving street labels & colors
+        val safeBlur = blurRadiusPx.coerceIn(1.5f, 6.5f)
         val blurEffect = RenderEffect.createBlurEffect(safeBlur, safeBlur, Shader.TileMode.CLAMP)
 
         // Stage D — Single-pass AGSL RuntimeShader chained onto blur (API 33+)
@@ -754,6 +771,13 @@ class LiquidGlassView(context: Context) : View(context) {
                 Color.green(tintColor) / 255f,
                 Color.blue(tintColor) / 255f,
                 Color.alpha(tintColor) / 255f
+            )
+            shader.setFloatUniform(
+                "uRimColor",
+                Color.red(rimTintColor) / 255f,
+                Color.green(rimTintColor) / 255f,
+                Color.blue(rimTintColor) / 255f,
+                Color.alpha(rimTintColor) / 255f
             )
             shader.setFloatUniform("uIsDark", if (isDarkMode) 1.0f else 0.0f)
 

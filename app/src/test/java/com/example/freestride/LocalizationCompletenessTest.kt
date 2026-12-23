@@ -66,6 +66,9 @@ class LocalizationCompletenessTest {
             if (rawText.contains("System.Xml")) {
                 failures.add("Corrupted System.Xml artifact in values-$qual/strings.xml")
             }
+            if (rawText.contains("&amp;amp;")) {
+                failures.add("Double-escaped &amp;amp; in values-$qual/strings.xml")
+            }
 
             val (locStrings, locPlurals) = parseStrings(localeFile)
             val missingStrings = translatableKeys - locStrings.keys
@@ -86,6 +89,43 @@ class LocalizationCompletenessTest {
             }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    @Test
+    fun coreLocalesHaveGenuineTranslationsWithNoEnglishLeaks() {
+        val resDir = resolveResDir()
+        val (defaultStrings, _) = parseStrings(File(resDir, "values/strings.xml"))
+        val coreLocales = listOf("es", "de", "fr", "ar", "he", "iw", "hu", "ru", "ja", "zh-rCN")
+        val checkedKeys = listOf(
+            "label_units",
+            "label_moving_time",
+            "label_elev_gain",
+            "profile_offline_account_desc",
+            "onboarding_sso_desc",
+            "gear_empty_desc",
+            "privacy_zones_empty_desc",
+            "drive_consent_desc",
+            "chart_empty_altitude"
+        )
+        val leaks = mutableListOf<String>()
+        for (qual in coreLocales) {
+            val file = File(resDir, "values-$qual/strings.xml")
+            assertTrue("Missing $file", file.exists())
+            val raw = file.readText(Charsets.UTF_8)
+            assertFalse("Double-escaped &amp;amp; in values-$qual", raw.contains("&amp;amp;"))
+            val (locStrings, _) = parseStrings(file)
+            for (k in checkedKeys) {
+                val expectedEn = defaultStrings[k]?.first ?: continue
+                val actual = locStrings[k]?.first ?: run {
+                    leaks.add("values-$qual missing $k")
+                    continue
+                }
+                if (actual == expectedEn) {
+                    leaks.add("values-$qual key '$k' leaked English: '$actual'")
+                }
+            }
+        }
+        assertTrue(leaks.joinToString("\n"), leaks.isEmpty())
     }
 
     @Test

@@ -169,8 +169,8 @@ fun OnboardingScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = if (uiState.authProvider == "google") "Google Account Connected"
-                            else "Optional Sign-In",
+                            text = if (uiState.authProvider == "google") stringResource(R.string.onboarding_google_connected)
+                            else stringResource(R.string.label_optional_sign_in),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -178,7 +178,7 @@ fun OnboardingScreen(
                     }
 
                     Text(
-                        text = "Sign in to prefill your profile or stay 100% offline with zero account required.",
+                        text = stringResource(R.string.onboarding_sso_desc),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -206,7 +206,7 @@ fun OnboardingScreen(
                             Spacer(modifier = Modifier.width(8.dp))
                         }
                         Text(
-                            text = "Continue with Google",
+                            text = stringResource(R.string.onboarding_google),
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             softWrap = false
@@ -225,7 +225,7 @@ fun OnboardingScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Continue offline / Skip sign-in",
+                                text = stringResource(R.string.onboarding_offline),
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }
@@ -272,8 +272,8 @@ fun OnboardingScreen(
                     OutlinedTextField(
                         value = uiState.athleteName,
                         onValueChange = { viewModel.updateAthleteName(it) },
-                        label = { Text("Athlete Name") },
-                        placeholder = { Text("e.g. Alex Runner") },
+                        label = { Text(stringResource(R.string.onboarding_athlete_name)) },
+                        placeholder = { Text(stringResource(R.string.onboarding_name_placeholder)) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
