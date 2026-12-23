@@ -1,6 +1,7 @@
 package com.example.freestride.integration
 
 import android.content.Context
+import android.os.Build
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.DistanceRecord
@@ -19,13 +20,17 @@ import java.time.ZoneOffset
 
 object HealthConnectManager {
 
-    val REQUIRED_PERMISSIONS: Set<String> = setOf(
-        HealthPermission.getWritePermission(ExerciseSessionRecord::class),
-        HealthPermission.getWritePermission(DistanceRecord::class),
-        HealthPermission.getWritePermission(SpeedRecord::class),
-        HealthPermission.getWritePermission(ElevationGainedRecord::class),
-        "android.permission.health.WRITE_EXERCISE_ROUTE"
-    )
+    private const val PERMISSION_WRITE_EXERCISE_ROUTE = "android.permission.health.WRITE_EXERCISE_ROUTE"
+
+    val REQUIRED_PERMISSIONS: Set<String> = buildSet {
+        add(HealthPermission.getWritePermission(ExerciseSessionRecord::class))
+        add(HealthPermission.getWritePermission(DistanceRecord::class))
+        add(HealthPermission.getWritePermission(SpeedRecord::class))
+        add(HealthPermission.getWritePermission(ElevationGainedRecord::class))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            add(PERMISSION_WRITE_EXERCISE_ROUTE)
+        }
+    }
 
     fun isAvailable(context: Context): Boolean {
         return runCatching {
@@ -63,7 +68,11 @@ object HealthConnectManager {
         }
 
         val metadata = Metadata.manualEntry()
-        val route = if (points.size >= 2 && granted.contains("android.permission.health.WRITE_EXERCISE_ROUTE")) {
+        val route = if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            points.size >= 2 &&
+            granted.contains(PERMISSION_WRITE_EXERCISE_ROUTE)
+        ) {
             ExerciseRoute(
                 points.map {
                     ExerciseRoute.Location(

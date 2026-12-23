@@ -75,10 +75,10 @@ fun TopStatusBannerHost(
     autoDismissMillis: Long = 3800L
 ) {
     var cachedMessage by remember { mutableStateOf(message) }
-    if (message != null) cachedMessage = message
 
     LaunchedEffect(message) {
         if (message != null) {
+            cachedMessage = message
             delay(autoDismissMillis)
             onDismiss()
         }

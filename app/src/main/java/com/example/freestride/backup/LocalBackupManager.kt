@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import com.example.freestride.data.local.FreeStrideDatabase
 import com.example.freestride.util.GpxExporter
+import com.example.freestride.util.PrivacyZoneClipper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -19,9 +20,11 @@ object LocalBackupManager {
         runCatching {
             val folder = DocumentFile.fromTreeUri(context, treeUri)
                 ?: error("Selected backup folder is no longer accessible.")
+            val zones = database.privacyZoneDao().getAllZonesOnce()
             val activities = database.activityDao().getAllActivitiesOnce()
             val items = activities.map { act ->
-                act to database.activityDao().getTrackPoints(act.id)
+                val rawPoints = database.activityDao().getTrackPoints(act.id)
+                act to PrivacyZoneClipper.clipTrackPoints(rawPoints, zones)
             }
             val xml = GpxExporter.buildMultiActivityGpxXml(items)
             val fileName = "freestride_backup_${LocalDate.now()}.gpx"

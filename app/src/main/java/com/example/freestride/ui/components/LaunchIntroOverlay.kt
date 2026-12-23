@@ -201,6 +201,14 @@ fun LaunchIntroOverlay(
     }
     val reducedMotion = animatorScale == 0f
     val elapsed = remember { Animatable(0f) }
+    val finishedOnce = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
+    val finishOnce: () -> Unit = remember(onFinished) {
+        {
+            if (finishedOnce.compareAndSet(false, true)) {
+                onFinished()
+            }
+        }
+    }
 
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) {
@@ -212,7 +220,7 @@ fun LaunchIntroOverlay(
                 animationSpec = tween(durationMillis = 2750, easing = LinearEasing)
             )
         }
-        onFinished()
+        finishOnce()
     }
 
     val t = elapsed.value
@@ -252,7 +260,7 @@ fun LaunchIntroOverlay(
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = onFinished
+                onClick = finishOnce
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -428,18 +436,32 @@ fun LaunchIntroOverlay(
 fun AnimatedStickRunner(
     modifier: Modifier = Modifier
 ) {
-    val transition = rememberInfiniteTransition(label = "stick_runner")
-    val phaseState = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * PI.toFloat()),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 540, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "stick_runner_phase"
-    )
+    val context = LocalContext.current
+    val reducedMotion = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        }.getOrDefault(false)
+    }
+    val phaseValue = if (reducedMotion) {
+        0.9f
+    } else {
+        val transition = rememberInfiniteTransition(label = "stick_runner")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2f * PI.toFloat()),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 540, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "stick_runner_phase"
+        ).value
+    }
     Canvas(modifier = modifier) {
-        val phase = phaseState.value
+        val phase = phaseValue
         val pose = runningPose(phase)
         val center = Offset(size.width * 0.5f, size.height * 0.5f)
         val unit = size.minDimension * 0.42f

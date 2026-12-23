@@ -1,10 +1,12 @@
 package com.example.freestride.backup
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.freestride.auth.GoogleSignInHelper
 import com.example.freestride.data.local.FreeStrideDatabase
 import com.example.freestride.util.GpxExporter
 import com.example.freestride.util.GpxImporter
+import com.example.freestride.util.PrivacyZoneClipper
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -40,8 +42,8 @@ object DriveBackupManager {
     }
 
     /**
-     * Uploads GPX archive to Drive appDataFolder using an ephemeral in-memory access token.
-     * Tokens are never persisted to disk or plaintext preferences.
+     * Uploads privacy-zone clipped GPX archive to Drive appDataFolder using an ephemeral in-memory
+     * access token. Tokens are never persisted to disk or plaintext preferences.
      */
     suspend fun uploadBackup(
         context: Context,
@@ -49,8 +51,12 @@ object DriveBackupManager {
         database: FreeStrideDatabase
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
+            val zones = database.privacyZoneDao().getAllZonesOnce()
             val activities = database.activityDao().getAllActivitiesOnce()
-            val items = activities.map { it to database.activityDao().getTrackPoints(it.id) }
+            val items = activities.map { act ->
+                val rawPoints = database.activityDao().getTrackPoints(act.id)
+                act to PrivacyZoneClipper.clipTrackPoints(rawPoints, zones)
+            }
             val xml = GpxExporter.buildMultiActivityGpxXml(items)
             val existingFileId = findExistingBackupFileId(accessToken)
             val boundary = "FreeStrideBoundary${System.currentTimeMillis()}"
@@ -86,10 +92,16 @@ object DriveBackupManager {
                 setRequestProperty("Authorization", "Bearer $accessToken")
                 setRequestProperty("Content-Type", "multipart/related; boundary=$boundary")
             }
-            conn.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(body) }
-            val code = conn.responseCode
-            conn.disconnect()
-            check(code in 200..299) { "Drive upload failed with HTTP $code" }
+            try {
+                conn.outputStream.bufferedWriter(Charsets.UTF_8).use { it.write(body) }
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    val errText = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    error("Drive upload failed with HTTP $code${if (errText.isNotBlank()) ": $errText" else ""}")
+                }
+            } finally {
+                conn.disconnect()
+            }
             activities.size
         }
     }
@@ -107,20 +119,38 @@ object DriveBackupManager {
                 readTimeout = 15_000
                 setRequestProperty("Authorization", "Bearer $accessToken")
             }
-            val code = conn.responseCode
-            check(code in 200..299) { "Drive restore failed with HTTP $code" }
-            val xml = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            conn.disconnect()
+            val xml = try {
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    val errText = conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    error("Drive restore failed with HTTP $code${if (errText.isNotBlank()) ": $errText" else ""}")
+                }
+                conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            } finally {
+                conn.disconnect()
+            }
 
             val tempFile = java.io.File(context.cacheDir, "drive_restore_temp.gpx")
-            tempFile.writeText(xml, Charsets.UTF_8)
-            val result = GpxImporter.importFromUri(context, android.net.Uri.fromFile(tempFile))
-            tempFile.delete()
-            val imported = result.getOrThrow()
-            for (item in imported) {
-                database.activityDao().insertActivityWithPoints(item.activity, item.points)
+            val imported = try {
+                tempFile.writeText(xml, Charsets.UTF_8)
+                GpxImporter.importFromUri(context, android.net.Uri.fromFile(tempFile)).getOrThrow()
+            } finally {
+                tempFile.delete()
             }
-            imported.size
+
+            var insertedCount = 0
+            database.withTransaction {
+                val existingKeys = database.activityDao().getAllActivitiesOnce()
+                    .mapTo(mutableSetOf()) { "${it.startTimeMillis}|${it.sportType}|${it.distanceMeters.toInt()}" }
+                for (item in imported) {
+                    val key = "${item.activity.startTimeMillis}|${item.activity.sportType}|${item.activity.distanceMeters.toInt()}"
+                    if (existingKeys.add(key)) {
+                        database.activityDao().insertActivityWithPoints(item.activity, item.points)
+                        insertedCount++
+                    }
+                }
+            }
+            insertedCount
         }
     }
 
@@ -133,13 +163,17 @@ object DriveBackupManager {
             readTimeout = 10_000
             setRequestProperty("Authorization", "Bearer $accessToken")
         }
-        if (conn.responseCode !in 200..299) {
+        return try {
+            if (conn.responseCode !in 200..299) {
+                conn.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                null
+            } else {
+                val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val files = JSONObject(text).optJSONArray("files") ?: return null
+                if (files.length() > 0) files.getJSONObject(0).optString("id").takeIf { it.isNotBlank() } else null
+            }
+        } finally {
             conn.disconnect()
-            return null
         }
-        val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        conn.disconnect()
-        val files = JSONObject(text).optJSONArray("files") ?: return null
-        return if (files.length() > 0) files.getJSONObject(0).optString("id").takeIf { it.isNotBlank() } else null
     }
 }

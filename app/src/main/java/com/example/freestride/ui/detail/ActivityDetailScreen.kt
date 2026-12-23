@@ -809,14 +809,16 @@ fun ActivityDetailScreen(
                                     .weight(1f)
                                     .height(50.dp)
                                     .clickable {
-                                        StoryCardRenderer.renderAndShareStoryCard(
-                                            context = context,
-                                            activity = activity,
-                                            rawCoords = routePoints,
-                                            privacyZones = uiState.privacyZones,
-                                            useMiles = uiState.useMiles,
-                                            isLiquidGlass = true
-                                        )
+                                        coroutineScope.launch {
+                                            StoryCardRenderer.renderAndShareStoryCard(
+                                                context = context,
+                                                activity = activity,
+                                                rawCoords = routePoints,
+                                                privacyZones = uiState.privacyZones,
+                                                useMiles = uiState.useMiles,
+                                                isLiquidGlass = true
+                                            )
+                                        }
                                     }
                             ) {
                                 Row(
@@ -843,14 +845,16 @@ fun ActivityDetailScreen(
                         } else {
                             Button(
                                 onClick = {
-                                    StoryCardRenderer.renderAndShareStoryCard(
-                                        context = context,
-                                        activity = activity,
-                                        rawCoords = routePoints,
-                                        privacyZones = uiState.privacyZones,
-                                        useMiles = uiState.useMiles,
-                                        isLiquidGlass = false
-                                    )
+                                    coroutineScope.launch {
+                                        StoryCardRenderer.renderAndShareStoryCard(
+                                            context = context,
+                                            activity = activity,
+                                            rawCoords = routePoints,
+                                            privacyZones = uiState.privacyZones,
+                                            useMiles = uiState.useMiles,
+                                            isLiquidGlass = false
+                                        )
+                                    }
                                 },
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = BrandVoltLime,

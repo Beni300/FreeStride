@@ -6,6 +6,7 @@ import androidx.core.os.LocaleListCompat
 import com.example.freestride.widget.FreeStrideGlanceWidget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 data class LanguageOption(
@@ -15,6 +16,14 @@ data class LanguageOption(
 )
 
 object LanguageManager {
+    private val widgetRefreshScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO.limitedParallelism(1)
+    )
+
+    private fun normalizeIndonesianTag(tag: String?): String? = when {
+        tag.equals("in", ignoreCase = true) -> "id"
+        else -> tag
+    }
     /**
      * System default + all 50 supported locales using native display names.
      */
@@ -92,18 +101,23 @@ object LanguageManager {
 
     fun displayNameForTag(tag: String?): String {
         if (tag.isNullOrBlank()) return "System default"
-        return SUPPORTED_LANGUAGES.firstOrNull { it.tag.equals(tag, ignoreCase = true) }?.nativeName ?: tag
+        val normalized = normalizeIndonesianTag(tag)
+        return SUPPORTED_LANGUAGES.firstOrNull {
+            it.tag.equals(tag, ignoreCase = true) || it.tag.equals(normalized, ignoreCase = true)
+        }?.nativeName ?: tag
     }
 
     fun applyLanguage(context: Context, languageTag: String?) {
-        val list = if (languageTag.isNullOrBlank()) {
+        val normalized = normalizeIndonesianTag(languageTag)
+        val list = if (normalized.isNullOrBlank()) {
             LocaleListCompat.getEmptyLocaleList()
         } else {
-            LocaleListCompat.forLanguageTags(languageTag)
+            LocaleListCompat.forLanguageTags(normalized)
         }
         AppCompatDelegate.setApplicationLocales(list)
-        CoroutineScope(Dispatchers.IO).launch {
-            FreeStrideGlanceWidget.refreshAll(context.applicationContext)
+        val appContext = context.applicationContext
+        widgetRefreshScope.launch {
+            FreeStrideGlanceWidget.refreshAll(appContext)
         }
     }
 }

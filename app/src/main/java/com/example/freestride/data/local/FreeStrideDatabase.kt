@@ -15,8 +15,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PrivacyZoneEntity::class,
         OfflineRegionEntity::class
     ],
-    version = 3,
-    exportSchema = false
+    version = 4,
+    exportSchema = true
 )
 abstract class FreeStrideDatabase : RoomDatabase() {
     abstract fun activityDao(): ActivityDao
@@ -95,6 +95,12 @@ abstract class FreeStrideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_activities_startTimeMillis ON activities (startTimeMillis)")
+            }
+        }
+
         fun getInstance(context: Context): FreeStrideDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -102,7 +108,7 @@ abstract class FreeStrideDatabase : RoomDatabase() {
                     FreeStrideDatabase::class.java,
                     "freestride.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }

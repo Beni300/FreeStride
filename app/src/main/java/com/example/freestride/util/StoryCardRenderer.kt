@@ -17,6 +17,8 @@ import com.example.freestride.R
 import com.example.freestride.data.local.ActivityEntity
 import com.example.freestride.data.local.PrivacyZoneEntity
 import com.example.freestride.data.model.SportType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
@@ -27,7 +29,7 @@ object StoryCardRenderer {
     private const val WIDTH = 1080
     private const val HEIGHT = 1920
 
-    fun renderAndShareStoryCard(
+    suspend fun renderAndShareStoryCard(
         context: Context,
         activity: ActivityEntity,
         rawCoords: List<Pair<Double, Double>>,
@@ -35,32 +37,45 @@ object StoryCardRenderer {
         useMiles: Boolean,
         isLiquidGlass: Boolean
     ): Boolean {
-        return runCatching {
-            val clippedCoords = PrivacyZoneClipper.clipCoordinates(rawCoords, privacyZones)
-            val bitmap = renderBitmap(context, activity, clippedCoords, useMiles, isLiquidGlass)
-            val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
-            val outFile = File(sharedDir, "freestride_story_${activity.id}.png")
-            FileOutputStream(outFile).use { stream ->
-                bitmap.compress(Bitmap.CompressFormat.PNG, 95, stream)
-            }
-            bitmap.recycle()
+        val shareIntent = withContext(Dispatchers.IO) {
+            runCatching {
+                val clippedCoords = PrivacyZoneClipper.clipCoordinates(rawCoords, privacyZones)
+                val bitmap = renderBitmap(context, activity, clippedCoords, useMiles, isLiquidGlass)
+                val outFile = try {
+                    val sharedDir = File(context.cacheDir, "shared").apply { mkdirs() }
+                    File(sharedDir, "freestride_story_${activity.id}.png").also { file ->
+                        FileOutputStream(file).use { stream ->
+                            bitmap.compress(Bitmap.CompressFormat.PNG, 95, stream)
+                        }
+                    }
+                } finally {
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                }
+                val uri = FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    outFile
+                )
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+            }.getOrNull()
+        } ?: return false
 
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                outFile
-            )
-            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            val chooser = Intent.createChooser(shareIntent, context.getString(R.string.action_share_story_card)).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(chooser)
-            true
-        }.getOrDefault(false)
+        return withContext(Dispatchers.Main) {
+            runCatching {
+                val chooser = Intent.createChooser(
+                    shareIntent,
+                    context.getString(R.string.action_share_story_card)
+                ).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(chooser)
+                true
+            }.getOrDefault(false)
+        }
     }
 
     private fun renderBitmap(
