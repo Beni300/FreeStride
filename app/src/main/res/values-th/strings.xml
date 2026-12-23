@@ -226,4 +226,6 @@
   <string name="pr_max_downhill_speed">ความเร็วลงเขาสูงสุด</string>
   <string name="pr_empty_ski">บันทึกการเล่นสกี</string>
   <string name="label_audio_cues_short">เสียง</string>
+  <string name="flyover_preparing_terrain">กำลังเตรียมภูมิประเทศ 3D…</string>
+  <string name="flyover_smoothing_camera">กำลังปรับเส้นทางกล้อง…</string>
 </resources>

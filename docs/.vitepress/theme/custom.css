@@ -1,0 +1,127 @@
+:root {
+  --vp-c-brand-1: #4D7C0F;
+  --vp-c-brand-2: #3F6212;
+  --vp-c-brand-3: #365314;
+  --vp-c-brand-soft: rgba(132, 204, 22, 0.16);
+}
+
+.dark {
+  --vp-c-bg: #0E1013;
+  --vp-c-bg-alt: #14171D;
+  --vp-c-bg-elv: #191D25;
+  --vp-c-bg-soft: #171B22;
+  --vp-c-brand-1: #C6FF00;
+  --vp-c-brand-2: #B2E600;
+  --vp-c-brand-3: #99CC00;
+  --vp-c-brand-soft: rgba(198, 255, 0, 0.14);
+}
+
+.VPButton.brand {
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em;
+}
+
+.dark .VPButton.brand {
+  background-color: #C6FF00 !important;
+  color: #0E1013 !important;
+  border-color: #C6FF00 !important;
+}
+
+.dark .VPButton.brand:hover {
+  background-color: #D7FF40 !important;
+  border-color: #D7FF40 !important;
+}
+
+.VPButton.alt {
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+}
+
+.VPHero .image-src {
+  border-radius: 28px;
+  box-shadow: 0 24px 64px rgba(198, 255, 0, 0.18);
+}
+
+.VPHero.has-image .name,
+.VPHero.has-image .text,
+.VPHero.has-image .tagline {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.VPHero.has-image .main {
+  text-align: center;
+}
+
+.VPHero.has-image .actions {
+  justify-content: center;
+}
+
+.screenshots-section {
+  max-width: 1152px;
+  margin: 4rem auto 2rem;
+  padding: 0 24px;
+}
+
+.screenshots-section h2 {
+  text-align: center;
+  font-size: 2rem;
+  font-weight: 800;
+  margin-bottom: 0.6rem;
+  border-top: none;
+  padding-top: 0;
+}
+
+.screenshots-subtitle {
+  text-align: center;
+  color: var(--vp-c-text-2);
+  margin: 0 auto 2.2rem;
+  max-width: 620px;
+}
+
+.screenshots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.phone-shot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--vp-c-bg-soft);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 24px;
+  padding: 12px 12px 16px;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+}
+
+.phone-shot:hover {
+  transform: translateY(-4px);
+  border-color: var(--vp-c-brand-1);
+}
+
+.phone-shot img {
+  width: 100%;
+  border-radius: 16px;
+  display: block;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.phone-shot figcaption {
+  margin-top: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--vp-c-text-1);
+  text-align: center;
+}
+
+.phone-shot span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--vp-c-text-2);
+  margin-top: 2px;
+}

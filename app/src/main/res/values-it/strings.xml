@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Vel. max discesa</string>
   <string name="pr_empty_ski">Registra una sciata</string>
   <string name="label_audio_cues_short">Voce</string>
+  <string name="flyover_preparing_terrain">Preparazione terreno 3D…</string>
+  <string name="flyover_smoothing_camera">Uniformazione camera…</string>
 </resources>

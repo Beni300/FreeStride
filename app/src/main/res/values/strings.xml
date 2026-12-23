@@ -237,4 +237,6 @@
   <string name="pr_max_downhill_speed">Max Downhill Speed</string>
   <string name="pr_empty_ski">Log a ski session to unlock</string>
   <string name="label_audio_cues_short">Voice Cues</string>
+  <string name="flyover_preparing_terrain">Preparing 3D terrain…</string>
+  <string name="flyover_smoothing_camera">Smoothing camera path…</string>
 </resources>

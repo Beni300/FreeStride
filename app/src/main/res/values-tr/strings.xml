@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Maks. iniş hızı</string>
   <string name="pr_empty_ski">Kayak kaydı ekle</string>
   <string name="label_audio_cues_short">Sesli</string>
+  <string name="flyover_preparing_terrain">3D arazi hazırlanıyor…</string>
+  <string name="flyover_smoothing_camera">Kamera yolu yumuşatılıyor…</string>
 </resources>

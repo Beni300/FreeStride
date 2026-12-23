@@ -236,4 +236,6 @@
   <string name="pr_max_downhill_speed">Maks. brzina spusta</string>
   <string name="pr_empty_ski">Zabeleži skijanje</string>
   <string name="label_audio_cues_short">Glas</string>
+  <string name="flyover_preparing_terrain">Priprema 3D terena…</string>
+  <string name="flyover_smoothing_camera">Izglađivanje kamere…</string>
 </resources>

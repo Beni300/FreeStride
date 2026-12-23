@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">గరిష్ట దిగువ వేగం</string>
   <string name="pr_empty_ski">స్కీ సెషన్ లాగ్ చేయండి</string>
   <string name="label_audio_cues_short">వాయిస్</string>
+  <string name="flyover_preparing_terrain">3D భూభాగం సిద్ధమవుతోంది…</string>
+  <string name="flyover_smoothing_camera">కెమెరా మార్గం సున్నితమవుతోంది…</string>
 </resources>

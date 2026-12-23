@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">بیشترین سرعت فرود</string>
   <string name="pr_empty_ski">یک جلسه اسکی ثبت کنید</string>
   <string name="label_audio_cues_short">صدا</string>
+  <string name="flyover_preparing_terrain">در حال آماده‌سازی زمین 3D…</string>
+  <string name="flyover_smoothing_camera">در حال نرم‌سازی مسیر دوربین…</string>
 </resources>

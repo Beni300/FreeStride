@@ -1,6 +1,9 @@
 *.iml
 .gradle
 /local.properties
+docs/node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml

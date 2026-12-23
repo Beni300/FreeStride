@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">அதிகபட்ச இறக்க வேகம்</string>
   <string name="pr_empty_ski">ஸ்கீ அமர்வு பதிவு செய்</string>
   <string name="label_audio_cues_short">குரல்</string>
+  <string name="flyover_preparing_terrain">3D நிலப்பரப்பு தயாராகிறது…</string>
+  <string name="flyover_smoothing_camera">கேமரா பாதை மென்மையாகிறது…</string>
 </resources>

@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Vitesse max descente</string>
   <string name="pr_empty_ski">Enregistrez du ski</string>
   <string name="label_audio_cues_short">Voix</string>
+  <string name="flyover_preparing_terrain">Préparation du relief 3D…</string>
+  <string name="flyover_smoothing_camera">Lissage de la caméra…</string>
 </resources>

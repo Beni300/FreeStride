@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Maks. afdraandespoed</string>
   <string name="pr_empty_ski">Teken \'n skirit aan</string>
   <string name="label_audio_cues_short">Stem</string>
+  <string name="flyover_preparing_terrain">Berei 3D-terrein voor…</string>
+  <string name="flyover_smoothing_camera">Maak kamerapad glad…</string>
 </resources>

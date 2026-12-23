@@ -226,4 +226,6 @@
   <string name="pr_max_downhill_speed">最大滑降速度</string>
   <string name="pr_empty_ski">スキーを記録</string>
   <string name="label_audio_cues_short">音声</string>
+  <string name="flyover_preparing_terrain">3D 地形を準備中…</string>
+  <string name="flyover_smoothing_camera">カメラ経路を平滑化中…</string>
 </resources>

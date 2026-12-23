@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Max. Abfahrtstempo</string>
   <string name="pr_empty_ski">Skifahrt erfassen</string>
   <string name="label_audio_cues_short">Sprachansage</string>
+  <string name="flyover_preparing_terrain">3D-Gelände wird vorbereitet…</string>
+  <string name="flyover_smoothing_camera">Kamerapfad wird geglättet…</string>
 </resources>

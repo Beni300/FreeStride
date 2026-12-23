@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Макс. скорост спускане</string>
   <string name="pr_empty_ski">Запиши каране на ски</string>
   <string name="label_audio_cues_short">Глас</string>
+  <string name="flyover_preparing_terrain">Подготовка на 3D терен…</string>
+  <string name="flyover_smoothing_camera">Изглаждане на камерата…</string>
 </resources>

@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Max. afdaalsnelheid</string>
   <string name="pr_empty_ski">Log een skisessie</string>
   <string name="label_audio_cues_short">Stem</string>
+  <string name="flyover_preparing_terrain">3D-terrein voorbereiden…</string>
+  <string name="flyover_smoothing_camera">Camerapad vloeiend maken…</string>
 </resources>

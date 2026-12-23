@@ -251,4 +251,6 @@
   <string name="pr_max_downhill_speed">أقصى سرعة نزول</string>
   <string name="pr_empty_ski">سجّل جلسة تزلج</string>
   <string name="label_audio_cues_short">صوت</string>
+  <string name="flyover_preparing_terrain">جاري تحضير التضاريس ثلاثية الأبعاد…</string>
+  <string name="flyover_smoothing_camera">جاري تنعيم مسار الكاميرا…</string>
 </resources>

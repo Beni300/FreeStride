@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Μέγ. ταχ. κατάβασης</string>
   <string name="pr_empty_ski">Καταγράψτε σκι</string>
   <string name="label_audio_cues_short">Φωνή</string>
+  <string name="flyover_preparing_terrain">Προετοιμασία 3D εδάφους…</string>
+  <string name="flyover_smoothing_camera">Εξομάλυνση κάμερας…</string>
 </resources>

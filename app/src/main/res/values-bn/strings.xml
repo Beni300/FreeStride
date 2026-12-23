@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">সর্বোচ্চ ঢাল গতি</string>
   <string name="pr_empty_ski">স্কি সেশন লগ করুন</string>
   <string name="label_audio_cues_short">ভয়েস</string>
+  <string name="flyover_preparing_terrain">3D ভূখণ্ড প্রস্তুত হচ্ছে…</string>
+  <string name="flyover_smoothing_camera">ক্যামেরা পথ মসৃণ হচ্ছে…</string>
 </resources>

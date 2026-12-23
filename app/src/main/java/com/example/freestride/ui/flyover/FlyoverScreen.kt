@@ -2,6 +2,7 @@ package com.example.freestride.ui.flyover
 
 import android.annotation.SuppressLint
 import android.util.Log
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
@@ -11,12 +12,17 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,8 +55,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,12 +70,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -78,10 +90,12 @@ import com.example.freestride.R
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
-import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.util.FormatUtils
+import kotlinx.coroutines.delay
 import org.json.JSONObject
+
+private val FlyoverSkySlate = Color(0xFF101720)
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -91,7 +105,6 @@ fun FlyoverScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val useGlass = LocalGlassRenderMode.current != GlassRenderMode.STANDARD_SOLID
 
     var cornerExpanded by remember { mutableStateOf(false) }
@@ -104,9 +117,11 @@ fun FlyoverScreen(
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var pageLoaded by remember { mutableStateOf(false) }
+    var isMapReady by remember { mutableStateOf(false) }
+    var preparingPhase by remember { mutableIntStateOf(0) }
     var offlineError by remember { mutableStateOf(false) }
 
-    var isPlaying by remember { mutableStateOf(true) }
+    var isPlaying by remember { mutableStateOf(false) }
     var speedMult by remember { mutableIntStateOf(1) }
     var isOrbitMode by remember { mutableStateOf(false) }
     var isTerrainLayer by remember { mutableStateOf(false) }
@@ -124,12 +139,20 @@ fun FlyoverScreen(
         }
     }
 
+    // Staged preparation text while WebView warms up 3D terrain + camera path
+    LaunchedEffect(isMapReady) {
+        if (!isMapReady) {
+            delay(1100L)
+            preparingPhase = 1
+        }
+    }
+
     fun pushRouteToWebView(wv: WebView?) {
         if (wv == null || !pageLoaded || uiState.points.size < 2) return
         val json = FlyoverPayloadBuilder.buildJson(
             points = uiState.points,
             layer = if (isTerrainLayer) "terrain" else "satellite",
-            isDark = isDark
+            isDark = true
         )
         val quoted = JSONObject.quote(json)
         wv.evaluateJavascript("window.flyoverApi && window.flyoverApi.loadRoute($quoted);", null)
@@ -139,10 +162,20 @@ fun FlyoverScreen(
         pushRouteToWebView(webViewRef)
     }
 
+    // Start playback cleanly right after the preparing overlay starts fading out
+    LaunchedEffect(isMapReady) {
+        if (isMapReady) {
+            delay(180L)
+            isPlaying = true
+            webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.startPlayback();", null)
+        }
+    }
+
     DisposableEffect(Unit) {
         onDispose {
             webViewRef?.apply {
                 stopLoading()
+                removeJavascriptInterface("AndroidFlyover")
                 removeJavascriptInterface("AndroidBridge")
                 destroy()
             }
@@ -154,7 +187,7 @@ fun FlyoverScreen(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(rootCorner))
-            .background(BrandObsidian)
+            .background(FlyoverSkySlate)
     ) {
         when {
             uiState.isLoading -> {
@@ -200,7 +233,8 @@ fun FlyoverScreen(
                                 ViewGroup.LayoutParams.MATCH_PARENT,
                                 ViewGroup.LayoutParams.MATCH_PARENT
                             )
-                            setBackgroundColor(android.graphics.Color.parseColor("#0E1013"))
+                            setLayerType(View.LAYER_TYPE_HARDWARE, null)
+                            setBackgroundColor(android.graphics.Color.parseColor("#101720"))
                             settings.apply {
                                 javaScriptEnabled = true
                                 domStorageEnabled = true
@@ -233,26 +267,30 @@ fun FlyoverScreen(
                                     }
                                 }
                             }
-                            addJavascriptInterface(
-                                object {
-                                    @JavascriptInterface
-                                    fun onProgress(p: Double, distM: Double, altM: Double, spdMps: Double, playing: Boolean) {
-                                        post {
-                                            if (!isScrubbing) progress = p.toFloat().coerceIn(0f, 1f)
-                                            liveDistM = distM
-                                            liveAltM = altM
-                                            liveSpeedMps = spdMps
-                                            isPlaying = playing
-                                        }
-                                    }
+                            val bridge = object {
+                                @JavascriptInterface
+                                fun onMapReady() {
+                                    post { isMapReady = true }
+                                }
 
-                                    @JavascriptInterface
-                                    fun onOfflineError(reason: String) {
-                                        post { offlineError = true }
+                                @JavascriptInterface
+                                fun onProgress(p: Double, distM: Double, altM: Double, spdMps: Double, playing: Boolean) {
+                                    post {
+                                        if (!isScrubbing) progress = p.toFloat().coerceIn(0f, 1f)
+                                        liveDistM = distM
+                                        liveAltM = altM
+                                        liveSpeedMps = spdMps
+                                        isPlaying = playing
                                     }
-                                },
-                                "AndroidBridge"
-                            )
+                                }
+
+                                @JavascriptInterface
+                                fun onOfflineError(reason: String) {
+                                    post { offlineError = true }
+                                }
+                            }
+                            addJavascriptInterface(bridge, "AndroidFlyover")
+                            addJavascriptInterface(bridge, "AndroidBridge")
                             val html = runCatching {
                                 ctx.assets.open("flyover.html").bufferedReader().use { it.readText() }
                             }.getOrNull()
@@ -274,6 +312,415 @@ fun FlyoverScreen(
             }
         }
 
+        // Top Bar: Row 1 (Back + Title), Row 2 (Satellite/Terrain, Follow/Orbit, 3D Buildings)
+        if (uiState.points.size >= 2) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FlyoverOverlayPill(
+                        useGlass = useGlass,
+                        cornerRadius = 23.dp,
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        IconButton(onClick = onBack, modifier = Modifier.fillMaxSize()) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.action_back),
+                                tint = Color.White
+                            )
+                        }
+                    }
+
+                    FlyoverOverlayPill(
+                        useGlass = useGlass,
+                        cornerRadius = 23.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(46.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                text = uiState.title.ifBlank { stringResource(R.string.flyover_title) },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(R.string.flyover_title),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = BrandVoltLime,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Layer toggle (Satellite / Terrain)
+                    FlyoverOverlayPill(
+                        useGlass = useGlass,
+                        cornerRadius = 20.dp,
+                        modifier = Modifier
+                            .height(40.dp)
+                            .clickable {
+                                isTerrainLayer = !isTerrainLayer
+                                val layer = if (isTerrainLayer) "terrain" else "satellite"
+                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setLayer('$layer');", null)
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp).fillMaxHeight(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isTerrainLayer) Icons.Rounded.Layers else Icons.Rounded.Public,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(if (isTerrainLayer) R.string.flyover_terrain else R.string.flyover_satellite),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    // Camera mode toggle (Follow / Orbit)
+                    FlyoverOverlayPill(
+                        useGlass = useGlass,
+                        cornerRadius = 20.dp,
+                        isActive = isOrbitMode,
+                        modifier = Modifier
+                            .height(40.dp)
+                            .clickable {
+                                isOrbitMode = !isOrbitMode
+                                val mode = if (isOrbitMode) "orbit" else "follow"
+                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setCameraMode('$mode');", null)
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp).fillMaxHeight(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ViewInAr,
+                                contentDescription = null,
+                                tint = when {
+                                    isOrbitMode && !useGlass -> BrandObsidian
+                                    isOrbitMode -> BrandVoltLime
+                                    else -> Color.White
+                                },
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(if (isOrbitMode) R.string.flyover_orbit else R.string.flyover_follow),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = when {
+                                    isOrbitMode && !useGlass -> BrandObsidian
+                                    isOrbitMode -> BrandVoltLime
+                                    else -> Color.White
+                                },
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+
+                    // 3D Buildings toggle
+                    FlyoverOverlayPill(
+                        useGlass = useGlass,
+                        cornerRadius = 20.dp,
+                        isActive = showBuildings,
+                        modifier = Modifier
+                            .height(40.dp)
+                            .clickable {
+                                showBuildings = !showBuildings
+                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setBuildingsVisible($showBuildings);", null)
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp).fillMaxHeight(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationCity,
+                                contentDescription = null,
+                                tint = when {
+                                    showBuildings && !useGlass -> BrandObsidian
+                                    showBuildings -> BrandVoltLime
+                                    else -> Color.White
+                                },
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.flyover_buildings),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = when {
+                                    showBuildings && !useGlass -> BrandObsidian
+                                    showBuildings -> BrandVoltLime
+                                    else -> Color.White
+                                },
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Bottom Attribution + Live HUD & Playback Controls
+            val speedFactor = if (uiState.useMiles) 2.236936 else 3.6
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = FlyoverSkySlate.copy(alpha = 0.52f),
+                    border = if (useGlass) BorderStroke(0.5.dp, Color.White.copy(alpha = 0.22f)) else null,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(
+                        text = "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.88f),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                FlyoverOverlayPill(
+                    useGlass = useGlass,
+                    cornerRadius = 28.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            FlyoverHudMetric(
+                                label = stringResource(R.string.label_distance),
+                                value = FormatUtils.formatDistance(liveDistM, uiState.useMiles)
+                            )
+                            FlyoverHudMetric(
+                                label = stringResource(R.string.label_elevation),
+                                value = FormatUtils.formatElevation(liveAltM, uiState.useMiles)
+                            )
+                            FlyoverHudMetric(
+                                label = stringResource(R.string.label_avg_speed),
+                                value = FormatUtils.formatSpeed(liveSpeedMps * speedFactor, uiState.useMiles)
+                            )
+                        }
+
+                        // Single custom scrubber: one track, one volt-lime fill, one circular thumb
+                        FlyoverScrubber(
+                            progress = progress,
+                            onSeekStart = { isScrubbing = true },
+                            onSeek = { next ->
+                                progress = next
+                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.seekTo($next);", null)
+                            },
+                            onSeekEnd = { isScrubbing = false },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // Play / Pause primary CTA
+                            FlyoverOverlayPill(
+                                useGlass = useGlass,
+                                cornerRadius = 24.dp,
+                                isActive = true,
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clickable {
+                                        val next = !isPlaying
+                                        isPlaying = next
+                                        webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying($next);", null)
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 20.dp).fillMaxHeight(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                        contentDescription = null,
+                                        tint = if (useGlass) BrandVoltLime else BrandObsidian,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Text(
+                                        text = stringResource(if (isPlaying) R.string.flyover_pause else R.string.flyover_play),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (useGlass) Color.White else BrandObsidian,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            // Speed 1x / 2x / 4x selector
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(1, 2, 4).forEach { mult ->
+                                    val selected = speedMult == mult
+                                    FlyoverOverlayPill(
+                                        useGlass = useGlass,
+                                        cornerRadius = 18.dp,
+                                        isActive = selected,
+                                        modifier = Modifier
+                                            .height(40.dp)
+                                            .clickable {
+                                                speedMult = mult
+                                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setSpeed($mult);", null)
+                                            }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 14.dp).fillMaxHeight(),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "${mult}x",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = when {
+                                                    selected && !useGlass -> BrandObsidian
+                                                    selected -> BrandVoltLime
+                                                    else -> Color.White
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Pre-loading / Preparation overlay — hides map pop-in until MapLibre fires `idle`
+        AnimatedVisibility(
+            visible = !isMapReady && uiState.points.size >= 2 && !offlineError,
+            exit = fadeOut(animationSpec = tween(durationMillis = 320))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(FlyoverSkySlate),
+                contentAlignment = Alignment.Center
+            ) {
+                val prepContent: @Composable () -> Unit = {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 28.dp, vertical = 26.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            color = BrandVoltLime,
+                            strokeWidth = 3.dp,
+                            modifier = Modifier.size(42.dp)
+                        )
+                        Text(
+                            text = uiState.title.ifBlank { stringResource(R.string.flyover_title) },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(
+                                if (preparingPhase == 0) R.string.flyover_preparing_terrain
+                                else R.string.flyover_smoothing_camera
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.78f)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        OutlinedButton(
+                            onClick = onBack,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.30f))
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_cancel),
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                if (useGlass) {
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 32.dp)
+                            .clip(RoundedCornerShape(28.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0E1013).copy(alpha = 0.28f))
+                                )
+                            )
+                            .border(1.dp, BrandVoltLime.copy(alpha = 0.45f), RoundedCornerShape(28.dp))
+                    ) {
+                        prepContent()
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = BrandObsidian,
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f)),
+                        modifier = Modifier.padding(horizontal = 32.dp)
+                    ) {
+                        prepContent()
+                    }
+                }
+            }
+        }
+
         // Offline notice overlay
         if (offlineError) {
             Box(
@@ -281,7 +728,11 @@ fun FlyoverScreen(
                     .align(Alignment.Center)
                     .padding(horizontal = 24.dp)
             ) {
-                val offlineCardContent: @Composable () -> Unit = {
+                Surface(
+                    shape = RoundedCornerShape(26.dp),
+                    color = FlyoverSkySlate.copy(alpha = 0.92f),
+                    border = BorderStroke(1.2.dp, Color(0xFFFF5252))
+                ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -301,6 +752,8 @@ fun FlyoverScreen(
                         Button(
                             onClick = {
                                 offlineError = false
+                                isMapReady = false
+                                preparingPhase = 0
                                 pageLoaded = false
                                 val html = runCatching {
                                     context.assets.open("flyover.html").bufferedReader().use { it.readText() }
@@ -326,372 +779,88 @@ fun FlyoverScreen(
                         }
                     }
                 }
-                if (useGlass) {
-                    LiquidGlassSurface(
-                        cornerRadius = 26.dp,
-                        blurRadius = 2.dp,
-                        surfaceTint = BrandObsidian.copy(alpha = 0.28f),
-                        rimColor = Color(0xFFFF5252),
-                        rimWidth = 1.2.dp
-                    ) { offlineCardContent() }
-                } else {
-                    Surface(
-                        shape = RoundedCornerShape(26.dp),
-                        color = BrandObsidian.copy(alpha = 0.94f),
-                        border = BorderStroke(1.2.dp, Color(0xFFFF5252))
-                    ) { offlineCardContent() }
-                }
             }
         }
+    }
+}
 
-        // Top Bar: Row 1 (Back + Title), Row 2 (Satellite/Terrain, Follow/Orbit, 3D Buildings)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FlyoverOverlayPill(useGlass = useGlass, cornerRadius = 23.dp, modifier = Modifier.size(46.dp)) {
-                    IconButton(onClick = onBack, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                            tint = Color.White
-                        )
-                    }
-                }
-
-                FlyoverOverlayPill(
-                    useGlass = useGlass,
-                    cornerRadius = 23.dp,
-                    refractionStrength = 6.dp,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(46.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 14.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = uiState.title.ifBlank { stringResource(R.string.flyover_title) },
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(R.string.flyover_title),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = BrandVoltLime,
-                            maxLines = 1
-                        )
-                    }
+/**
+ * Single custom timeline scrubber: one track, one #C6FF00 fill, one circular thumb.
+ */
+@Composable
+private fun FlyoverScrubber(
+    progress: Float,
+    onSeekStart: () -> Unit,
+    onSeek: (Float) -> Unit,
+    onSeekEnd: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val clamped = progress.coerceIn(0f, 1f)
+    Box(
+        modifier = modifier
+            .height(28.dp)
+            .pointerInput(Unit) {
+                detectTapGestures { offset ->
+                    val w = size.width.toFloat().coerceAtLeast(1f)
+                    onSeekStart()
+                    onSeek((offset.x / w).coerceIn(0f, 1f))
+                    onSeekEnd()
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Layer toggle (Satellite / Terrain)
-                FlyoverOverlayPill(
-                    useGlass = useGlass,
-                    cornerRadius = 20.dp,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clickable {
-                            isTerrainLayer = !isTerrainLayer
-                            val layer = if (isTerrainLayer) "terrain" else "satellite"
-                            webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setLayer('$layer');", null)
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp).fillMaxHeight(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (isTerrainLayer) Icons.Rounded.Layers else Icons.Rounded.Public,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(if (isTerrainLayer) R.string.flyover_terrain else R.string.flyover_satellite),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            softWrap = false
-                        )
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        onSeekStart()
+                        onSeek((offset.x / w).coerceIn(0f, 1f))
+                    },
+                    onDragEnd = { onSeekEnd() },
+                    onDragCancel = { onSeekEnd() },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val w = size.width.toFloat().coerceAtLeast(1f)
+                        onSeek((change.position.x / w).coerceIn(0f, 1f))
                     }
-                }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val trackH = 6.dp.toPx()
+            val thumbR = 9.dp.toPx()
+            val cy = size.height * 0.5f
+            val usableW = (size.width - thumbR * 2f).coerceAtLeast(1f)
+            val thumbX = thumbR + usableW * clamped
 
-                // Camera mode toggle (Follow / Orbit)
-                FlyoverOverlayPill(
-                    useGlass = useGlass,
-                    cornerRadius = 20.dp,
-                    accentRim = if (isOrbitMode) BrandVoltLime else null,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clickable {
-                            isOrbitMode = !isOrbitMode
-                            val mode = if (isOrbitMode) "orbit" else "follow"
-                            webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setCameraMode('$mode');", null)
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp).fillMaxHeight(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ViewInAr,
-                            contentDescription = null,
-                            tint = if (isOrbitMode) BrandVoltLime else Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(if (isOrbitMode) R.string.flyover_orbit else R.string.flyover_follow),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isOrbitMode) BrandVoltLime else Color.White,
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
-
-                // 3D Buildings toggle
-                FlyoverOverlayPill(
-                    useGlass = useGlass,
-                    cornerRadius = 20.dp,
-                    tintOverride = if (showBuildings && !useGlass) BrandVoltLime else null,
-                    accentRim = if (showBuildings && useGlass) BrandVoltLime else null,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clickable {
-                            showBuildings = !showBuildings
-                            webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setBuildingsVisible($showBuildings);", null)
-                        }
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp).fillMaxHeight(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationCity,
-                            contentDescription = null,
-                            tint = when {
-                                showBuildings && !useGlass -> BrandObsidian
-                                showBuildings -> BrandVoltLime
-                                else -> Color.White
-                            },
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.flyover_buildings),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = when {
-                                showBuildings && !useGlass -> BrandObsidian
-                                showBuildings -> BrandVoltLime
-                                else -> Color.White
-                            },
-                            maxLines = 1,
-                            softWrap = false
-                        )
-                    }
-                }
+            // Single background track
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.24f),
+                topLeft = Offset(thumbR, cy - trackH * 0.5f),
+                size = Size(usableW, trackH),
+                cornerRadius = CornerRadius(trackH * 0.5f, trackH * 0.5f)
+            )
+            // Single volt-lime progress fill
+            val fillW = (thumbX - thumbR).coerceAtLeast(0f)
+            if (fillW > 0.5f) {
+                drawRoundRect(
+                    color = BrandVoltLime,
+                    topLeft = Offset(thumbR, cy - trackH * 0.5f),
+                    size = Size(fillW, trackH),
+                    cornerRadius = CornerRadius(trackH * 0.5f, trackH * 0.5f)
+                )
             }
-        }
-
-        // Bottom Attribution + Live HUD & Playback Controls
-        if (uiState.points.size >= 2) {
-            val speedFactor = if (uiState.useMiles) 2.236936 else 3.6
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = BrandObsidian.copy(alpha = 0.62f),
-                    modifier = Modifier.align(Alignment.End)
-                ) {
-                    Text(
-                        text = "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-
-                FlyoverOverlayPill(
-                    useGlass = useGlass,
-                    cornerRadius = 28.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            FlyoverHudMetric(
-                                label = stringResource(R.string.label_distance),
-                                value = FormatUtils.formatDistance(liveDistM, uiState.useMiles)
-                            )
-                            FlyoverHudMetric(
-                                label = stringResource(R.string.label_elevation),
-                                value = FormatUtils.formatElevation(liveAltM, uiState.useMiles)
-                            )
-                            FlyoverHudMetric(
-                                label = stringResource(R.string.label_avg_speed),
-                                value = FormatUtils.formatSpeed(liveSpeedMps * speedFactor, uiState.useMiles)
-                            )
-                        }
-
-                        @Suppress("DEPRECATION")
-                        Slider(
-                            value = progress,
-                            onValueChange = { next ->
-                                isScrubbing = true
-                                progress = next
-                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.seekTo($next);", null)
-                            },
-                            onValueChangeFinished = { isScrubbing = false },
-                            colors = SliderDefaults.colors(
-                                thumbColor = BrandVoltLime,
-                                activeTrackColor = BrandVoltLime,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.28f)
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Play / Pause primary CTA
-                            if (useGlass) {
-                                LiquidGlassSurface(
-                                    cornerRadius = 24.dp,
-                                    blurRadius = 1.6.dp,
-                                    surfaceTint = BrandVoltLime.copy(alpha = 0.34f),
-                                    rimColor = BrandVoltLime,
-                                    rimWidth = 1.5.dp,
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .clickable {
-                                            val next = !isPlaying
-                                            isPlaying = next
-                                            webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying($next);", null)
-                                        }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 20.dp).fillMaxHeight(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                            contentDescription = null,
-                                            tint = BrandVoltLime,
-                                            modifier = Modifier.size(22.dp)
-                                        )
-                                        Text(
-                                            text = stringResource(if (isPlaying) R.string.flyover_pause else R.string.flyover_play),
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color.White,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
-                            } else {
-                                Button(
-                                    onClick = {
-                                        val next = !isPlaying
-                                        isPlaying = next
-                                        webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setPlaying($next);", null)
-                                    },
-                                    shape = CircleShape,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = BrandVoltLime,
-                                        contentColor = BrandObsidian
-                                    ),
-                                    modifier = Modifier.height(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.size(6.dp))
-                                    Text(
-                                        text = stringResource(if (isPlaying) R.string.flyover_pause else R.string.flyover_play),
-                                        fontWeight = FontWeight.Black,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-
-                            // Speed 1x / 2x / 4x selector
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                listOf(1, 2, 4).forEach { mult ->
-                                    val selected = speedMult == mult
-                                    FlyoverOverlayPill(
-                                        useGlass = useGlass,
-                                        cornerRadius = 18.dp,
-                                        tintOverride = if (selected) BrandVoltLime.copy(alpha = if (useGlass) 0.30f else 1f) else null,
-                                        accentRim = if (selected && useGlass) BrandVoltLime else null,
-                                        modifier = Modifier
-                                            .height(40.dp)
-                                            .clickable {
-                                                speedMult = mult
-                                                webViewRef?.evaluateJavascript("window.flyoverApi && window.flyoverApi.setSpeed($mult);", null)
-                                            }
-                                    ) {
-                                        Box(
-                                            modifier = Modifier.padding(horizontal = 14.dp).fillMaxHeight(),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = "${mult}x",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (selected && !useGlass) BrandObsidian else Color.White
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            // Single circular thumb with crisp white outer ring
+            drawCircle(
+                color = BrandVoltLime,
+                radius = thumbR,
+                center = Offset(thumbX, cy)
+            )
+            drawCircle(
+                color = Color.White,
+                radius = thumbR,
+                center = Offset(thumbX, cy),
+                style = Stroke(width = 2.dp.toPx())
+            )
         }
     }
 }
@@ -702,7 +871,7 @@ private fun FlyoverHudMetric(label: String, value: String) {
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.65f),
+            color = Color.White.copy(alpha = 0.72f),
             maxLines = 1
         )
         Text(
@@ -715,35 +884,43 @@ private fun FlyoverHudMetric(label: String, value: String) {
     }
 }
 
+/**
+ * Translucent Liquid Glass pill/card tuned specifically for compositing cleanly over a WebGL
+ * 3D terrain `WebView` (zero opaque `#0E1013` fill blocking the scenery).
+ */
 @Composable
 private fun FlyoverOverlayPill(
     useGlass: Boolean,
-    cornerRadius: androidx.compose.ui.unit.Dp,
+    cornerRadius: Dp,
     modifier: Modifier = Modifier,
-    refractionStrength: androidx.compose.ui.unit.Dp = 16.dp,
-    tintOverride: Color? = null,
-    accentRim: Color? = null,
+    isActive: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val shape = RoundedCornerShape(cornerRadius)
     if (useGlass) {
-        LiquidGlassSurface(
-            modifier = modifier,
-            cornerRadius = cornerRadius,
-            blurRadius = 1.6.dp,
-            refractionHeight = 14.dp,
-            refractionStrength = refractionStrength,
-            surfaceTint = tintOverride ?: BrandObsidian.copy(alpha = 0.14f),
-            rimColor = accentRim,
-            rimWidth = 1.3.dp
+        val fillBrush = if (isActive) {
+            Brush.verticalGradient(
+                listOf(BrandVoltLime.copy(alpha = 0.24f), BrandVoltLime.copy(alpha = 0.14f))
+            )
+        } else {
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0E1013).copy(alpha = 0.20f))
+            )
+        }
+        val borderColor = if (isActive) BrandVoltLime else Color.White.copy(alpha = 0.30f)
+        Box(
+            modifier = modifier
+                .clip(shape)
+                .background(fillBrush, shape)
+                .border(if (isActive) 1.3.dp else 1.dp, borderColor, shape)
         ) {
             content()
         }
     } else {
         Surface(
             modifier = modifier,
-            shape = RoundedCornerShape(cornerRadius),
-            color = tintOverride ?: BrandObsidian.copy(alpha = 0.86f),
-            border = if (accentRim != null) BorderStroke(1.2.dp, accentRim) else null,
+            shape = shape,
+            color = if (isActive) BrandVoltLime else BrandObsidian.copy(alpha = 0.88f),
             shadowElevation = 4.dp
         ) {
             content()

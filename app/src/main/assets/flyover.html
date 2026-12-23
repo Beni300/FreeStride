@@ -12,7 +12,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #0E1013;
+      background: #101720;
       touch-action: none;
     }
     .maplibregl-ctrl-logo { display: none !important; }
@@ -25,34 +25,66 @@
     (function () {
       let map = null;
       let routePoints = [];
+      let cameraPoints = []; // 7-point smoothed camera path (keeps rendered GPS track exact)
       let totalDistM = 0;
       let currentLayer = "satellite";
       let cameraMode = "follow";
       let buildingsVisible = true;
-      let playing = true;
+      let playing = false;
       let speedMult = 1;
-      let progress = 0; // 0..1
+      let progress = 0;
       let rafId = null;
       let lastFrameMs = 0;
       let lastReportMs = 0;
-      let smoothedBearing = 0;
+
+      // Exponentially damped camera state (eliminates jumps & steep dives)
+      let camLat = 46.59;
+      let camLng = 7.94;
+      let camBearing = 0;
+      let camZoom = 15.2;
+      let camPitch = 52;
       let orbitBearing = 0;
       let baseFollowZoom = 15.2;
+
       let mapReady = false;
+      let initialReadySent = false;
+      let readyTimeoutId = null;
       let pendingPayload = null;
       let tileErrors = 0;
       let offlineReported = false;
 
-      const BASE_DURATION_SEC = 28.0; // 1x playback duration for full route
+      const BASE_DURATION_SEC = 28.0;
+      const MIN_PITCH = 50;
+      const MAX_PITCH = 55;
+      const DEFAULT_PITCH = 52;
 
       function reportOffline(reason) {
         if (offlineReported) return;
         offlineReported = true;
         try {
-          if (window.AndroidBridge && window.AndroidBridge.onOfflineError) {
+          if (window.AndroidFlyover && window.AndroidFlyover.onOfflineError) {
+            window.AndroidFlyover.onOfflineError(String(reason || "offline"));
+          } else if (window.AndroidBridge && window.AndroidBridge.onOfflineError) {
             window.AndroidBridge.onOfflineError(String(reason || "offline"));
           }
         } catch (_) {}
+      }
+
+      function notifyReady() {
+        if (initialReadySent) return;
+        initialReadySent = true;
+        if (readyTimeoutId !== null) {
+          clearTimeout(readyTimeoutId);
+          readyTimeoutId = null;
+        }
+        try {
+          if (window.AndroidFlyover && window.AndroidFlyover.onMapReady) {
+            window.AndroidFlyover.onMapReady();
+          } else if (window.AndroidBridge && window.AndroidBridge.onMapReady) {
+            window.AndroidBridge.onMapReady();
+          }
+        } catch (_) {}
+        startLoop();
       }
 
       if (typeof window.maplibregl === "undefined") {
@@ -100,20 +132,20 @@
             {
               id: "sky-bg",
               type: "background",
-              paint: { "background-color": "#0E1013" }
+              paint: { "background-color": "#101720" }
             },
             {
               id: "basemap-layer",
               type: "raster",
               source: "basemap",
-              paint: { "raster-fade-duration": 200 }
+              paint: { "raster-fade-duration": 0 }
             },
             {
               id: "3d-buildings",
               type: "fill-extrusion",
               source: "openfreemap",
               "source-layer": "building",
-              minzoom: 13,
+              minzoom: 14,
               layout: {
                 visibility: buildingsVisible ? "visible" : "none"
               },
@@ -130,11 +162,11 @@
                   "interpolate",
                   ["linear"],
                   ["zoom"],
-                  13, 0,
-                  14.5, ["coalesce", ["get", "render_height"], ["get", "height"], 10]
+                  14, 0,
+                  15.2, ["coalesce", ["get", "render_height"], ["get", "height"], 10]
                 ],
                 "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], ["get", "min_height"], 0],
-                "fill-extrusion-opacity": 0.78,
+                "fill-extrusion-opacity": 1.0,
                 "fill-extrusion-vertical-gradient": true
               }
             }
@@ -144,12 +176,12 @@
             exaggeration: 1.5
           },
           sky: {
-            "sky-color": "#132238",
-            "horizon-color": "#26384F",
-            "fog-color": "#1A2736",
-            "sky-horizon-blend": 0.6,
-            "horizon-fog-blend": 0.7,
-            "fog-ground-blend": 0.5
+            "sky-color": "#101720",
+            "horizon-color": "#1F2E40",
+            "fog-color": "#172330",
+            "sky-horizon-blend": 0.65,
+            "horizon-fog-blend": 0.72,
+            "fog-ground-blend": 0.55
           }
         };
       }
@@ -160,10 +192,13 @@
             container: "map",
             style: buildStyle(currentLayer),
             center: [7.94, 46.59],
-            zoom: 14,
-            pitch: 65,
+            zoom: 14.5,
+            pitch: DEFAULT_PITCH,
             bearing: 0,
-            maxPitch: 75,
+            maxPitch: 62,
+            fadeDuration: 0,
+            maxTileCacheSize: 100,
+            cancelPendingTileRequestsWhileZooming: true,
             antialias: true,
             attributionControl: false
           });
@@ -174,16 +209,11 @@
 
         map.on("error", function (e) {
           if (e && e.error) {
-            console.error("MapLibre error:", e.error.message || e.error);
             tileErrors += 1;
-            if (tileErrors >= 8 && !mapReady) {
+            if (tileErrors >= 10 && !mapReady) {
               reportOffline("Tile streaming failed");
             }
           }
-        });
-
-        map.on("load", function () {
-          console.log("MapLibre load complete");
         });
 
         map.on("style.load", function () {
@@ -222,7 +252,7 @@
             source: "route-full",
             layout: { "line-cap": "round", "line-join": "round" },
             paint: {
-              "line-color": "rgba(232,244,255,0.28)",
+              "line-color": "rgba(232,244,255,0.30)",
               "line-width": 4
             }
           });
@@ -237,7 +267,7 @@
             paint: {
               "line-color": "#3B9EFF",
               "line-width": 14,
-              "line-opacity": 0.42,
+              "line-opacity": 0.46,
               "line-blur": 4
             }
           });
@@ -280,6 +310,32 @@
         }
       }
 
+      // 7-point moving-average smoothing strictly for the camera target & look-ahead path
+      function smoothCameraPath(pts) {
+        if (pts.length <= 2) return pts.slice();
+        const half = 3; // window = 7
+        const out = new Array(pts.length);
+        for (let i = 0; i < pts.length; i++) {
+          let sumLat = 0, sumLng = 0, sumAlt = 0, count = 0;
+          const from = Math.max(0, i - half);
+          const to = Math.min(pts.length - 1, i + half);
+          for (let j = from; j <= to; j++) {
+            sumLat += pts[j].lat;
+            sumLng += pts[j].lng;
+            sumAlt += pts[j].alt;
+            count++;
+          }
+          out[i] = {
+            lat: sumLat / count,
+            lng: sumLng / count,
+            alt: sumAlt / count,
+            spd: pts[i].spd,
+            distM: pts[i].distM
+          };
+        }
+        return out;
+      }
+
       function computeBearing(a, b) {
         const toRad = Math.PI / 180;
         const toDeg = 180 / Math.PI;
@@ -291,29 +347,29 @@
         return (Math.atan2(y, x) * toDeg + 360) % 360;
       }
 
-      function smoothAngle(prev, target, alpha) {
-        let diff = ((target - prev + 540) % 360) - 180;
+      function lerpAngle(prev, target, alpha) {
+        const diff = ((target - prev + 540) % 360) - 180;
         return (prev + diff * alpha + 360) % 360;
       }
 
-      function sampleAtProgress(p) {
-        if (routePoints.length === 0) return null;
-        if (routePoints.length === 1 || p <= 0) {
-          const pt = routePoints[0];
-          const b = routePoints.length > 1 ? computeBearing(routePoints[0], routePoints[1]) : 0;
+      function sampleListAtProgress(list, p) {
+        if (list.length === 0) return null;
+        if (list.length === 1 || p <= 0) {
+          const pt = list[0];
+          const b = list.length > 1 ? computeBearing(list[0], list[Math.min(4, list.length - 1)]) : 0;
           return { lat: pt.lat, lng: pt.lng, alt: pt.alt, spd: pt.spd, distM: 0, bearing: b, idx: 0 };
         }
         const targetDist = Math.min(Math.max(p, 0), 1) * totalDistM;
         let idx = 0;
-        while (idx < routePoints.length - 2 && routePoints[idx + 1].distM < targetDist) {
+        while (idx < list.length - 2 && list[idx + 1].distM < targetDist) {
           idx++;
         }
-        const a = routePoints[idx];
-        const b = routePoints[idx + 1];
+        const a = list[idx];
+        const b = list[idx + 1];
         const seg = Math.max(b.distM - a.distM, 0.0001);
         const t = Math.min(Math.max((targetDist - a.distM) / seg, 0), 1);
-        const lookIdx = Math.min(idx + 3, routePoints.length - 1);
-        const ahead = routePoints[lookIdx];
+        const lookIdx = Math.min(idx + 5, list.length - 1);
+        const ahead = list[lookIdx];
         return {
           lat: a.lat + (b.lat - a.lat) * t,
           lng: a.lng + (b.lng - a.lng) * t,
@@ -337,9 +393,9 @@
       }
 
       function updateRouteGeometry(p) {
-        if (!map || !map.getSource("route-active") || routePoints.length < 2) return;
-        const sample = sampleAtProgress(p);
-        if (!sample) return;
+        if (!map || !map.getSource("route-active") || routePoints.length < 2) return null;
+        const sample = sampleListAtProgress(routePoints, p);
+        if (!sample) return null;
 
         const coords = [];
         for (let i = 0; i <= sample.idx; i++) {
@@ -364,14 +420,16 @@
         routePoints = (payload.points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
         if (payload.layer && payload.layer !== currentLayer) {
           currentLayer = payload.layer;
-          map.setStyle(buildStyle(currentLayer));
           pendingPayload = payload;
+          mapReady = false;
+          map.setStyle(buildStyle(currentLayer));
           return;
         }
         if (routePoints.length < 2) return;
 
+        cameraPoints = smoothCameraPath(routePoints);
         totalDistM = Math.max(routePoints[routePoints.length - 1].distM || 1, 1);
-        baseFollowZoom = totalDistM > 15000 ? 14.0 : (totalDistM > 4000 ? 14.8 : 15.6);
+        baseFollowZoom = totalDistM > 15000 ? 14.2 : (totalDistM > 4000 ? 14.9 : 15.6);
 
         ensureRouteLayers();
         const fullCoords = routePoints.map(p => [p.lng, p.lat]);
@@ -381,29 +439,41 @@
           properties: {}
         });
 
-        const first = sampleAtProgress(0);
-        smoothedBearing = first ? first.bearing : 0;
-        orbitBearing = smoothedBearing;
-        progress = 0;
-        updateRouteGeometry(0);
-
-        if (first) {
-          map.jumpTo({
-            center: [first.lng, first.lat],
-            zoom: baseFollowZoom,
-            pitch: 65,
-            bearing: smoothedBearing
-          });
-          map.resize();
+        // Position damped camera at smoothed start; DO NOT auto-start until idle fires
+        const camStart = sampleListAtProgress(cameraPoints, 0);
+        if (camStart) {
+          camLat = camStart.lat;
+          camLng = camStart.lng;
+          camBearing = camStart.bearing;
+          camZoom = baseFollowZoom;
+          camPitch = DEFAULT_PITCH;
+          orbitBearing = camBearing;
         }
-        startLoop();
+        updateRouteGeometry(progress);
+        map.jumpTo({
+          center: [camLng, camLat],
+          zoom: camZoom,
+          pitch: camPitch,
+          bearing: camBearing
+        });
+        map.resize();
+
+        if (!initialReadySent) {
+          playing = false;
+          readyTimeoutId = setTimeout(notifyReady, 7000);
+          map.once("idle", notifyReady);
+        } else {
+          startLoop();
+        }
       }
 
       function reportProgress(sample, now) {
         if (!sample || now - lastReportMs < 95) return;
         lastReportMs = now;
         try {
-          if (window.AndroidBridge && window.AndroidBridge.onProgress) {
+          if (window.AndroidFlyover && window.AndroidFlyover.onProgress) {
+            window.AndroidFlyover.onProgress(progress, sample.distM, sample.alt, sample.spd, playing);
+          } else if (window.AndroidBridge && window.AndroidBridge.onProgress) {
             window.AndroidBridge.onProgress(progress, sample.distM, sample.alt, sample.spd, playing);
           }
         } catch (_) {}
@@ -412,7 +482,7 @@
       function tick(now) {
         rafId = requestAnimationFrame(tick);
         if (!mapReady || routePoints.length < 2) return;
-        const dt = lastFrameMs > 0 ? Math.min((now - lastFrameMs) / 1000, 0.1) : 0.016;
+        const dt = lastFrameMs > 0 ? Math.min((now - lastFrameMs) / 1000, 0.08) : 0.016;
         lastFrameMs = now;
 
         if (playing) {
@@ -424,18 +494,28 @@
         }
 
         const sample = updateRouteGeometry(progress);
-        if (!sample) return;
+        const camTarget = sampleListAtProgress(cameraPoints, progress);
+        if (!sample || !camTarget) return;
+
+        // Frame-rate independent exponential damping (~0.10 at 60fps)
+        const alpha = 1 - Math.exp(-6.5 * dt);
+        const pitchTarget = Math.min(MAX_PITCH, Math.max(MIN_PITCH, DEFAULT_PITCH));
 
         if (cameraMode === "follow") {
-          smoothedBearing = smoothAngle(smoothedBearing, sample.bearing, Math.min(1, dt * 2.2));
+          camLat += (camTarget.lat - camLat) * alpha;
+          camLng += (camTarget.lng - camLng) * alpha;
+          camBearing = lerpAngle(camBearing, camTarget.bearing, alpha * 0.85);
+          camZoom += (baseFollowZoom - camZoom) * alpha;
+          camPitch += (pitchTarget - camPitch) * alpha;
+
           map.jumpTo({
-            center: [sample.lng, sample.lat],
-            zoom: baseFollowZoom,
-            pitch: 65,
-            bearing: smoothedBearing
+            center: [camLng, camLat],
+            zoom: camZoom,
+            pitch: camPitch,
+            bearing: camBearing
           });
         } else {
-          orbitBearing = (orbitBearing + dt * 10) % 360;
+          orbitBearing = (orbitBearing + dt * 9) % 360;
           map.setBearing(orbitBearing);
         }
 
@@ -461,10 +541,16 @@
             reportOffline("invalid_payload");
           }
         },
+        startPlayback: function () {
+          playing = true;
+          startLoop();
+          const s = sampleListAtProgress(routePoints, progress);
+          reportProgress(s, performance.now() + 200);
+        },
         setPlaying: function (flag) {
           if (flag && progress >= 1) progress = 0;
           playing = !!flag;
-          const s = sampleAtProgress(progress);
+          const s = sampleListAtProgress(routePoints, progress);
           reportProgress(s, performance.now() + 200);
         },
         setSpeed: function (mult) {
@@ -473,9 +559,13 @@
         seekTo: function (p) {
           progress = Math.max(0, Math.min(1, Number(p) || 0));
           const s = updateRouteGeometry(progress);
-          if (s && cameraMode === "follow" && mapReady) {
-            smoothedBearing = s.bearing;
-            map.jumpTo({ center: [s.lng, s.lat], zoom: baseFollowZoom, pitch: 65, bearing: smoothedBearing });
+          const camT = sampleListAtProgress(cameraPoints, progress);
+          if (camT && cameraMode === "follow" && mapReady) {
+            camLat = camT.lat;
+            camLng = camT.lng;
+            camBearing = camT.bearing;
+            camPitch = DEFAULT_PITCH;
+            map.jumpTo({ center: [camLng, camLat], zoom: camZoom, pitch: camPitch, bearing: camBearing });
           }
           reportProgress(s, performance.now() + 200);
         },
@@ -483,12 +573,16 @@
           cameraMode = mode === "orbit" ? "orbit" : "follow";
           if (!mapReady || routePoints.length < 2) return;
           if (cameraMode === "orbit") {
-            map.fitBounds(getBounds(), { padding: 72, pitch: 56, duration: 750 });
+            map.fitBounds(getBounds(), { padding: 72, pitch: 52, duration: 750 });
           } else {
-            const s = sampleAtProgress(progress);
-            if (s) {
-              smoothedBearing = s.bearing;
-              map.easeTo({ center: [s.lng, s.lat], zoom: baseFollowZoom, pitch: 65, bearing: smoothedBearing, duration: 700 });
+            const camT = sampleListAtProgress(cameraPoints, progress);
+            if (camT) {
+              camLat = camT.lat;
+              camLng = camT.lng;
+              camBearing = camT.bearing;
+              camZoom = baseFollowZoom;
+              camPitch = DEFAULT_PITCH;
+              map.easeTo({ center: [camLng, camLat], zoom: camZoom, pitch: camPitch, bearing: camBearing, duration: 650 });
             }
           }
         },

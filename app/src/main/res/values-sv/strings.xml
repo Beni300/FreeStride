@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Max utförsfart</string>
   <string name="pr_empty_ski">Logga skidåkning</string>
   <string name="label_audio_cues_short">Röst</string>
+  <string name="flyover_preparing_terrain">Förbereder 3D-terräng…</string>
+  <string name="flyover_smoothing_camera">Jämnar ut kamerabana…</string>
 </resources>

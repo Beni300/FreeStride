@@ -226,4 +226,6 @@
   <string name="pr_max_downhill_speed">최고 활강 속도</string>
   <string name="pr_empty_ski">스키 기록 필요</string>
   <string name="label_audio_cues_short">음성 안내</string>
+  <string name="flyover_preparing_terrain">3D 지형 준비 중…</string>
+  <string name="flyover_smoothing_camera">카메라 경로 보정 중…</string>
 </resources>

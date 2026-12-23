@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">ਵੱਧ ਤੋਂ ਵੱਧ ਰਫ਼ਤਾਰ</string>
   <string name="pr_empty_ski">ਸਕੀ ਸੈਸ਼ਨ ਲੌਗ ਕਰੋ</string>
   <string name="label_audio_cues_short">ਆਵਾਜ਼</string>
+  <string name="flyover_preparing_terrain">3D ਭੂਮੀ ਤਿਆਰ ਹੋ ਰਹੀ ਹੈ…</string>
+  <string name="flyover_smoothing_camera">ਕੈਮਰਾ ਮਾਰਗ ਸਮਤਲ ਹੋ ਰਿਹਾ ਹੈ…</string>
 </resources>

@@ -226,4 +226,6 @@
   <string name="pr_max_downhill_speed">Tốc độ đổ dốc max</string>
   <string name="pr_empty_ski">Ghi buổi trượt tuyết</string>
   <string name="label_audio_cues_short">Giọng nói</string>
+  <string name="flyover_preparing_terrain">Đang chuẩn bị địa hình 3D…</string>
+  <string name="flyover_smoothing_camera">Đang làm mượt camera…</string>
 </resources>

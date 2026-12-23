@@ -231,4 +231,6 @@
   <string name="pr_max_downhill_speed">Max. lejtmeneti seb.</string>
   <string name="pr_empty_ski">Rögzíts síelést</string>
   <string name="label_audio_cues_short">Hang</string>
+  <string name="flyover_preparing_terrain">3D terep előkészítése…</string>
+  <string name="flyover_smoothing_camera">Kameraút simítása…</string>
 </resources>
