@@ -60,6 +60,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -91,9 +92,11 @@ import com.example.freestride.R
 import com.example.freestride.ui.components.AnimatedStickRunner
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.BrandVoltLime
+import com.example.freestride.ui.theme.ExternalBackdropSource
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassBackdropCache
 import com.example.freestride.ui.theme.LiquidGlassSurface
+import com.example.freestride.ui.theme.LocalExternalBackdropSource
 import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.util.FormatUtils
 import kotlinx.coroutines.delay
@@ -122,6 +125,8 @@ fun FlyoverScreen(
     )
 
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    val flyoverBackdropSource = remember { ExternalBackdropSource() }
+    val isDisposed = remember { AtomicBoolean(false) }
     val backdropExecutor = remember { Executors.newSingleThreadExecutor() }
     val backdropDecoding = remember { AtomicBoolean(false) }
     var pageLoaded by remember { mutableStateOf(false) }
@@ -181,18 +186,21 @@ fun FlyoverScreen(
 
     DisposableEffect(Unit) {
         onDispose {
+            isDisposed.set(true)
+            backdropExecutor.shutdownNow()
+            flyoverBackdropSource.clear()
             webViewRef?.apply {
-                LiquidGlassBackdropCache.clearExternalBackdrop(rootView)
                 stopLoading()
                 removeJavascriptInterface("AndroidFlyover")
                 removeJavascriptInterface("AndroidBridge")
                 destroy()
             }
             webViewRef = null
-            backdropExecutor.shutdownNow()
+            LiquidGlassBackdropCache.onTransitionSettled()
         }
     }
 
+    CompositionLocalProvider(LocalExternalBackdropSource provides flyoverBackdropSource) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -301,18 +309,27 @@ fun FlyoverScreen(
 
                                 @JavascriptInterface
                                 fun onBackdropFrame(base64Jpeg: String) {
-                                    if (base64Jpeg.isBlank() || backdropExecutor.isShutdown) return
+                                    if (isDisposed.get() || base64Jpeg.isBlank() || backdropExecutor.isShutdown) return
                                     if (!backdropDecoding.compareAndSet(false, true)) return
                                     runCatching {
                                         backdropExecutor.execute {
                                             try {
+                                                if (isDisposed.get()) return@execute
                                                 val bytes = Base64.decode(base64Jpeg, Base64.DEFAULT)
                                                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
                                                 if (bmp != null) {
+                                                    if (isDisposed.get()) {
+                                                        bmp.recycle()
+                                                        return@execute
+                                                    }
                                                     post {
-                                                        if (webViewRef === this@apply) {
-                                                            LiquidGlassBackdropCache.setExternalBackdrop(rootView, bmp)
+                                                        if (isDisposed.get() || webViewRef !== this@apply || !isAttachedToWindow || width <= 0 || height <= 0) {
+                                                            bmp.recycle()
+                                                            return@post
                                                         }
+                                                        val loc = IntArray(2)
+                                                        getLocationOnScreen(loc)
+                                                        flyoverBackdropSource.update(bmp, loc[0], loc[1], width, height)
                                                     }
                                                 }
                                             } catch (_: Throwable) {
@@ -791,6 +808,7 @@ fun FlyoverScreen(
                 }
             }
         }
+    }
     }
 }
 

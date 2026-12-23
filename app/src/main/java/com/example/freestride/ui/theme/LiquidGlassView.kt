@@ -324,8 +324,6 @@ internal object LiquidGlassBackdropCache {
         val views = linkedSetOf<LiquidGlassView>()
         var sharedBitmap: Bitmap? = null
         var sharedCanvas: Canvas? = null
-        @Volatile
-        var externalBackdrop: Bitmap? = null
         val rootLoc = IntArray(2)
         var actualScaleX = SHARED_CAPTURE_SCALE
         var actualScaleY = SHARED_CAPTURE_SCALE
@@ -351,23 +349,10 @@ internal object LiquidGlassBackdropCache {
             }
             sharedBitmap = null
             sharedCanvas = null
-            externalBackdrop = null
         }
     }
 
     private val entries = WeakHashMap<View, RootEntry>()
-
-    fun setExternalBackdrop(root: View, bitmap: Bitmap?) {
-        val entry = entries[root] ?: return
-        entry.externalBackdrop = bitmap
-        if (bitmap != null && !bitmap.isRecycled) {
-            root.postInvalidateOnAnimation()
-        }
-    }
-
-    fun clearExternalBackdrop(root: View) {
-        entries[root]?.externalBackdrop = null
-    }
 
     @Volatile
     var activeCaptureDepth: Int = 0
@@ -422,23 +407,6 @@ internal object LiquidGlassBackdropCache {
             lastTransitionCaptureMs = now
         }
 
-        val ext = entry.externalBackdrop
-        if (ext != null && !ext.isRecycled) {
-            root.getLocationOnScreen(entry.rootLoc)
-            val extScaleX = ext.width.toFloat() / rw.toFloat()
-            val extScaleY = ext.height.toFloat() / rh.toFloat()
-            for (glassView in eligible) {
-                glassView.onSharedBackdropCaptured(
-                    sharedBitmap = ext,
-                    scaleX = extScaleX,
-                    scaleY = extScaleY,
-                    rootScreenX = entry.rootLoc[0],
-                    rootScreenY = entry.rootLoc[1]
-                )
-            }
-            return
-        }
-
         val scale = minOf(
             SHARED_CAPTURE_SCALE,
             MAX_DIM.toFloat() / rw.toFloat(),
@@ -482,6 +450,72 @@ internal object LiquidGlassBackdropCache {
                 rootScreenY = entry.rootLoc[1]
             )
         }
+    }
+}
+
+/**
+ * Screen-scoped external backdrop source (e.g. for WebGL `WebView` overlays on `FlyoverScreen`).
+ * Never stored on any singleton or `DecorView` so textures can never leak across destinations.
+ */
+class ExternalBackdropSource {
+    @Volatile
+    var bitmap: Bitmap? = null
+        private set
+
+    private var sourceScreenX: Int = 0
+    private var sourceScreenY: Int = 0
+    private var sourceWidth: Int = 0
+    private var sourceHeight: Int = 0
+    private val views = linkedSetOf<LiquidGlassView>()
+
+    fun update(newBitmap: Bitmap, screenX: Int, screenY: Int, widthPx: Int, heightPx: Int) {
+        val prev = bitmap
+        bitmap = newBitmap
+        sourceScreenX = screenX
+        sourceScreenY = screenY
+        sourceWidth = widthPx
+        sourceHeight = heightPx
+        if (!newBitmap.isRecycled && widthPx > 0 && heightPx > 0) {
+            val scaleX = newBitmap.width.toFloat() / widthPx.toFloat()
+            val scaleY = newBitmap.height.toFloat() / heightPx.toFloat()
+            for (view in views.toList()) {
+                view.onExternalBackdropCaptured(newBitmap, scaleX, scaleY, screenX, screenY)
+            }
+        }
+        if (prev != null && prev !== newBitmap && !prev.isRecycled) {
+            prev.recycle()
+        }
+    }
+
+    fun clear() {
+        val prev = bitmap
+        bitmap = null
+        sourceWidth = 0
+        sourceHeight = 0
+        for (view in views.toList()) {
+            view.clearExternalSlice()
+        }
+        views.clear()
+        if (prev != null && !prev.isRecycled) {
+            prev.recycle()
+        }
+    }
+
+    internal fun attach(view: LiquidGlassView) {
+        views.add(view)
+        dispatchTo(view)
+    }
+
+    internal fun detach(view: LiquidGlassView) {
+        views.remove(view)
+    }
+
+    internal fun dispatchTo(view: LiquidGlassView) {
+        val bmp = bitmap ?: return
+        if (bmp.isRecycled || sourceWidth <= 0 || sourceHeight <= 0) return
+        val scaleX = bmp.width.toFloat() / sourceWidth.toFloat()
+        val scaleY = bmp.height.toFloat() / sourceHeight.toFloat()
+        view.onExternalBackdropCaptured(bmp, scaleX, scaleY, sourceScreenX, sourceScreenY)
     }
 }
 
@@ -596,6 +630,26 @@ class LiquidGlassView(context: Context) : View(context) {
             }
         }
 
+    var externalBackdropSource: ExternalBackdropSource? = null
+        set(value) {
+            if (field !== value) {
+                val old = field
+                field = value
+                old?.detach(this)
+                if (isAttachedToWindow) {
+                    if (value != null) {
+                        LiquidGlassBackdropCache.unregister(this)
+                        value.attach(this)
+                    } else {
+                        clearExternalSlice()
+                        LiquidGlassBackdropCache.register(this)
+                    }
+                }
+                forceDirty = true
+                invalidate()
+            }
+        }
+
     var renderMode: GlassRenderMode = GlassRenderMode.FROSTED_FALLBACK
         set(value) {
             if (field != value) {
@@ -661,12 +715,19 @@ class LiquidGlassView(context: Context) : View(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        LiquidGlassBackdropCache.register(this)
+        val ext = externalBackdropSource
+        if (ext != null) {
+            ext.attach(this)
+        } else {
+            LiquidGlassBackdropCache.register(this)
+        }
         LiquidGlassSensorTracker.attach(context, sensorListener)
         post {
             if (isAttachedToWindow) {
                 invalidateWithHost()
-                rootView?.postInvalidateOnAnimation()
+                if (externalBackdropSource == null) {
+                    rootView?.postInvalidateOnAnimation()
+                }
             }
         }
         postDelayed(initialSettleRunnable, 220L)
@@ -674,12 +735,16 @@ class LiquidGlassView(context: Context) : View(context) {
 
     override fun onDetachedFromWindow() {
         removeCallbacks(initialSettleRunnable)
+        externalBackdropSource?.detach(this)
         LiquidGlassBackdropCache.unregister(this)
         LiquidGlassSensorTracker.detach(sensorListener)
         localSliceBitmap = null
         localSliceCanvas = null
         hasSlice = false
         hasDrawnCurrentEffect = false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            setRenderEffect(null)
+        }
         super.onDetachedFromWindow()
     }
 
@@ -689,10 +754,15 @@ class LiquidGlassView(context: Context) : View(context) {
         hasDrawnCurrentEffect = false
         if (w > 0 && h > 0) {
             removeCallbacks(initialSettleRunnable)
-            post {
-                if (isAttachedToWindow) {
-                    invalidateWithHost()
-                    rootView?.postInvalidateOnAnimation()
+            val ext = externalBackdropSource
+            if (ext != null) {
+                ext.dispatchTo(this)
+            } else {
+                post {
+                    if (isAttachedToWindow) {
+                        invalidateWithHost()
+                        rootView?.postInvalidateOnAnimation()
+                    }
                 }
             }
             postDelayed(initialSettleRunnable, 120L)
@@ -705,8 +775,27 @@ class LiquidGlassView(context: Context) : View(context) {
         invalidateWithHost()
     }
 
+    internal fun clearExternalSlice() {
+        localSliceBitmap = null
+        localSliceCanvas = null
+        hasSlice = false
+        forceDirty = true
+        hasDrawnCurrentEffect = false
+        invalidateWithHost()
+    }
+
     internal fun shouldCaptureFromShared(): Boolean {
-        return width > 0 &&
+        return externalBackdropSource == null &&
+            width > 0 &&
+            height > 0 &&
+            isShown &&
+            isAttachedToWindow &&
+            (renderMode == GlassRenderMode.BLUR_ONLY || renderMode == GlassRenderMode.FULL_AGSL_LENS)
+    }
+
+    internal fun shouldCaptureExternal(): Boolean {
+        return externalBackdropSource != null &&
+            width > 0 &&
             height > 0 &&
             isShown &&
             isAttachedToWindow &&
@@ -730,12 +819,33 @@ class LiquidGlassView(context: Context) : View(context) {
         rootScreenY: Int
     ) {
         if (!shouldCaptureFromShared()) return
-        getLocationOnScreen(myLoc)
-        val dx = (myLoc[0] - rootScreenX).toFloat()
-        val dy = (myLoc[1] - rootScreenY).toFloat()
+        applyBackdropBitmap(sharedBitmap, scaleX, scaleY, rootScreenX, rootScreenY)
+    }
 
-        val bw = sharedBitmap.width
-        val bh = sharedBitmap.height
+    internal fun onExternalBackdropCaptured(
+        externalBitmap: Bitmap,
+        scaleX: Float,
+        scaleY: Float,
+        sourceScreenX: Int,
+        sourceScreenY: Int
+    ) {
+        if (!shouldCaptureExternal()) return
+        applyBackdropBitmap(externalBitmap, scaleX, scaleY, sourceScreenX, sourceScreenY)
+    }
+
+    private fun applyBackdropBitmap(
+        sourceBitmap: Bitmap,
+        scaleX: Float,
+        scaleY: Float,
+        sourceScreenX: Int,
+        sourceScreenY: Int
+    ) {
+        getLocationOnScreen(myLoc)
+        val dx = (myLoc[0] - sourceScreenX).toFloat()
+        val dy = (myLoc[1] - sourceScreenY).toFloat()
+
+        val bw = sourceBitmap.width
+        val bh = sourceBitmap.height
         val left = floor(dx * scaleX).toInt().coerceIn(0, (bw - 1).coerceAtLeast(0))
         val top = floor(dy * scaleY).toInt().coerceIn(0, (bh - 1).coerceAtLeast(0))
         val right = ceil((dx + width) * scaleX).toInt().coerceIn(left + 1, bw)
@@ -750,7 +860,7 @@ class LiquidGlassView(context: Context) : View(context) {
         }
 
         // Stage B — Sparse 6×5 pixel grid + optical state dirty hash check
-        sharedBitmap.getPixels(pixelBuffer, 0, sw, left, top, sw, sh)
+        sourceBitmap.getPixels(pixelBuffer, 0, sw, left, top, sw, sh)
         val touch = touchLightOffset
         val lightX = touch?.first ?: LiquidGlassSensorTracker.tiltX
         val lightY = touch?.second ?: LiquidGlassSensorTracker.tiltY
@@ -792,7 +902,7 @@ class LiquidGlassView(context: Context) : View(context) {
         }
         val sliceCanvas = localSliceCanvas ?: return
         sliceDstRect.set(0, 0, sw, sh)
-        sliceCanvas.drawBitmap(sharedBitmap, srcRect, sliceDstRect, null)
+        sliceCanvas.drawBitmap(sourceBitmap, srcRect, sliceDstRect, null)
 
         lastHash = newHash
         forceDirty = false
