@@ -55,6 +55,8 @@ struct MainTabs: View {
 
     @ViewBuilder
     private func content(of tab: MainTab) -> some View {
+        // TODO(ios-port): once the recorder is here, only without a workout. Otherwise a workout could not be saved
+        // or discarded after access was lost.
         if tab == .record, location.access != .ready {
             LocationAccessView(access: location.access, request: location.requestAccess)
         } else {
