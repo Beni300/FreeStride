@@ -20,6 +20,8 @@ targets:
     platform: iOS
     sources:
       - path: App
+      - path: ../shared/design/tokens.json
+        buildPhase: resources
     dependencies:
       - package: FreeStrideCore
       - target: FreeStrideWidgets
