@@ -1,5 +1,5 @@
 import XCTest
-import FreeStrideCore
+@testable import FreeStrideCore
 
 /// The same tracks and expected values as `GoldenFixturesTest.kt` on Android.
 final class GoldenFixturesTests: XCTestCase {
@@ -77,6 +77,59 @@ final class GoldenFixturesTests: XCTestCase {
                     )
                 }
             }
+        }
+    }
+
+    func testDetectorsMatchAndroid() throws {
+        for fixture in try Fixture.loadAll() {
+            let (name, points, expected) = (fixture.name, fixture.points, fixture.expected)
+            let sport = fixture.input.sport
+            var autoPause = AutoPauseController()
+            var lifts = SkiLiftDetector()
+            var tracker = ElevationTracker()
+            var autoPauseEvents: [Fixture.Expected.Event] = []
+            var liftEvents: [Fixture.Expected.Event] = []
+            var total = ElevationChange()
+
+            for (index, point) in points.enumerated() {
+                var meters = 0.0
+                var millis: Int64 = 0
+                if index > 0 {
+                    let previous = points[index - 1]
+                    meters = Geodesy.sphericalMeters(from: previous.coordinate, to: point.coordinate)
+                    millis = point.timestampMillis - previous.timestampMillis
+                }
+                let speed = effectiveSpeedMps(
+                    reported: point.speedMps, distanceMeters: meters, elapsedMillis: millis, sport: sport
+                )
+                switch autoPause.addSpeed(speed, sport: sport, isEnabled: true) {
+                case .pause: autoPauseEvents.append(.init(index: index, event: "AUTO_PAUSE"))
+                case .resume: autoPauseEvents.append(.init(index: index, event: "AUTO_RESUME"))
+                case .none: break
+                }
+                if sport.isWinterSport {
+                    let sample = SkiLiftDetector.Sample(
+                        timestampMillis: point.timestampMillis, speedMps: speed,
+                        altitudeMeters: point.altitude, bearingDegrees: Double(fixture.bearings[index])
+                    )
+                    switch lifts.add(sample) {
+                    case .enteredLift: liftEvents.append(.init(index: index, event: "ENTERED_LIFT"))
+                    case .startedRun: liftEvents.append(.init(index: index, event: "EXITED_LIFT_NEW_RUN"))
+                    case .none: break
+                    }
+                }
+                let change = tracker.add(altitude: point.altitude.isFinite ? point.altitude : nil, distanceMeters: meters)
+                total.gainMeters += change.gainMeters
+                total.lossMeters += change.lossMeters
+                total.downhillMeters += change.downhillMeters
+            }
+
+            XCTAssertEqual(autoPauseEvents, expected.autoPauseEvents, "\(name) auto-pause")
+            XCTAssertEqual(liftEvents, expected.liftEvents, "\(name) lifts")
+            XCTAssertEqual(lifts.runsCount, expected.runs, "\(name) runs")
+            assertClose(total.gainMeters, expected.liveElevation.gainMeters, "\(name) live gain")
+            assertClose(total.lossMeters, expected.liveElevation.lossMeters, "\(name) live loss")
+            assertClose(total.downhillMeters, expected.liveElevation.downhillDistanceMeters, "\(name) downhill")
         }
     }
 
