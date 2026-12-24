@@ -40,6 +40,9 @@ final class WorkoutRecorder {
         recover()
     }
 
+    /// Without pauses and lifts. 0 while nothing is recorded.
+    var elapsedMillis: Int64 { workout?.elapsedMillis(now: clock()) ?? 0 }
+
     func start(sport: SportType) {
         guard workout == nil, source.canRecord else { return }
         journal.delete()

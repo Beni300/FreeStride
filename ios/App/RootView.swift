@@ -3,11 +3,12 @@ import SwiftUI
 struct RootView: View {
     let preferences: Preferences
     let location: LocationUpdates
+    let recorder: WorkoutRecorder
 
     var body: some View {
         Group {
             if preferences.hasCompletedOnboarding {
-                MainTabs(preferences: preferences, location: location)
+                MainTabs(preferences: preferences, location: location, recorder: recorder)
             } else {
                 OnboardingView(preferences: preferences)
             }
@@ -42,7 +43,16 @@ enum MainTab: CaseIterable {
 struct MainTabs: View {
     let preferences: Preferences
     let location: LocationUpdates
-    @State private var selection = MainTab.feed
+    let recorder: WorkoutRecorder
+    @State private var selection: MainTab
+
+    init(preferences: Preferences, location: LocationUpdates, recorder: WorkoutRecorder) {
+        self.preferences = preferences
+        self.location = location
+        self.recorder = recorder
+        // After the app was closed during a workout, that comes first
+        _selection = State(initialValue: recorder.workout == nil ? .feed : .record)
+    }
 
     var body: some View {
         TabView(selection: $selection) {
@@ -56,11 +66,10 @@ struct MainTabs: View {
 
     @ViewBuilder
     private func content(of tab: MainTab) -> some View {
-        // TODO(ios-port): once the recorder is here, only without a workout. Otherwise a workout could not be saved
-        // or discarded after access was lost.
         if tab == .record {
-            if location.access == .ready {
-                RecordView(preferences: preferences)
+            // A workout can also be saved or discarded after access was lost
+            if location.access == .ready || recorder.workout != nil {
+                RecordView(preferences: preferences, recorder: recorder, canRecord: location.canRecord)
             } else {
                 LocationAccessView(access: location.access, request: location.requestAccess)
             }

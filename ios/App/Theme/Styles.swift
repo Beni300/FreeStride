@@ -1,17 +1,22 @@
 import FreeStrideCore
 import SwiftUI
 
-/// The main action of a screen.
+/// The main action of a screen, or an equally large one beside it that is not filled with colour.
 struct ProminentButtonStyle: ButtonStyle {
+    var isFilled = true
+    @Environment(\.isEnabled) private var isEnabled
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
             .multilineTextAlignment(.center)
             .padding(.horizontal, 24)
             .padding(.vertical, 14)
-            .foregroundStyle(Theme.current.brand.obsidian.color)
-            .background(Theme.current.brand.voltLime.color, in: .capsule)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .foregroundStyle(isFilled ? Theme.current.brand.obsidian.color : .primary)
+            .background(
+                isFilled ? AnyShapeStyle(Theme.current.brand.voltLime.color) : AnyShapeStyle(.quaternary), in: .capsule
+            )
+            .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
     }
 }
 

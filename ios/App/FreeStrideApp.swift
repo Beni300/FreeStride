@@ -1,14 +1,30 @@
 import SwiftUI
 
-// TODO(ios-port): create the store and the recorder here, and open freestride://record links, with the Record screen.
+// TODO(ios-port): open freestride://record links, with the widget that sends them.
 @main
 struct FreeStrideApp: App {
-    @State private var preferences = Preferences()
-    @State private var location = LocationUpdates()
+    @State private var preferences: Preferences
+    @State private var location: LocationUpdates
+    @State private var recorder: WorkoutRecorder
+
+    init() {
+        let preferences = Preferences()
+        let location = LocationUpdates()
+        let store: SwiftDataActivityStore
+        do {
+            store = SwiftDataActivityStore(modelContainer: try .freeStride())
+        } catch {
+            // Without its store the app could only lose workouts. The files stay as they are.
+            fatalError("The workouts cannot be opened: \(error)")
+        }
+        _preferences = State(initialValue: preferences)
+        _location = State(initialValue: location)
+        _recorder = State(initialValue: WorkoutRecorder(store: store, preferences: preferences, source: location))
+    }
 
     var body: some Scene {
         WindowGroup {
-            RootView(preferences: preferences, location: location)
+            RootView(preferences: preferences, location: location, recorder: recorder)
         }
     }
 }

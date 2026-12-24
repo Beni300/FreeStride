@@ -13,6 +13,18 @@ final class ScreensTests: XCTestCase {
         return Preferences(defaults: defaults)
     }
 
+    private func makeRecorder(
+        _ preferences: Preferences, source: FakeLocationSource = FakeLocationSource(),
+        clock: @escaping () -> Int64 = { 0 }
+    ) throws -> WorkoutRecorder {
+        let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).journal")
+        addTeardownBlock { try? FileManager.default.removeItem(at: file) }
+        return WorkoutRecorder(
+            store: FullDisk(), preferences: preferences, source: source, journal: RecordingJournal(url: file),
+            clock: clock, wallClock: clock
+        )
+    }
+
     /// Saves pictures of the view to `ios/Screenshots`, which CI uploads. Fails only by crashing or when a file
     /// cannot be written: whether the pictures look right is for a person to judge.
     /// shortcut: shows only what fits on the screen, scroll down here once something further down needs a look.
@@ -48,9 +60,12 @@ final class ScreensTests: XCTestCase {
 
     func testEveryScreenCanBeShown() throws {
         let preferences = try makePreferences()
-        try takeScreenshots(of: RootView(preferences: preferences, location: LocationUpdates()), name: "onboarding")
+        let page = RootView(
+            preferences: preferences, location: LocationUpdates(), recorder: try makeRecorder(preferences)
+        )
+        try takeScreenshots(of: page, name: "onboarding")
         preferences.completeOnboarding(name: "Alex")
-        try takeScreenshots(of: RootView(preferences: preferences, location: LocationUpdates()), name: "tabs")
+        try takeScreenshots(of: page, name: "tabs")
         // With access, the map is shown instead
         for access in LocationAccess.allCases where access != .ready {
             // The tint comes from RootView in the app
@@ -63,12 +78,40 @@ final class ScreensTests: XCTestCase {
     /// have no access to the location.
     func testTheMapCanBeShown() throws {
         let preferences = try makePreferences()
-        let page = RecordView(preferences: preferences).tint(Theme.current.colors.primary.color)
+        let page = RecordView(preferences: preferences, recorder: try makeRecorder(preferences), canRecord: true)
+            .tint(Theme.current.colors.primary.color)
         try takeScreenshots(of: page, name: "record", after: 5)
         for layer in [MapLayer.terrain, .satellite] {
             preferences.mapLayer = layer
             try takeScreenshots(of: page, name: "record-\(layer)", looks: ["light", "dark"], after: 5)
         }
+    }
+
+    /// Runs 100 m to the east and 200 m to the south, in the part of Paris that the map shows.
+    func testAWorkoutCanBeShownAndSaved() throws {
+        let preferences = try makePreferences()
+        let source = FakeLocationSource()
+        var millis: Int64 = 1_766_000_000_000
+        let recorder = try makeRecorder(preferences, source: source) { millis }
+        recorder.start(sport: .run)
+        for step in 0..<45 {
+            millis += 2000
+            let place = Coordinate(
+                latitude: 48.8585 - Double(max(0, step - 15)) * 0.000063,
+                longitude: 2.3510 + Double(min(step, 15)) * 0.000096
+            )
+            source.onFixes([Fix(coordinate: place, timestampMillis: millis, accuracyMeters: 5, speedMps: 3.5)])
+        }
+        XCTAssertEqual(try XCTUnwrap(recorder.workout).distanceMeters, 308, accuracy: 5)
+
+        let page = RecordView(preferences: preferences, recorder: recorder, canRecord: true)
+            .tint(Theme.current.colors.primary.color)
+        try takeScreenshots(of: page, name: "recording", after: 5)
+        recorder.pause()
+        try takeScreenshots(of: page, name: "recording-paused", looks: ["light", "dark"], after: 5)
+        let sheet = SaveWorkoutView(workout: try XCTUnwrap(recorder.workout), recorder: recorder, useMiles: false) {}
+            .tint(Theme.current.colors.primary.color)
+        try takeScreenshots(of: sheet, name: "save")
     }
 
     /// MapLibre shows an empty map if it cannot read the style.
@@ -83,7 +126,9 @@ final class ScreensTests: XCTestCase {
     func testImagesExist() {
         let icons: [String] = SportType.allCases.map(\.icon) + MainTab.allCases.map(\.icon)
             + MapLayer.allCases.map(\.icon)
-        for icon in icons + ["location.slash", "location", "location.fill", "square.3.stack.3d"] {
+        for icon in icons + [
+            "location.slash", "location", "location.fill", "square.3.stack.3d", "play.fill", "pause.fill", "stop.fill",
+        ] {
             XCTAssertNotNil(UIImage(systemName: icon), icon)
         }
         XCTAssertNotNil(UIImage(named: "Logo"))

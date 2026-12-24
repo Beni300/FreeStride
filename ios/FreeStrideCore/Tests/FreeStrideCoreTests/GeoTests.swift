@@ -36,6 +36,24 @@ final class GeoTests: XCTestCase {
         XCTAssertEqual(Geodesy.angleBetween(10, 190), 180, accuracy: 1e-9)
     }
 
+    func testTrackLinesMeetWhereALiftBeginsAndEnds() {
+        func line(_ latitudes: Double...) -> [Coordinate] { latitudes.map { Coordinate(latitude: $0, longitude: 8) } }
+        func track(_ lifts: Bool...) -> [TrackPoint] {
+            lifts.enumerated().map { index, isLift in
+                TrackPoint(
+                    coordinate: Coordinate(latitude: Double(index), longitude: 8), altitude: 0,
+                    timestampMillis: Int64(index), isLift: isLift
+                )
+            }
+        }
+        let day = TrackLines(track(false, false, true, true, false))
+        XCTAssertEqual(day.runs, [line(0, 1), line(3, 4)])
+        XCTAssertEqual(day.lifts, [line(1, 2, 3)])
+        XCTAssertEqual(TrackLines(track(true, true)).lifts, [line(0, 1)])
+        XCTAssertEqual(TrackLines(track(false)).runs, [], "one point is no line")
+        XCTAssertEqual(TrackLines([]).runs, [])
+    }
+
     func testPolylineRoundTrip() {
         let route = [
             Coordinate(latitude: 38.5, longitude: -120.2),

@@ -6,23 +6,6 @@ import XCTest
 
 @MainActor
 final class WorkoutRecorderTests: XCTestCase {
-    private final class FakeSource: LocationSource {
-        var onFixes: ([Fix]) -> Void = { _ in }
-        var canRecord = true
-        var isRunning = false
-        func start() { isRunning = true }
-        func stop() { isRunning = false }
-    }
-
-    private actor FullDisk: ActivityStore {
-        struct Full: Error {}
-        func activities() -> [Activity] { [] }
-        func workout(id: UUID) -> Workout? { nil }
-        func save(_ workout: Workout) throws { throw Full() }
-        func delete(id: UUID) {}
-        func importNew(_ workouts: [Workout]) -> Int { 0 }
-    }
-
     /// One time for both clocks. The device started at `boot`.
     private final class Time {
         var millis: Int64 = 1_766_000_000_000
@@ -30,7 +13,7 @@ final class WorkoutRecorderTests: XCTestCase {
     }
 
     private let time = Time()
-    private lazy var source = FakeSource()
+    private lazy var source = FakeLocationSource()
     private let file = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).journal")
 
     /// A second recorder with the same file is what a restarted app sees.
@@ -71,6 +54,7 @@ final class WorkoutRecorderTests: XCTestCase {
         recorder.pause()
         XCTAssertFalse(source.isRunning)
         moveNorth(seconds: 60)
+        XCTAssertEqual(recorder.elapsedMillis, 60_000)
         recorder.resume()
         XCTAssertTrue(source.isRunning)
         moveNorth(seconds: 40)
@@ -88,6 +72,7 @@ final class WorkoutRecorderTests: XCTestCase {
         XCTAssertEqual(saved.distanceMeters, 58 * 3 + 38 * 3, accuracy: 0.5)
 
         XCTAssertNil(recorder.workout)
+        XCTAssertEqual(recorder.elapsedMillis, 0)
         XCTAssertFalse(source.isRunning)
         XCTAssertNil(try makeRecorder().workout, "nothing is left to recover")
     }

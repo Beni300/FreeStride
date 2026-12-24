@@ -107,7 +107,7 @@ Later phases must reproduce these numbers.
 | Launch intro (2.75 s, tap to skip, reduced motion) | `ui/components/LaunchIntroOverlay.kt` | `Canvas` + `TimelineView` overlay | M | port later | Shown once per process. |
 | Onboarding (name, units, theme, language, style, sport) | `ui/onboarding/OnboardingScreen.kt`, `ui/onboarding/OnboardingViewModel.kt` | One `Form` without the account step and, until Liquid Glass exists, the style | M | MVP | Android does not ask for location here. The iOS MVP adds an explanation and asks when Record is first used. |
 | Feed (filters, expandable cards, delete, thumbnails, empty states) | `ui/feed/FeedScreen.kt`, `ui/feed/FeedViewModel.kt`, `ui/components/RoutePreviewThumbnail.kt` | `List`/`LazyVStack`, `Canvas` thumbnail | M | MVP | Thumbnails draw the polyline; no map tiles. |
-| Record screen (GPS pill, metrics, sport chips, toggles, map) | `ui/record/RecordScreen.kt`, `ui/record/RecordViewModel.kt` | SwiftUI screen over `RouteMapView` | L | MVP | Do not copy the landscape overlap bug (section 10.4). |
+| Record screen (GPS pill, metrics, sport chips, toggles, map) | `ui/record/RecordScreen.kt`, `ui/record/RecordViewModel.kt` | SwiftUI screen over `RouteMapView` | L | MVP | Do not copy the landscape overlap bug (section 10.4). Done without the auto-pause switch (comes with Profile), the expandable figures, audio cues, SOS and target route. |
 | Record controls with press and morph motion | `ui/components/ExpressiveRecordControls.kt` | `ButtonStyle`, springs from section 5.2, `sensoryFeedback` | M | MVP | Simple version in the MVP. |
 | Ski glove controls (slide to pause at 78%) | `ui/components/SkiGloveControls.kt` | `DragGesture` slider with an accessibility action | M | port later | |
 | Status banner | `ui/components/TopStatusBanner.kt` | `safeAreaInset` banner | S | MVP | |
@@ -127,7 +127,7 @@ Later phases must reproduce these numbers.
 
 | Android feature | Source | iOS equivalent | Effort | Status | Notes / risks |
 |---|---|---|---|---|---|
-| Map with route, lift segments, start/finish, live dot | `ui/components/OsmMapView.kt` | `RouteMapView` over MapLibre Native | L | MVP | Section 4.3. Tiles, dark style, live dot and following are done; the route, lifts and markers come with the Record screen. |
+| Map with route, lift segments, start/finish, live dot | `ui/components/OsmMapView.kt` | `RouteMapView` over MapLibre Native | L | MVP | Section 4.3. Only the start and finish markers are missing; they come with the detail screen. The route has a solid blue edge, because the faint one of Android is hard to see on light tiles. |
 | Layers: standard, topo, satellite; dark filter | `ui/components/OsmMapView.kt`, `data/model/MapLayer.kt` | Raster sources in a style JSON; dark filter with raster paint properties | M | MVP | The exact match of the Android dark matrix is UNVERIFIED. |
 | Offline maps | `ui/components/OfflineMapsSheet.kt`, `util/OfflineMapsManager.kt` | MapLibre offline pack on OpenFreeMap | M | port later | **On Android the downloaded tiles and imported archives are never drawn**: `archivePath` is only read to delete the file. iOS should implement what the UI promises. |
 | 3D flyover | `ui/flyover/FlyoverScreen.kt`, `ui/flyover/FlyoverViewModel.kt`, `ui/flyover/FlyoverPayloadBuilder.kt`, `app/src/main/assets/flyover.html` | `WKWebView` with the same HTML file | M | port later | Section 4.4. |

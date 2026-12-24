@@ -1,11 +1,13 @@
 import CoreLocation
+import FreeStrideCore
 import MapLibre
 import SwiftUI
 
-/// The map. No other file knows the map library.
-// TODO(ios-port): draw the route, the lifts, the start and the finish, with the Record screen.
+/// The map with the route. No other file knows the map library.
+// TODO(ios-port): mark the start and the finish, with the workout detail.
 struct RouteMapView: UIViewRepresentable {
     let layer: MapLayer
+    let points: [TrackPoint]
     /// Only while the map is on the screen, because it keeps the GPS on.
     let showsLocation: Bool
     /// Becomes false when the user moves the map.
@@ -43,6 +45,10 @@ struct RouteMapView: UIViewRepresentable {
             context.coordinator.style = style
             map.styleJSON = style
         }
+        if context.coordinator.points != points {
+            context.coordinator.points = points
+            context.coordinator.drawRoute(on: map)
+        }
         map.showsUserLocation = showsLocation
         if showsLocation, isFollowing, map.userTrackingMode == .none {
             let isAnimated = !context.environment.accessibilityReduceMotion
@@ -53,13 +59,30 @@ struct RouteMapView: UIViewRepresentable {
     @MainActor
     final class Coordinator: NSObject, MLNMapViewDelegate {
         var style = ""
+        var points: [TrackPoint] = []
         private let isFollowing: Binding<Bool>
 
         init(isFollowing: Binding<Bool>) {
             self.isFollowing = isFollowing
         }
 
-        /// MapLibre calls its delegate on the main thread.
+        /// Does nothing until the style is loaded, which then draws the route itself.
+        func drawRoute(on map: MLNMapView) {
+            let lines = TrackLines(points)
+            for (name, group) in [("runs", lines.runs), ("lifts", lines.lifts)] {
+                let source = map.style?.source(withIdentifier: name) as? MLNShapeSource
+                source?.shape = MLNMultiPolyline(polylines: group.map { line in
+                    let places = line.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+                    return MLNPolyline(coordinates: places, count: UInt(places.count))
+                })
+            }
+        }
+
+        /// MapLibre calls its delegate on the main thread. Every new style starts without a route.
+        nonisolated func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
+            MainActor.assumeIsolated { drawRoute(on: mapView) }
+        }
+
         nonisolated func mapView(_ mapView: MLNMapView, didChange mode: MLNUserTrackingMode, animated: Bool) {
             let follows = mode != .none
             MainActor.assumeIsolated {
@@ -111,6 +134,8 @@ extension MapLayer {
 
     /// A style of the MapLibre style specification, as JSON.
     func style(isDark: Bool) -> String {
+        let colors = Theme.current.map
+        func hex(_ token: Theme.ColorToken) -> String { String(format: "#%06X", token.light) }
         let urls = tiles.urls.map { "\"\($0)\"" }.joined(separator: ", ")
         // Turns the light tiles dark: inverted, with the hues turned back and a blue tint. The values come closest
         // to the colour filter of Android. Satellite pictures stay as they are.
@@ -122,7 +147,9 @@ extension MapLayer {
         {
           "version": 8,
           "sources": {
-            "tiles": { "type": "raster", "tiles": [\(urls)], "tileSize": 256, "maxzoom": \(tiles.maxZoom) }
+            "tiles": { "type": "raster", "tiles": [\(urls)], "tileSize": 256, "maxzoom": \(tiles.maxZoom) },
+            "runs": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } },
+            "lifts": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }
           },
           "layers": [
             {
@@ -133,6 +160,21 @@ extension MapLayer {
             {
               "id": "tint", "type": "background",
               "paint": { "background-color": "#0080FF", "background-opacity": \(isFiltered ? 0.11 : 0) }
+            },
+            {
+              "id": "lifts", "type": "line", "source": "lifts",
+              "layout": { "line-cap": "round" },
+              "paint": { "line-color": "#64748B", "line-width": 3, "line-dasharray": [2, 2] }
+            },
+            {
+              "id": "run-edges", "type": "line", "source": "runs",
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { "line-color": "\(hex(colors.liveDot))", "line-width": 8 }
+            },
+            {
+              "id": "runs", "type": "line", "source": "runs",
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { "line-color": "\(hex(colors.routeCore))", "line-width": 3 }
             }
           ]
         }

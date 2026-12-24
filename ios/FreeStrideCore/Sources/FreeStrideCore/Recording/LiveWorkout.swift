@@ -31,7 +31,7 @@ public enum TrackingStatus: String, Codable, Sendable {
 ///
 /// `now` is always a clock in milliseconds that never jumps, such as the system uptime. Time on a lift and
 /// in pauses is not part of the elapsed time.
-public struct LiveWorkout: Sendable {
+public struct LiveWorkout: Identifiable, Sendable {
     public static let maxAccuracyMeters: Float = 20
 
     /// Stays the same when the workout is saved, so that saving it twice cannot create a copy.
