@@ -138,7 +138,7 @@ def main():
 
     catalog = {"sourceLanguage": "en", "strings": entries, "version": "1.0"}
     text = json.dumps(catalog, ensure_ascii=False, indent=1, separators=(",", " : "), sort_keys=True)
-    CATALOG.write_text(text + "\n", encoding="utf-8", newline="\n")
+    CATALOG.write_bytes((text + "\n").encode("utf-8"))
     print("\n".join(gaps))
     print(f"{len(english)} texts, {len(english_plurals)} plurals, {len(folders)} languages, {len(gaps)} missing plural forms")
 
