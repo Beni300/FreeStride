@@ -22,7 +22,7 @@ public struct WeeklyProgress: Equatable, Sendable {
         let week = dayStart(daysAgo: 6)..<dayStart(daysAgo: -1)
         var activeDays: Set<Date> = []
         for activity in activities {
-            let start = Date(timeIntervalSince1970: Double(activity.startTimeMillis) / 1000)
+            let start = activity.startDate
             activeDays.insert(calendar.startOfDay(for: start))
             guard week.contains(start) else { continue }
             distanceMeters += activity.distanceMeters

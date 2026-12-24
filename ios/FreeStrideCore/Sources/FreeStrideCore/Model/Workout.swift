@@ -49,6 +49,8 @@ public struct Activity: Identifiable, Hashable, Sendable {
     public var gearID: UUID?
     public var pisteSummary: String
 
+    public var startDate: Date { Date(timeIntervalSince1970: Double(startTimeMillis) / 1000) }
+
     public init(
         id: UUID = UUID(), title: String, sport: SportType, startTimeMillis: Int64, durationMillis: Int64,
         movingDurationMillis: Int64 = 0, distanceMeters: Double = 0, averagePaceSecondsPerKm: Double = 0,

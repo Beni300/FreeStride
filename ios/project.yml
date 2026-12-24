@@ -33,8 +33,7 @@ targets:
       base:
         # Placeholder until the real bundle ID is chosen (porting plan, open question 9)
         PRODUCT_BUNDLE_IDENTIFIER: com.example.freestride
-        # No app icon yet
-        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: App/Info.plist
       properties:

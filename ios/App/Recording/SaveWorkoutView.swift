@@ -6,7 +6,8 @@ struct SaveWorkoutView: View {
     let workout: LiveWorkout
     let recorder: WorkoutRecorder
     let useMiles: Bool
-    let onSaved: @MainActor () -> Void
+    /// With the ID of the saved workout.
+    let onSaved: @MainActor (UUID) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var title: String
@@ -15,7 +16,8 @@ struct SaveWorkoutView: View {
     @State private var isAskingToDiscard = false
 
     init(
-        workout: LiveWorkout, recorder: WorkoutRecorder, useMiles: Bool, onSaved: @escaping @MainActor () -> Void
+        workout: LiveWorkout, recorder: WorkoutRecorder, useMiles: Bool,
+        onSaved: @escaping @MainActor (UUID) -> Void
     ) {
         self.workout = workout
         self.recorder = recorder
@@ -31,7 +33,7 @@ struct SaveWorkoutView: View {
                 Section {
                     // The clock of a paused workout stands still, so any time will do
                     let millis = workout.elapsedMillis(now: 0)
-                    HStack(alignment: .top) {
+                    MetricRow {
                         Metric(
                             title: "label_distance",
                             value: WorkoutFormat.distance(meters: workout.distanceMeters, useMiles: useMiles)
@@ -56,7 +58,6 @@ struct SaveWorkoutView: View {
                     }
                 }
                 Section {
-                    // The sentences without a key are only in English so far (porting plan, open question 16)
                     Button("action_discard", role: .destructive) { isAskingToDiscard = true }
                         .confirmationDialog(
                             "Discard this workout? It cannot be restored.", isPresented: $isAskingToDiscard,
@@ -90,8 +91,8 @@ struct SaveWorkoutView: View {
         let title = trimmed.isEmpty ? Self.defaultTitle(for: sport) : trimmed
         Task {
             do {
-                guard try await recorder.save(title: title, sport: sport) != nil else { return }
-                onSaved()
+                guard let id = try await recorder.save(title: title, sport: sport) else { return }
+                onSaved(id)
                 dismiss()
             } catch {
                 hasFailed = true
@@ -100,6 +101,8 @@ struct SaveWorkoutView: View {
     }
 
     private static func defaultTitle(for sport: SportType) -> String {
-        WorkoutFormat.defaultTitle(sport: sport, hour: Calendar.current.component(.hour, from: .now))
+        let title = WorkoutFormat.defaultTitle(sport: sport, hour: Calendar.current.component(.hour, from: .now))
+        // The English titles are the keys
+        return NSLocalizedString(title, comment: "")
     }
 }

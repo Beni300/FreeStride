@@ -61,7 +61,8 @@ final class ScreensTests: XCTestCase {
     func testEveryScreenCanBeShown() throws {
         let preferences = try makePreferences()
         let page = RootView(
-            preferences: preferences, location: LocationUpdates(), recorder: try makeRecorder(preferences)
+            preferences: preferences, location: LocationUpdates(), recorder: try makeRecorder(preferences),
+            library: WorkoutLibrary(store: FullDisk())
         )
         try takeScreenshots(of: page, name: "onboarding")
         preferences.completeOnboarding(name: "Alex")
@@ -78,7 +79,8 @@ final class ScreensTests: XCTestCase {
     /// have no access to the location.
     func testTheMapCanBeShown() throws {
         let preferences = try makePreferences()
-        let page = RecordView(preferences: preferences, recorder: try makeRecorder(preferences), canRecord: true)
+        let recorder = try makeRecorder(preferences)
+        let page = RecordView(preferences: preferences, recorder: recorder, canRecord: true) { _ in }
             .tint(Theme.current.colors.primary.color)
         try takeScreenshots(of: page, name: "record", after: 5)
         for layer in [MapLayer.terrain, .satellite] {
@@ -104,19 +106,80 @@ final class ScreensTests: XCTestCase {
         }
         XCTAssertEqual(try XCTUnwrap(recorder.workout).distanceMeters, 308, accuracy: 5)
 
-        let page = RecordView(preferences: preferences, recorder: recorder, canRecord: true)
+        let page = RecordView(preferences: preferences, recorder: recorder, canRecord: true) { _ in }
             .tint(Theme.current.colors.primary.color)
         try takeScreenshots(of: page, name: "recording", after: 5)
         recorder.pause()
         try takeScreenshots(of: page, name: "recording-paused", looks: ["light", "dark"], after: 5)
-        let sheet = SaveWorkoutView(workout: try XCTUnwrap(recorder.workout), recorder: recorder, useMiles: false) {}
+        let paused = try XCTUnwrap(recorder.workout)
+        let sheet = SaveWorkoutView(workout: paused, recorder: recorder, useMiles: false) { _ in }
             .tint(Theme.current.colors.primary.color)
         try takeScreenshots(of: sheet, name: "save")
+        try takeScreenshots(of: sheet.hungarian, name: "save-hungarian", looks: ["light"])
+        try takeScreenshots(of: page.hungarian, name: "recording-hungarian", looks: ["light"], after: 5)
+    }
+
+    func testSavedWorkoutsCanBeShown() throws {
+        let preferences = try makePreferences()
+        let library = WorkoutLibrary(store: MemoryStore([.sampleRun, .sampleSkiDay]))
+        let isLoaded = expectation(description: "loaded")
+        Task {
+            await library.reload()
+            isLoaded.fulfill()
+        }
+        wait(for: [isLoaded], timeout: 10)
+        XCTAssertEqual(library.activities?.count, 2)
+
+        let feed = NavigationStack { FeedView(library: library, useMiles: false) {} }
+            .tint(Theme.current.colors.primary.color)
+        try takeScreenshots(of: feed, name: "feed")
+        try takeScreenshots(of: feed.hungarian, name: "feed-hungarian", looks: ["light"])
+
+        let stats = NavigationStack { StatsView(library: library, useMiles: false) }
+            .tint(Theme.current.colors.primary.color)
+        try takeScreenshots(of: stats, name: "stats", after: 1)
+        try takeScreenshots(of: stats.defaultScrollAnchor(.bottom), name: "stats-bottom", looks: ["light"], after: 1)
+        try takeScreenshots(of: stats.hungarian, name: "stats-hungarian", looks: ["light"], after: 1)
+
+        func detail(of workout: Workout) -> some View {
+            NavigationStack {
+                WorkoutDetailView(id: workout.activity.id, library: library, preferences: preferences, isNew: false)
+            }
+            .tint(Theme.current.colors.primary.color)
+        }
+        let run = detail(of: .sampleRun)
+        try takeScreenshots(of: run, name: "workout", after: 5)
+        try takeScreenshots(of: run.defaultScrollAnchor(.bottom), name: "workout-bottom", looks: ["light"], after: 2)
+        try takeScreenshots(of: run.hungarian, name: "workout-hungarian", looks: ["light"], after: 5)
+        try takeScreenshots(of: detail(of: .sampleSkiDay), name: "workout-ski", looks: ["light"], after: 5)
+    }
+
+    /// Needs the network to show the ground. Starts by itself once the map is loaded, after 6 seconds at the latest.
+    func testTheFlyoverCanBeShown() throws {
+        let path = try XCTUnwrap(FlyoverPath(.sampleRun))
+        for look in ["light", "large-text"] {
+            let player = FlyoverPlayer(path: path)
+            let page = FlyoverView(player: player, title: "Morning Run", useMiles: false)
+            try takeScreenshots(of: page, name: "flyover", looks: [look], after: 12)
+            XCTAssertTrue(player.isReady)
+            if !UIAccessibility.isReduceMotionEnabled {
+                XCTAssertGreaterThan(player.progress, 0)
+            }
+        }
+    }
+
+    func testTheProfileCanBeShown() throws {
+        let preferences = try makePreferences()
+        let page = NavigationStack { ProfileView(preferences: preferences) }
+            .tint(Theme.current.colors.primary.color)
+        try takeScreenshots(of: page, name: "profile")
+        try takeScreenshots(of: page.hungarian, name: "profile-hungarian", looks: ["light"])
     }
 
     /// MapLibre shows an empty map if it cannot read the style.
     func testMapStylesAreValidJSON() throws {
         for layer in MapLayer.allCases {
+            XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(layer.flyoverStyle.utf8)))
             for isDark in [true, false] {
                 XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(layer.style(isDark: isDark).utf8)))
             }
@@ -128,6 +191,8 @@ final class ScreensTests: XCTestCase {
             + MapLayer.allCases.map(\.icon)
         for icon in icons + [
             "location.slash", "location", "location.fill", "square.3.stack.3d", "play.fill", "pause.fill", "stop.fill",
+            "airplane", "arrow.up.left.and.arrow.down.right", "checkmark.circle.fill", "exclamationmark.triangle",
+            "line.3.horizontal.decrease", "trash", "xmark",
         ] {
             XCTAssertNotNil(UIImage(systemName: icon), icon)
         }
@@ -158,4 +223,9 @@ final class ScreensTests: XCTestCase {
         let texts = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: key) as? [String: String])
         XCTAssertNotNil(texts[LocationUpdates.purposeKey])
     }
+}
+
+extension View {
+    /// Only the texts of views. What the code looks up itself stays in the language of the simulator.
+    fileprivate var hungarian: some View { environment(\.locale, Locale(identifier: "hu")) }
 }

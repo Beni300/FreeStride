@@ -3,6 +3,7 @@
     python shared/strings/convert.py
 
 Edit the Android files and run this again; never edit the catalog by hand. CI checks that it is up to date.
+Texts that only iOS has are in ios.json, under their English wording. Languages missing there show English.
 Stops when a language misses a text or its placeholders differ from English. Missing plural forms are
 only listed, because they need a translator; `other` is used for them.
 
@@ -16,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / "app/src/main/res"
+IOS_ONLY = ROOT / "shared/strings/ios.json"
 CATALOG = ROOT / "ios/App/Resources/Localizable.xcstrings"
 
 # Android folder suffix -> iOS language, where they differ
@@ -133,6 +135,13 @@ def main():
             entries[name]["localizations"][language] = {
                 "variations": {"plural": {quantity: unit(form) for quantity, form in forms.items()}}
             }
+    for source, translations in json.loads(IOS_ONLY.read_text(encoding="utf-8")).items():
+        if source in entries or PLACEHOLDER.search(source) or "hu" not in translations:
+            problems.append(f"ios.json: {source} is also an Android name, has a placeholder or has no Hungarian text")
+        entries[source] = {
+            "extractionState": "manual",
+            "localizations": {code: unit(text) for code, text in {"en": source, **translations}.items()},
+        }
     if problems:
         sys.exit("\n".join(problems))
 

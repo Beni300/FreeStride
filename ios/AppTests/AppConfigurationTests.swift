@@ -23,6 +23,22 @@ final class AppConfigurationTests: XCTestCase {
         XCTAssertNotNil(Bundle.main.url(forResource: "MapLibre-License", withExtension: "txt"))
     }
 
+    func testTheAppHasAnIcon() throws {
+        let icons = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any])
+        XCTAssertNotNil(icons["CFBundlePrimaryIcon"])
+    }
+
+    /// Texts that Android does not have, and the questions that iOS asks.
+    func testTextsOfIOSAreInHungarian() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "hu", ofType: "lproj"))
+        let bundle = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(bundle.localizedString(forKey: "Morning Run", value: nil, table: nil), "Reggeli futás")
+        for key in ["NSLocationWhenInUseUsageDescription", "RecordWorkout"] {
+            let text = bundle.localizedString(forKey: key, value: "missing", table: "InfoPlist")
+            XCTAssertNotEqual(text, "missing", key)
+        }
+    }
+
     func testEveryLanguageIsBundled() throws {
         let languages = Bundle.main.localizations.filter { $0 != "Base" }
         XCTAssertEqual(languages.count, 51, "found \(languages.sorted())")

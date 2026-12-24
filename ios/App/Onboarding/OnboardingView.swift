@@ -13,9 +13,7 @@ struct OnboardingView: View {
             }
             // First, because iOS restarts the app when the language changes
             Section {
-                Link(destination: .appSettings) {
-                    LabeledContent("label_language", value: Self.language)
-                }
+                LanguageLink()
             }
             Section("onboarding_athlete_name") {
                 TextField("onboarding_athlete_name", text: $name, prompt: Text("onboarding_name_placeholder"))
@@ -23,21 +21,7 @@ struct OnboardingView: View {
                     .submitLabel(.done)
             }
             Section {
-                Picker("label_distance_units", selection: $preferences.useMiles) {
-                    Text("label_units_km").tag(false)
-                    Text("label_units_mi").tag(true)
-                }
-                Picker("label_app_theme", selection: $preferences.themeMode) {
-                    Text("label_theme_dark").tag(ThemeMode.dark)
-                    Text("label_theme_light").tag(ThemeMode.light)
-                    Text("label_theme_system").tag(ThemeMode.system)
-                }
-                // TODO(ios-port): appearance style, together with Liquid Glass
-                Picker("label_sport_preference", selection: $preferences.preferredSport) {
-                    ForEach(SportType.allCases, id: \.self) { sport in
-                        Label(sport.title, systemImage: sport.icon)
-                    }
-                }
+                SettingPickers(preferences: preferences)
             }
         }
         .scrollContentBackground(.hidden)
@@ -76,11 +60,5 @@ struct OnboardingView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-    }
-
-    /// The language the app is shown in, by its own name.
-    private static var language: String {
-        let code = Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale(identifier: code).localizedString(forIdentifier: code) ?? code
     }
 }

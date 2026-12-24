@@ -6,6 +6,7 @@ struct FreeStrideApp: App {
     @State private var preferences: Preferences
     @State private var location: LocationUpdates
     @State private var recorder: WorkoutRecorder
+    @State private var library: WorkoutLibrary
 
     init() {
         let preferences = Preferences()
@@ -20,11 +21,12 @@ struct FreeStrideApp: App {
         _preferences = State(initialValue: preferences)
         _location = State(initialValue: location)
         _recorder = State(initialValue: WorkoutRecorder(store: store, preferences: preferences, source: location))
+        _library = State(initialValue: WorkoutLibrary(store: store))
     }
 
     var body: some Scene {
         WindowGroup {
-            RootView(preferences: preferences, location: location, recorder: recorder)
+            RootView(preferences: preferences, location: location, recorder: recorder, library: library)
         }
     }
 }

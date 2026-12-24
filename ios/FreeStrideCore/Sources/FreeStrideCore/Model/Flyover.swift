@@ -1,6 +1,6 @@
 import Foundation
 
-/// The data that `flyover.html` expects. The names of the properties are part of that page.
+/// The route of a flyover, as `flyover.html` expects it. The names of the properties are part of that page.
 public struct Flyover: Codable, Equatable, Sendable {
     public struct Point: Codable, Equatable, Sendable {
         public var lat: Double

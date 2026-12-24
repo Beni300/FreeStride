@@ -1,6 +1,771 @@
 {
  "sourceLanguage" : "en",
  "strings" : {
+  "Afternoon Hike" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Afternoon Hike"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Délutáni túra"
+     }
+    }
+   }
+  },
+  "Afternoon Ride" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Afternoon Ride"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Délutáni bringázás"
+     }
+    }
+   }
+  },
+  "Afternoon Run" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Afternoon Run"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Délutáni futás"
+     }
+    }
+   }
+  },
+  "Afternoon Ski" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Afternoon Ski"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Délutáni síelés"
+     }
+    }
+   }
+  },
+  "Afternoon Snowboard" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Afternoon Snowboard"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Délutáni snowboardozás"
+     }
+    }
+   }
+  },
+  "Afternoon Walk" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Afternoon Walk"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Délutáni séta"
+     }
+    }
+   }
+  },
+  "Athlete" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Athlete"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Sportoló"
+     }
+    }
+   }
+  },
+  "Discard this workout? It cannot be restored." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Discard this workout? It cannot be restored."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Elveted ezt az edzést? Később nem állítható vissza."
+     }
+    }
+   }
+  },
+  "Evening Hike" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Evening Hike"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Esti túra"
+     }
+    }
+   }
+  },
+  "Evening Ride" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Evening Ride"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Esti bringázás"
+     }
+    }
+   }
+  },
+  "Evening Run" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Evening Run"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Esti futás"
+     }
+    }
+   }
+  },
+  "Evening Ski" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Evening Ski"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Esti síelés"
+     }
+    }
+   }
+  },
+  "Evening Snowboard" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Evening Snowboard"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Esti snowboardozás"
+     }
+    }
+   }
+  },
+  "Evening Walk" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Evening Walk"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Esti séta"
+     }
+    }
+   }
+  },
+  "FreeStride only gets your approximate location. Distance and pace need Precise Location." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride only gets your approximate location. Distance and pace need Precise Location."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "A FreeStride csak a hozzávetőleges helyzetedet látja. A távolsághoz és a tempóhoz pontos helymeghatározás kell."
+     }
+    }
+   }
+  },
+  "FreeStride was closed during this workout. Resume or finish it." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride was closed during this workout. Resume or finish it."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "A FreeStride bezárult edzés közben. Folytasd vagy fejezd be az edzést."
+     }
+    }
+   }
+  },
+  "Map Library License" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Map Library License"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "A térképkönyvtár licence"
+     }
+    }
+   }
+  },
+  "Map Type" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Map Type"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Térkép típusa"
+     }
+    }
+   }
+  },
+  "Months" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Months"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Hónapok"
+     }
+    }
+   }
+  },
+  "Morning Hike" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Morning Hike"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reggeli túra"
+     }
+    }
+   }
+  },
+  "Morning Ride" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Morning Ride"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reggeli bringázás"
+     }
+    }
+   }
+  },
+  "Morning Run" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Morning Run"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reggeli futás"
+     }
+    }
+   }
+  },
+  "Morning Ski" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Morning Ski"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reggeli síelés"
+     }
+    }
+   }
+  },
+  "Morning Snowboard" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Morning Snowboard"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reggeli snowboardozás"
+     }
+    }
+   }
+  },
+  "Morning Walk" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Morning Walk"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reggeli séta"
+     }
+    }
+   }
+  },
+  "Night Hike" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Night Hike"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Éjszakai túra"
+     }
+    }
+   }
+  },
+  "Night Ride" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Night Ride"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Éjszakai bringázás"
+     }
+    }
+   }
+  },
+  "Night Run" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Night Run"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Éjszakai futás"
+     }
+    }
+   }
+  },
+  "Night Ski" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Night Ski"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Éjszakai síelés"
+     }
+    }
+   }
+  },
+  "Night Snowboard" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Night Snowboard"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Éjszakai snowboardozás"
+     }
+    }
+   }
+  },
+  "Night Walk" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Night Walk"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Éjszakai séta"
+     }
+    }
+   }
+  },
+  "Open Settings" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Open Settings"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Beállítások megnyitása"
+     }
+    }
+   }
+  },
+  "Period" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Period"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Időszak"
+     }
+    }
+   }
+  },
+  "Playback Position" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Playback Position"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Lejátszás helye"
+     }
+    }
+   }
+  },
+  "Playback Speed" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Playback Speed"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Lejátszási sebesség"
+     }
+    }
+   }
+  },
+  "Show My Location" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Show My Location"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Saját helyzetem mutatása"
+     }
+    }
+   }
+  },
+  "Show Whole Route" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Show Whole Route"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Teljes útvonal mutatása"
+     }
+    }
+   }
+  },
+  "Speed" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Speed"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Sebesség"
+     }
+    }
+   }
+  },
+  "The workout could not be deleted. Please try again." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "The workout could not be deleted. Please try again."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Az edzést nem sikerült törölni. Próbáld újra."
+     }
+    }
+   }
+  },
+  "The workout could not be loaded." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "The workout could not be loaded."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Az edzést nem sikerült betölteni."
+     }
+    }
+   }
+  },
+  "Try Again" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Try Again"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Újrapróbálás"
+     }
+    }
+   }
+  },
+  "Turn on Location Services and allow location access for FreeStride in Settings." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Turn on Location Services and allow location access for FreeStride in Settings."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Kapcsold be a helymeghatározást, és engedélyezd a FreeStride számára a Beállításokban."
+     }
+    }
+   }
+  },
+  "Use Precise Location" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Use Precise Location"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Pontos helymeghatározás használata"
+     }
+    }
+   }
+  },
+  "Weeks" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Weeks"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Hetek"
+     }
+    }
+   }
+  },
+  "Your workouts could not be loaded." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Your workouts could not be loaded."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Az edzéseidet nem sikerült betölteni."
+     }
+    }
+   }
+  },
   "action_3d_flyover" : {
    "extractionState" : "manual",
    "localizations" : {

@@ -54,7 +54,7 @@ public struct SpeedChart: Equatable, Sendable {
             return derived <= cap ? derived : 0
         }
 
-        let factor = useMiles ? 2.236936 : 3.6
+        let factor = WorkoutFormat.speedPerMps(useMiles: useMiles)
         let series = chartSeries(
             route: route, values: speeds.map { $0 * factor }, useMiles: useMiles, maxPoints: maxPoints
         )

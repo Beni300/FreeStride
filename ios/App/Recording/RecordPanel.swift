@@ -15,7 +15,6 @@ struct RecordPanel: View {
     var body: some View {
         VStack(spacing: 16) {
             if let workout = recorder.workout {
-                // The sentences without a key are only in English so far (porting plan, open question 16)
                 if recorder.wasInterrupted {
                     Text("FreeStride was closed during this workout. Resume or finish it.")
                         .font(.subheadline)
@@ -97,28 +96,5 @@ struct RecordPanel: View {
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(maxWidth: .infinity)
-    }
-}
-
-/// One figure with its name.
-struct Metric: View {
-    let title: LocalizedStringKey
-    let value: String
-    var font = Font.title2.weight(.bold)
-
-    var body: some View {
-        VStack(spacing: 2) {
-            Text(verbatim: value)
-                .font(font.monospacedDigit())
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.updatesFrequently)
     }
 }

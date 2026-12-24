@@ -6,6 +6,8 @@ struct RecordView: View {
     @Bindable var preferences: Preferences
     let recorder: WorkoutRecorder
     let canRecord: Bool
+    /// With the ID of the saved workout, once the sheet is closed.
+    let onSaved: @MainActor (UUID) -> Void
 
     @Environment(\.verticalSizeClass) private var height
     @State private var isFollowing = true
@@ -14,8 +16,7 @@ struct RecordView: View {
     @State private var pickedSport: SportType?
     /// The paused workout while the user decides what happens with it.
     @State private var finished: LiveWorkout?
-    @State private var wasSaved = false
-    @State private var isShowingSaved = false
+    @State private var savedID: UUID?
 
     var body: some View {
         ZStack {
@@ -40,11 +41,9 @@ struct RecordView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(item: $finished, onDismiss: showSaved) { workout in
-            SaveWorkoutView(workout: workout, recorder: recorder, useMiles: preferences.useMiles) { wasSaved = true }
+        .sheet(item: $finished, onDismiss: openSaved) { workout in
+            SaveWorkoutView(workout: workout, recorder: recorder, useMiles: preferences.useMiles) { savedID = $0 }
         }
-        // TODO(ios-port): open the saved workout instead, with the workout detail.
-        .alert("label_activity_saved", isPresented: $isShowingSaved) {}
         // The view stays alive while another tab is shown
         .onAppear { isVisible = true }
         .onDisappear { isVisible = false }
@@ -58,13 +57,13 @@ struct RecordView: View {
                 }
                 Spacer()
                 VStack(spacing: 12) {
-                    layerMenu
+                    MapLayerMenu(layer: $preferences.mapLayer)
                     followButton
                 }
             }
             Spacer()
             HStack {
-                attribution
+                MapAttribution(text: preferences.mapLayer.attribution)
                 Spacer()
             }
         }
@@ -85,25 +84,9 @@ struct RecordView: View {
         finished = recorder.workout
     }
 
-    private func showSaved() {
-        isShowingSaved = wasSaved
-        wasSaved = false
-    }
-
-    // The sentences without a key are only in English so far (porting plan, open question 16)
-    private var layerMenu: some View {
-        Menu {
-            Picker("Map Type", selection: $preferences.mapLayer) {
-                ForEach(MapLayer.allCases, id: \.self) { layer in
-                    Label(layer.title, systemImage: layer.icon).tag(layer)
-                }
-            }
-        } label: {
-            MapButtonIcon(name: "square.3.stack.3d")
-        }
-        .accessibilityLabel("Map Type")
-        .accessibilityValue(Text(preferences.mapLayer.title))
-        .accessibilityShowsLargeContentViewer { Label("Map Type", systemImage: "square.3.stack.3d") }
+    private func openSaved() {
+        if let savedID { onSaved(savedID) }
+        savedID = nil
     }
 
     private var followButton: some View {
@@ -112,16 +95,6 @@ struct RecordView: View {
         }
         .accessibilityLabel("Show My Location")
         .accessibilityShowsLargeContentViewer { Label("Show My Location", systemImage: "location") }
-    }
-
-    private var attribution: some View {
-        Text(preferences.mapLayer.attribution)
-            .font(.caption2)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(.regularMaterial, in: .rect(cornerRadius: Theme.current.radii.small))
-            // Names and signs in Latin script, in every language
-            .environment(\.layoutDirection, .leftToRight)
     }
 }
 
@@ -155,19 +128,5 @@ private struct StatusPill: View {
     /// Readings that are less accurate are not recorded.
     private var isGood: Bool {
         workout.currentAccuracyMeters.map { $0 <= LiveWorkout.maxAccuracyMeters } ?? false
-    }
-}
-
-/// Does not grow with the text size, so that the map stays visible. Holding it shows it large instead.
-private struct MapButtonIcon: View {
-    let name: String
-
-    var body: some View {
-        Image(systemName: name)
-            .font(.system(size: 20))
-            .foregroundStyle(Color.primary)
-            .frame(width: 44, height: 44)
-            .background(.regularMaterial, in: .circle)
-            .contentShape(.circle)
     }
 }

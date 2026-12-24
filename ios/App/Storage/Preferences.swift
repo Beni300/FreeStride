@@ -96,6 +96,6 @@ final class Preferences {
 
     private static func validName(_ name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Athlete" : trimmed
+        return trimmed.isEmpty ? NSLocalizedString("Athlete", comment: "") : trimmed
     }
 }

@@ -101,6 +101,78 @@ final class RouteAndGoalTests: XCTestCase {
         XCTAssertFalse(shoes.isNearThreshold)
     }
 
+    func testTotalsOfWeeksAndMonths() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Zurich"))
+        calendar.firstWeekday = 2
+        func date(_ month: Int, _ day: Int, _ hour: Int = 0) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour)))
+        }
+        // The clocks change on Sunday 29 March 2026; the 31st is a Tuesday
+        let activities = try [date(3, 30), date(3, 29, 23), date(3, 1), date(2, 28, 23), date(1, 1)].map { start in
+            Activity(
+                title: "", sport: .run, startTimeMillis: Int64(start.timeIntervalSince1970 * 1000),
+                durationMillis: 1000, distanceMeters: 500, elevationGainMeters: 10
+            )
+        }
+        let now = try date(3, 31, 15)
+        let weeks = PeriodTotals.last(3, .weekOfYear, of: activities, now: now, calendar: calendar)
+        XCTAssertEqual(weeks.map(\.totals.count), [0, 1, 1])
+        XCTAssertEqual(weeks.map(\.interval.start), try [date(3, 16), date(3, 23), date(3, 30)])
+        let months = PeriodTotals.last(2, .month, of: activities, now: now, calendar: calendar)
+        XCTAssertEqual(months.map(\.totals.count), [1, 3])
+        XCTAssertEqual(months[1].interval.end, try date(4, 1))
+
+        let all = WorkoutTotals(activities)
+        XCTAssertEqual(all.count, 5)
+        XCTAssertEqual(all.distanceMeters, 2500)
+        XCTAssertEqual(all.durationMillis, 5000)
+        XCTAssertEqual(all.elevationGainMeters, 50)
+    }
+
+    func testFlyoverPath() throws {
+        // 1 km north, then 1 km east
+        let step = 0.0009
+        var points = (0...10).map { Coordinate(latitude: Double($0) * step, longitude: 0) }
+        points += (1...10).map { Coordinate(latitude: 10 * step, longitude: Double($0) * step) }
+        let track = points.enumerated().map { index, place in
+            TrackPoint(coordinate: place, altitude: Double(index), timestampMillis: Int64(index) * 1000, speedMps: 3)
+        }
+        let activity = Activity(title: "", sport: .run, startTimeMillis: 0, durationMillis: 0)
+        let path = try XCTUnwrap(FlyoverPath(Workout(activity: activity, points: track)))
+
+        let start = path.sample(at: -1)
+        XCTAssertEqual(start.coordinate, points[0])
+        XCTAssertEqual(start.bearing, 0, accuracy: 0.1)
+        let middle = path.sample(at: 0.25)
+        XCTAssertEqual(middle.coordinate.latitude, 5 * step, accuracy: 1e-6)
+        XCTAssertEqual(middle.altitude, 5, accuracy: 0.01)
+        XCTAssertEqual(middle.distanceMeters, 500, accuracy: 2)
+        let end = path.sample(at: 2)
+        XCTAssertEqual(end.coordinate.longitude, 10 * step, accuracy: 1e-9)
+        XCTAssertEqual(end.bearing, 90, accuracy: 0.1)
+        XCTAssertEqual(end.index, 19)
+
+        let overview = path.orbitingCamera(bearing: 10, points: 400)
+        XCTAssertEqual(overview.center.latitude, 5 * step, accuracy: 1e-6)
+        XCTAssertEqual(overview.center.longitude, 5 * step, accuracy: 1e-9)
+        // 1.4 km across the middle 320 points, at 78 km per point and zoom 0
+        XCTAssertEqual(overview.zoom, log2(320 * 78_271.5 / 1415), accuracy: 0.05)
+
+        XCTAssertNil(FlyoverPath(Workout(activity: activity, points: Array(track.prefix(1)))))
+    }
+
+    func testFlyoverCameraTurnsTheShorterWay() {
+        var camera = FlyoverCamera(center: Coordinate(latitude: 0, longitude: 0), bearing: 350, zoom: 14)
+        let target = FlyoverCamera(center: Coordinate(latitude: 1, longitude: 2), bearing: 10, zoom: 15)
+        camera.move(toward: target, seconds: 0.1)
+        XCTAssertTrue(camera.bearing > 350 || camera.bearing < 10, "\(camera.bearing)")
+        for _ in 0..<50 { camera.move(toward: target, seconds: 0.1) }
+        XCTAssertEqual(camera.center.latitude, 1, accuracy: 1e-6)
+        XCTAssertEqual(camera.bearing, 10, accuracy: 1e-3)
+        XCTAssertEqual(camera.zoom, 15, accuracy: 1e-6)
+    }
+
     func testFlyoverPayload() throws {
         let activity = Activity(
             title: "", sport: .run, startTimeMillis: 0, durationMillis: 0,

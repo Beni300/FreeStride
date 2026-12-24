@@ -12,7 +12,6 @@ struct LocationAccessView: View {
                 ContentUnavailableView {
                     Label("permission_location_title", systemImage: "location.slash")
                 } description: {
-                    // The sentences without a key are only in English so far (porting plan, open question 16)
                     switch access {
                     case .denied:
                         VStack(spacing: 8) {

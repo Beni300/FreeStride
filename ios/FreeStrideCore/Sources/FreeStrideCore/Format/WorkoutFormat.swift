@@ -56,6 +56,15 @@ public enum WorkoutFormat {
         return "\(rounded) \(elevationUnit(useMiles: useMiles))"
     }
 
+    /// Km/h or mph for one meter per second.
+    public static func speedPerMps(useMiles: Bool) -> Double { useMiles ? 2.236936 : 3.6 }
+
+    public static func speed(
+        metersPerSecond: Double, useMiles: Bool, locale: Locale = .autoupdatingCurrent
+    ) -> String {
+        speed(metersPerSecond * speedPerMps(useMiles: useMiles), useMiles: useMiles, locale: locale)
+    }
+
     /// `value` is already in km/h or mph.
     public static func speed(
         _ value: Double, useMiles: Bool, locale: Locale = .autoupdatingCurrent

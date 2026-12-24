@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FreeStride uses your location to record the route, distance and pace of your workouts, also while the screen is off."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A FreeStride a helyzeted alapján rögzíti az edzéseid útvonalát, távolságát és tempóját, kikapcsolt képernyő mellett is."
+          }
+        }
+      }
+    },
+    "RecordWorkout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording a workout needs your precise location to measure distance and pace."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az edzés rögzítéséhez a pontos helyzeted kell, hogy a távolság és a tempó mérhető legyen."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
