@@ -1,6 +1,6 @@
 # FreeStride iOS porting plan (Phase 0)
 
-Status: **proposal, waiting for approval.** Nothing in this file has been built. No Android file was moved or edited, and no Swift was scaffolded.
+Status: **approved for Phase 2** on 2026-12-24; Phase 3 waits for a green CI build and a review. Decisions given: MapLibre Native (3), native `TabView` (13), placeholder bundle ID and no local Mac, with every build and test on GitHub Actions macOS runners (9, 12). The other open questions follow their defaults.
 Written against commit `f5e1fc1` on `main`, 2026-12-24.
 
 **Goal:** a native iOS app (Swift/SwiftUI) in this repo with FreeStride's features, UX, navigation and visual feel, without changing Android behaviour.
@@ -175,7 +175,7 @@ No row is marked `stub`: controls for later features are hidden in the MVP rathe
 
 Lift detection is in the MVP because it shares the recording loop; leaving it out would record wrong distances for ski workouts. File backup is in the MVP because nothing else protects the workouts.
 
-**The MVP can be written and unit-tested without an Apple team, but it cannot be accepted without a signing team, a Mac and an iPhone**: background recording is its core and has to be proven on a device (section 10.4).
+**The MVP can be written and unit-tested without an Apple team, but it cannot be accepted without a signing team and an iPhone**: background recording is its core and has to be proven on a device (section 10.4). Signed builds can come from CI, so no local Mac is needed.
 
 **After the MVP, in this order**
 
@@ -609,7 +609,7 @@ Reply "approve all defaults" or override by number. Defaults 9 and 12 need somet
 | 6 | Backup: today's GPX format through Files, with its losses? | Yes; the lossless extension is a later proposal that needs an Android change |
 | 7 | Any account on iOS? | None |
 | 8 | XcodeGen, with `.xcodeproj` not committed? | Yes |
-| 9 | Bundle ID, app name, Apple team? | `com.example.freestride`, "FreeStride", no team: enough for the skeleton, core and simulator builds. **I need the real values, a Mac and an iPhone before the MVP can be accepted** |
+| 9 | Bundle ID, app name, Apple team? | `com.example.freestride`, "FreeStride", no team: enough for the skeleton, core and simulator builds. **Decided: keep the placeholder.** The real values and an iPhone are needed before the MVP can be accepted |
 | 10 | Minimum iOS version? | 17 |
 | 11 | May Android's test setup change? | Yes for a shared fixture folder and one new test class; no refactor of the recording service |
 | 12 | How does the Swift code reach CI, given "never push"? | You push after Phase 2 commit 1 and again after each layer or small batch; work continues only on a green build |

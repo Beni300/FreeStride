@@ -1,0 +1,75 @@
+# XcodeGen spec. Run `xcodegen generate` in this folder; the .xcodeproj and Info.plist files are generated.
+name: FreeStride
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+packages:
+  FreeStrideCore:
+    path: FreeStrideCore
+targets:
+  FreeStride:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: FreeStrideCore
+      - target: FreeStrideWidgets
+    settings:
+      base:
+        # Placeholder until the real bundle ID is chosen (porting plan, open question 9)
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.freestride
+        # No asset catalog yet
+        ASSETCATALOG_COMPILER_APPICON_NAME: ""
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: FreeStride
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIBackgroundModes: [location]
+        NSLocationWhenInUseUsageDescription: FreeStride uses your location to record the route, distance and pace of your workouts, also while the screen is off.
+        NSLocationTemporaryUsageDescriptionDictionary:
+          RecordWorkout: Recording a workout needs your precise location to measure distance and pace.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.freestride
+            CFBundleURLSchemes: [freestride]
+    scheme:
+      testTargets: [FreeStrideTests]
+  FreeStrideWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.freestride.widgets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: FreeStride
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  FreeStrideTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+    dependencies:
+      # FreeStrideCore comes with the app; linking it here as well would duplicate its types
+      - target: FreeStride
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.freestride.tests
+        GENERATE_INFOPLIST_FILE: YES
