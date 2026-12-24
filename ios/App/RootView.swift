@@ -7,7 +7,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if preferences.hasCompletedOnboarding {
-                MainTabs(location: location)
+                MainTabs(preferences: preferences, location: location)
             } else {
                 OnboardingView(preferences: preferences)
             }
@@ -40,6 +40,7 @@ enum MainTab: CaseIterable {
 }
 
 struct MainTabs: View {
+    let preferences: Preferences
     let location: LocationUpdates
     @State private var selection = MainTab.feed
 
@@ -57,10 +58,14 @@ struct MainTabs: View {
     private func content(of tab: MainTab) -> some View {
         // TODO(ios-port): once the recorder is here, only without a workout. Otherwise a workout could not be saved
         // or discarded after access was lost.
-        if tab == .record, location.access != .ready {
-            LocationAccessView(access: location.access, request: location.requestAccess)
+        if tab == .record {
+            if location.access == .ready {
+                RecordView(preferences: preferences)
+            } else {
+                LocationAccessView(access: location.access, request: location.requestAccess)
+            }
         } else {
-            // TODO(ios-port): the four screens, one commit each
+            // TODO(ios-port): the other three screens, one commit each
             ContentUnavailableView(tab.title, systemImage: tab.icon)
         }
     }

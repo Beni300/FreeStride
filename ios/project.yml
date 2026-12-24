@@ -14,6 +14,9 @@ settings:
 packages:
   FreeStrideCore:
     path: FreeStrideCore
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    exactVersion: 7.1.0
 targets:
   FreeStride:
     type: application
@@ -24,6 +27,7 @@ targets:
         buildPhase: resources
     dependencies:
       - package: FreeStrideCore
+      - package: MapLibre
       - target: FreeStrideWidgets
     settings:
       base:
@@ -37,6 +41,7 @@ targets:
         CFBundleDisplayName: FreeStride
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
         UILaunchScreen: {}
         # Otherwise iOS may hide the language row in Settings, and the app has none of its own
         UIPrefersShowingLanguageSettings: true

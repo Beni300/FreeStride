@@ -18,6 +18,11 @@ final class AppConfigurationTests: XCTestCase {
         XCTAssertTrue(extensions.contains("FreeStrideWidgets.appex"), "found \(extensions)")
     }
 
+    /// Its licence demands that the text comes with the app.
+    func testLicenceOfTheMapLibraryIsBundled() {
+        XCTAssertNotNil(Bundle.main.url(forResource: "MapLibre-License", withExtension: "txt"))
+    }
+
     func testEveryLanguageIsBundled() throws {
         let languages = Bundle.main.localizations.filter { $0 != "Base" }
         XCTAssertEqual(languages.count, 51, "found \(languages.sorted())")

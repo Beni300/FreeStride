@@ -6,6 +6,7 @@ struct ProminentButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
+            .multilineTextAlignment(.center)
             .padding(.horizontal, 24)
             .padding(.vertical, 14)
             .foregroundStyle(Theme.current.brand.obsidian.color)

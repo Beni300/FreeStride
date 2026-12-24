@@ -114,7 +114,7 @@ Later phases must reproduce these numbers.
 | Activity detail (map, metrics, splits, delete) | `ui/detail/ActivityDetailScreen.kt`, `ui/detail/ActivityDetailViewModel.kt` | `ScrollView` with sections | L | MVP | Piste, gear, Health and sharing sections come later. |
 | Elevation and speed charts with scrubbing | `ui/components/ActivityCharts.kt` | Swift Charts with a drag overlay | M | port later | |
 | Stats (7-day bars, totals, records, goal rings) | `ui/stats/StatsScreen.kt`, `ui/stats/StatsViewModel.kt`, `data/model/StatsModels.kt` | Swift Charts, custom rings | M | MVP | Rings arrive with goals. App Review 5.2.5: rings must not look like Apple's Activity rings. |
-| Profile and settings | `ui/profile/ProfileScreen.kt`, `ui/profile/ProfileViewModel.kt` | `Form` | M | MVP | MVP: name, units, theme, sport, auto-pause. The style comes with Liquid Glass. |
+| Profile and settings | `ui/profile/ProfileScreen.kt`, `ui/profile/ProfileViewModel.kt` | `Form` | M | MVP | MVP: name, units, theme, sport, auto-pause. The style comes with Liquid Glass. Also has to show `MapLibre-License.txt`, which is in the app. |
 | Language picker (System + 51) | `ui/components/LanguagePickerDialog.kt`, `util/LanguageManager.kt` | Row that opens the app's page in iOS Settings, where per-app language lives | S | MVP | No in-app switching. `UIPrefersShowingLanguageSettings` is meant to keep the language row visible there; UNVERIFIED until tried on a device. |
 | Theme mode and appearance style | `ui/theme/Theme.kt`, `data/model/ThemeMode.kt`, `data/model/AppearanceStyle.kt` | `preferredColorScheme`, token sets | S | MVP | The theme is in the MVP. The style is stored but has no control until Liquid Glass exists. |
 | Material You dynamic colour | `ui/theme/Theme.kt` | none | – | Android-only | iOS always uses the brand palette. |
@@ -127,7 +127,7 @@ Later phases must reproduce these numbers.
 
 | Android feature | Source | iOS equivalent | Effort | Status | Notes / risks |
 |---|---|---|---|---|---|
-| Map with route, lift segments, start/finish, live dot | `ui/components/OsmMapView.kt` | `RouteMapView` over MapLibre Native | L | MVP | Section 4.3. |
+| Map with route, lift segments, start/finish, live dot | `ui/components/OsmMapView.kt` | `RouteMapView` over MapLibre Native | L | MVP | Section 4.3. Tiles, dark style, live dot and following are done; the route, lifts and markers come with the Record screen. |
 | Layers: standard, topo, satellite; dark filter | `ui/components/OsmMapView.kt`, `data/model/MapLayer.kt` | Raster sources in a style JSON; dark filter with raster paint properties | M | MVP | The exact match of the Android dark matrix is UNVERIFIED. |
 | Offline maps | `ui/components/OfflineMapsSheet.kt`, `util/OfflineMapsManager.kt` | MapLibre offline pack on OpenFreeMap | M | port later | **On Android the downloaded tiles and imported archives are never drawn**: `archivePath` is only read to delete the file. iOS should implement what the UI promises. |
 | 3D flyover | `ui/flyover/FlyoverScreen.kt`, `ui/flyover/FlyoverViewModel.kt`, `ui/flyover/FlyoverPayloadBuilder.kt`, `app/src/main/assets/flyover.html` | `WKWebView` with the same HTML file | M | port later | Section 4.4. |
@@ -231,7 +231,7 @@ Blob format v1, little-endian: magic `FST1`, `UInt32` count, then per point `lat
 | Criterion | MapKit | **MapLibre Native** |
 |---|---|---|
 | Same three tile layers | Yes, through `MKTileOverlay` | Yes, raster sources |
-| Dark style like Android | Filter every tile image in code | Raster paint properties (exact match UNVERIFIED) |
+| Dark style like Android | Filter every tile image in code | Raster paint properties and a blue tint: close to Android, not identical |
 | Halo and dashed lines | Several overlays and renderers | Line layers |
 | Offline regions | Own tile store and loader; needs a raster provider that allows it | Built in; OpenFreeMap allows it |
 | Dependency | None | One, BSD-2-Clause, Swift package |
@@ -435,7 +435,7 @@ Reason codes were read from Apple's documentation. Declare each only if the code
 | File timestamp | `C617.1` | Files inside the app container |
 | System boot time | `35F9.1` | Monotonic time between recording events |
 
-Tracking: none. Collected data: none leaves the device through FreeStride. Map tile requests do reveal the viewed area to the tile servers; the App Store privacy answers and the in-app privacy text must say so. MapLibre must bring its own manifest (UNVERIFIED).
+Tracking: none. Collected data: none leaves the device through FreeStride. Map tile requests do reveal the viewed area to the tile servers; the App Store privacy answers and the in-app privacy text must say so. MapLibre brings its own manifest.
 
 ### 7.4 App Review notes
 
@@ -525,7 +525,7 @@ Read from Apple's documentation data on 2026-12-24. "Minimum" is the iOS version
 - Speech in the background with only the `location` mode.
 - Haptics while the app is in the background.
 - Relaunch after termination with when-in-use permission: Apple says the session must be recreated at launch, but the full sequence needs a device.
-- MapLibre Native: raster paint values that match Android's dark filter, setting the User-Agent for tile requests, privacy manifest, minimum iOS version, size added to the app.
+- MapLibre Native 7.1.0: the size it adds to the app. Read in its source: it names the app in the User-Agent by itself, has a privacy manifest and needs iOS 15.5.
 - MapLibre GL JS 5.2.0 in `WKWebView`: WebGL performance and memory with terrain.
 - Accuracy and rate of `CLLocationManager` updates compared with Android's 2 s requests.
 
@@ -552,7 +552,7 @@ Read from Apple's documentation data on 2026-12-24. "Minimum" is the iOS version
 | 8 | `feat(ios): add design tokens` | |
 | 9 | `feat(ios): add storage and preferences` — workouts only; gear and privacy zones get their tables with their features | in-memory store, blob round trip, duplicate check |
 
-CI: runner pinned to `macos-26` with Xcode 26.6, both listed in the runner image's documentation. XcodeGen is not listed there, so the workflow installs a pinned version. The workflow is limited to changes under `ios/**`, `shared/**`, `app/src/main/assets/**` and `app/src/main/res/values*/**`. It runs `swift test` for core and `xcodebuild test` for the app.
+CI: runner pinned to `macos-26` with Xcode 26.6, both listed in the runner image's documentation. XcodeGen is not listed there, so the workflow installs a pinned version. The workflow is limited to changes under `ios/**`, `shared/**`, `app/src/main/assets/**` and `app/src/main/res/values*/**`. It runs `swift test` for core and `xcodebuild test` for the app, and uploads screenshots and an unsigned `.ipa` for sideloading.
 
 CI is the only compiler available without a Mac, and it runs only on pushed commits. Each push is made by the owner. Pushing to `main` also triggers the docs deployment, as it does today.
 
