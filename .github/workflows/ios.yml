@@ -61,6 +61,7 @@ jobs:
             -project ios/FreeStride.xcodeproj \
             -scheme FreeStride \
             -destination "platform=iOS Simulator,name=iPhone 17,OS=26.5" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee app.log
       - name: Upload screenshots
         if: ${{ !cancelled() }}
@@ -68,6 +69,29 @@ jobs:
         with:
           name: screenshots
           path: ios/Screenshots
+      # Not signed: Sideloadly or AltStore signs it with the Apple ID of whoever installs it
+      - name: Build app for iPhone
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild build \
+            -project ios/FreeStride.xcodeproj \
+            -scheme FreeStride \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath "$RUNNER_TEMP/derived" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ipa.log
+          mkdir Payload
+          cp -R "$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/FreeStride.app" Payload/
+          # Without it the app would crash at launch, but only on an iPhone
+          test -d Payload/FreeStride.app/Frameworks/MapLibre.framework
+          zip -qry FreeStride-unsigned.ipa Payload
+          ls -lh FreeStride-unsigned.ipa
+      - name: Upload app for iPhone
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeStride-unsigned-ipa
+          path: FreeStride-unsigned.ipa
       - name: Show errors
         if: failure()
-        run: cat core.log app.log | grep -E "error:|failed" | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: cat core.log app.log ipa.log | grep -E "error:|failed" | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY"
