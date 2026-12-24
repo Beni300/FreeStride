@@ -3,6 +3,9 @@
 App/Info.plist
 Widgets/Info.plist
 
+# Written by ScreensTests
+Screenshots/
+
 .build/
 .swiftpm/
 DerivedData/

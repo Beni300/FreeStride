@@ -13,29 +13,44 @@ final class ScreensTests: XCTestCase {
         return Preferences(defaults: defaults)
     }
 
-    /// Lays the view out in the dark, right-to-left and in the largest text size. Fails only by crashing: it
-    /// cannot tell whether the result looks right.
-    private func show(_ view: some View) {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
-        window.windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene
-        let host = UIHostingController(rootView: view)
-        window.traitOverrides.userInterfaceStyle = .dark
-        window.traitOverrides.layoutDirection = .rightToLeft
-        window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
-        window.rootViewController = host
-        window.isHidden = false
-        window.layoutIfNeeded()
-        host.view.layoutIfNeeded()
-        window.isHidden = true
+    /// Saves pictures of the view to `ios/Screenshots`, which CI uploads. Fails only by crashing or when a file
+    /// cannot be written: whether the pictures look right is for a person to judge.
+    /// shortcut: shows only what fits on the screen, scroll down here once something further down needs a look.
+    private func takeScreenshots(of view: some View, name: String) throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        // The simulator can write to the disk of the Mac it runs on
+        let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Screenshots")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for look in ["light", "dark", "large-text", "right-to-left"] {
+            let window = UIWindow(windowScene: scene)
+            window.traitOverrides.userInterfaceStyle = look == "dark" ? .dark : .light
+            if look == "large-text" {
+                window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
+            }
+            if look == "right-to-left" {
+                window.traitOverrides.layoutDirection = .rightToLeft
+            }
+            window.rootViewController = UIHostingController(rootView: view)
+            window.isHidden = false
+            // Lists and the tab bar are not complete right after the first layout
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+            let picture = UIGraphicsImageRenderer(bounds: window.bounds).pngData { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            window.isHidden = true
+            try picture.write(to: folder.appending(path: "\(name)-\(look).png"))
+        }
     }
 
     func testEveryScreenCanBeShown() throws {
         let preferences = try makePreferences()
-        show(RootView(preferences: preferences, location: LocationUpdates()))
+        try takeScreenshots(of: RootView(preferences: preferences, location: LocationUpdates()), name: "onboarding")
         preferences.completeOnboarding(name: "Alex")
-        show(RootView(preferences: preferences, location: LocationUpdates()))
-        for access in LocationAccess.allCases {
-            show(LocationAccessView(access: access) {})
+        try takeScreenshots(of: RootView(preferences: preferences, location: LocationUpdates()), name: "tabs")
+        // With access, the Record screen is shown instead
+        for access in LocationAccess.allCases where access != .ready {
+            try takeScreenshots(of: LocationAccessView(access: access) {}, name: "location-\(access)")
         }
     }
 

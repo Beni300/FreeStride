@@ -62,6 +62,12 @@ jobs:
             -scheme FreeStride \
             -destination "platform=iOS Simulator,name=iPhone 17,OS=26.5" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee app.log
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ios/Screenshots
       - name: Show errors
         if: failure()
         run: cat core.log app.log | grep -E "error:|failed" | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY"
