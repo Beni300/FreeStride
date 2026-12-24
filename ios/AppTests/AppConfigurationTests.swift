@@ -17,4 +17,28 @@ final class AppConfigurationTests: XCTestCase {
         let extensions = try FileManager.default.contentsOfDirectory(atPath: plugIns.path)
         XCTAssertTrue(extensions.contains("FreeStrideWidgets.appex"), "found \(extensions)")
     }
+
+    func testEveryLanguageIsBundled() throws {
+        let languages = Bundle.main.localizations.filter { $0 != "Base" }
+        XCTAssertEqual(languages.count, 51, "found \(languages.sorted())")
+        for language in languages {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), language)
+            let bundle = try XCTUnwrap(Bundle(path: path), language)
+            XCTAssertNotEqual(bundle.localizedString(forKey: "nav_feed", value: "missing", table: nil), "missing", language)
+
+            let runs = bundle.localizedString(forKey: "runs_count", value: "missing", table: nil)
+            let text = String(format: runs, locale: Locale(identifier: language), 7)
+            XCTAssertNotEqual(text, "missing", language)
+            XCTAssertFalse(text.contains("%"), "\(language): \(text)")
+        }
+    }
+
+    func testPluralsAndPlaceholders() {
+        let english = Locale(identifier: "en")
+        let runs = NSLocalizedString("runs_count", comment: "")
+        XCTAssertEqual(String(format: runs, locale: english, 1), "1 run")
+        XCTAssertEqual(String(format: runs, locale: english, 2), "2 runs")
+        let cue = NSLocalizedString("tts_ski_run_cue", comment: "")
+        XCTAssertEqual(String(format: cue, locale: english, 3, "120 m"), "Run 3 complete. Vertical drop 120 m.")
+    }
 }

@@ -32,6 +32,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift --version
+      - name: Check that the string catalog is up to date
+        run: |
+          python3 shared/strings/convert.py
+          git diff --exit-code --stat -- ios/App/Resources/Localizable.xcstrings
       - name: Test
         run: swift test --package-path ios/FreeStrideCore 2>&1 | tee build.log
       - name: Show errors
