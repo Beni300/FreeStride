@@ -1,0 +1,52 @@
+{
+  "elevation": {
+    "maxMeters": 2196,
+    "gainMeters": 234,
+    "minMeters": 1930,
+    "lossMeters": 500
+  },
+  "liftEvents": [
+    {
+      "index": 70,
+      "event": "ENTERED_LIFT"
+    },
+    {
+      "index": 151,
+      "event": "EXITED_LIFT_NEW_RUN"
+    }
+  ],
+  "distanceMeters": 3454.1247626576605,
+  "autoPauseEvents": [],
+  "flyover": {
+    "distanceMeters": 3454.1247626576605,
+    "middleLatitude": 46.5813979,
+    "points": 210
+  },
+  "elevationChartKm": {
+    "min": 1934.3999999999999,
+    "max": 2192,
+    "points": 80,
+    "gain": 234
+  },
+  "paceSecondsPerKm": 121.01473708158241,
+  "liveElevation": {
+    "gainMeters": 234,
+    "lossMeters": 500,
+    "downhillDistanceMeters": 2734.9308451324264
+  },
+  "movingTimeMillis": 418000,
+  "clipped": {
+    "firstTimestampMillis": 1767225602000,
+    "lastTimestampMillis": 1767226020000,
+    "points": 210
+  },
+  "speedChartMiles": {
+    "average": 18.534612571428575,
+    "max": 26.843232,
+    "peakDistance": 1.3121064327176728,
+    "points": 80
+  },
+  "maxSpeedMps": 12,
+  "runs": 2,
+  "polyline": "gqj{G_xmo@f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?d@?f@?f@?f@?MCMCMAOCMCMCMCMCMAMCMCMCMCMAMCMCOCMCMCMAMCMCMCMCMAMCMCMCMCOAMCMCMCMCMCMAMCMCMCMCMAMCOCMCMCMCMAMCMCMCMCMAMCMCMCOCMAMCMCMCMCMCMAMCMCMCMCMAOCMCMCMCMCMAMCMCMCMCMAMCMCOCMCMCMAMCMCMCMCMAh@Bj@Dh@Dj@Dh@Bj@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dh@Dj@Dh@Bj@Dh@Dj@Dh@Bj@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dj@Dh@Dj@Bh@Dj@Dh@Bj@Dh@Dj@Dh@Bh@Dj@Dh@D"
+}

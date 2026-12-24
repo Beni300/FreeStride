@@ -1,0 +1,16 @@
+{
+  "fastest1kSeconds": 322.9197973284337,
+  "biggestClimbTitle": "hike_hilly",
+  "biggestSkiVerticalMeters": 500,
+  "longestRunTitle": "run_flat_with_stop_1s",
+  "maxDownhillSpeedTitle": "ski_two_runs_one_lift",
+  "biggestClimbMeters": 236.5,
+  "maxDownhillSpeedMps": 12,
+  "longestRideMeters": 9095.770130096544,
+  "biggestSkiVerticalTitle": "ski_two_runs_one_lift",
+  "fastestPaceSecPerKm": 121.01473708158241,
+  "longestRunMeters": 2598.074323485131,
+  "longestRideTitle": "ride_with_gps_spike",
+  "fastest1kTitle": "run_flat_with_stop",
+  "fastestPaceTitle": "ski_two_runs_one_lift"
+}

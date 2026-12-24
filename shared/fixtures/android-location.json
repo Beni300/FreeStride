@@ -1,0 +1,470 @@
+{
+  "pairs": [
+    {
+      "from": [
+        47,
+        8
+      ],
+      "to": [
+        47,
+        8
+      ],
+      "distanceMeters": 0,
+      "bearingDegrees": 0
+    },
+    {
+      "from": [
+        47,
+        8
+      ],
+      "to": [
+        47.00002,
+        8.00003
+      ],
+      "distanceMeters": 3.1858506202697754,
+      "bearingDegrees": 45.74093246459961
+    },
+    {
+      "from": [
+        46.5,
+        7.9
+      ],
+      "to": [
+        46.6,
+        8.1
+      ],
+      "distanceMeters": 18943.00390625,
+      "bearingDegrees": 53.995513916015625
+    },
+    {
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        0,
+        1
+      ],
+      "distanceMeters": 111319.4921875,
+      "bearingDegrees": 90
+    },
+    {
+      "from": [
+        0,
+        0
+      ],
+      "to": [
+        1,
+        0
+      ],
+      "distanceMeters": 110574.390625,
+      "bearingDegrees": 0
+    },
+    {
+      "from": [
+        -17.7,
+        179.999
+      ],
+      "to": [
+        -17.7,
+        -179.999
+      ],
+      "distanceMeters": 212.1652374267578,
+      "bearingDegrees": 90.00030517578125
+    },
+    {
+      "from": [
+        48.8566,
+        2.3522
+      ],
+      "to": [
+        40.7128,
+        -74.006
+      ],
+      "distanceMeters": 5852935.5,
+      "bearingDegrees": -68.17391204833984
+    },
+    {
+      "from": [
+        60,
+        10
+      ],
+      "to": [
+        59,
+        9
+      ],
+      "distanceMeters": 124972.0625,
+      "bearingDegrees": -152.61862182617188
+    }
+  ],
+  "tracks": {
+    "hike_hilly": {
+      "distanceMeters": 3237.0781331062317,
+      "splitsKm": [
+        {
+          "distanceMeters": 1000.3528201580048,
+          "durationMillis": 834000,
+          "paceSecondsPerKm": 833.7058517696491,
+          "elevationDeltaMeters": 125.10000000000014
+        },
+        {
+          "distanceMeters": 1000.806337594986,
+          "durationMillis": 834000,
+          "paceSecondsPerKm": 833.3280562592815,
+          "elevationDeltaMeters": -39.40000000000009
+        },
+        {
+          "distanceMeters": 1000.6035032272339,
+          "durationMillis": 834000,
+          "paceSecondsPerKm": 833.4969818815449,
+          "elevationDeltaMeters": -45.59999999999991
+        },
+        {
+          "distanceMeters": 235.31547212600708,
+          "durationMillis": 196000,
+          "paceSecondsPerKm": 832.9244066664925,
+          "elevationDeltaMeters": 19.59999999999991
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1610.0875194072723,
+          "durationMillis": 1342000,
+          "paceSecondsPerKm": 833.4950639789045,
+          "elevationDeltaMeters": 150.9000000000001
+        },
+        {
+          "distanceMeters": 1610.1992552280426,
+          "durationMillis": 1342000,
+          "paceSecondsPerKm": 833.4372256369854,
+          "elevationDeltaMeters": -92.60000000000014
+        }
+      ]
+    },
+    "ride_across_180": {
+      "distanceMeters": 3589.0932149887085,
+      "splitsKm": [
+        {
+          "distanceMeters": 1008.3046760559082,
+          "durationMillis": 168000,
+          "paceSecondsPerKm": 166.61630555671923,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1008.3046751022339,
+          "durationMillis": 168000,
+          "paceSecondsPerKm": 166.61630571430817,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1008.3046760559082,
+          "durationMillis": 168000,
+          "paceSecondsPerKm": 166.61630555671923,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 564.1791877746582,
+          "durationMillis": 94000,
+          "paceSecondsPerKm": 166.61373201441992,
+          "elevationDeltaMeters": 0
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1620.486247062683,
+          "durationMillis": 270000,
+          "paceSecondsPerKm": 166.6166562594443,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1620.4968566894531,
+          "durationMillis": 270000,
+          "paceSecondsPerKm": 166.6155653961518,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 348.11011123657227,
+          "durationMillis": 58000,
+          "paceSecondsPerKm": 166.6139480808811,
+          "elevationDeltaMeters": 0
+        }
+      ]
+    },
+    "ride_with_gps_spike": {
+      "distanceMeters": 9122.50731754303,
+      "splitsKm": [
+        {
+          "distanceMeters": 1009.831750869751,
+          "durationMillis": 144000,
+          "paceSecondsPerKm": 142.5980118727454,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1009.8241987228394,
+          "durationMillis": 144000,
+          "paceSecondsPerKm": 142.59907831692084,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1009.8241987228394,
+          "durationMillis": 144000,
+          "paceSecondsPerKm": 142.59907831692084,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1009.831750869751,
+          "durationMillis": 144000,
+          "paceSecondsPerKm": 142.5980118727454,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1011.8254709243774,
+          "durationMillis": 116000,
+          "paceSecondsPerKm": 114.6442774305982,
+          "elevationDeltaMeters": 4.600000000000023
+        },
+        {
+          "distanceMeters": 1009.8317546844482,
+          "durationMillis": 126000,
+          "paceSecondsPerKm": 124.77325991731408,
+          "elevationDeltaMeters": 6.2999999999999545
+        },
+        {
+          "distanceMeters": 1009.8242034912109,
+          "durationMillis": 126000,
+          "paceSecondsPerKm": 124.77419293812424,
+          "elevationDeltaMeters": 6.300000000000011
+        },
+        {
+          "distanceMeters": 1009.8317546844482,
+          "durationMillis": 126000,
+          "paceSecondsPerKm": 124.77325991731408,
+          "elevationDeltaMeters": 6.300000000000011
+        },
+        {
+          "distanceMeters": 1009.8242034912109,
+          "durationMillis": 126000,
+          "paceSecondsPerKm": 124.77419293812424,
+          "elevationDeltaMeters": 6.300000000000011
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1612.9229860305786,
+          "durationMillis": 230000,
+          "paceSecondsPerKm": 142.5982529804678,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1612.915433883667,
+          "durationMillis": 230000,
+          "paceSecondsPerKm": 142.5989206676467,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1616.9255237579346,
+          "durationMillis": 206000,
+          "paceSecondsPerKm": 127.40228104089208,
+          "elevationDeltaMeters": 3.3000000000000114
+        },
+        {
+          "distanceMeters": 1618.926794052124,
+          "durationMillis": 202000,
+          "paceSecondsPerKm": 124.77401741829242,
+          "elevationDeltaMeters": 10.099999999999966
+        },
+        {
+          "distanceMeters": 1618.9343452453613,
+          "durationMillis": 202000,
+          "paceSecondsPerKm": 124.77343543501478,
+          "elevationDeltaMeters": 10.100000000000023
+        },
+        {
+          "distanceMeters": 1041.8822345733643,
+          "durationMillis": 130000,
+          "paceSecondsPerKm": 124.77417858385226,
+          "elevationDeltaMeters": 6.5
+        }
+      ]
+    },
+    "run_flat_with_stop": {
+      "distanceMeters": 2598.6735043525696,
+      "splitsKm": [
+        {
+          "distanceMeters": 1001.9851684570312,
+          "durationMillis": 334000,
+          "paceSecondsPerKm": 333.3382673860637,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1001.1775937080383,
+          "durationMillis": 348000,
+          "paceSecondsPerKm": 347.59067940296234,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 595.5107421875,
+          "durationMillis": 186000,
+          "paceSecondsPerKm": 312.3369350429565,
+          "elevationDeltaMeters": 0
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1612.5562210083008,
+          "durationMillis": 560000,
+          "paceSecondsPerKm": 347.274713715,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 986.1172833442688,
+          "durationMillis": 308000,
+          "paceSecondsPerKm": 312.33607320567813,
+          "elevationDeltaMeters": 0
+        }
+      ]
+    },
+    "run_flat_with_stop_1s": {
+      "distanceMeters": 2601.6795325279236,
+      "splitsKm": [
+        {
+          "distanceMeters": 1001.9897091388702,
+          "durationMillis": 334000,
+          "paceSecondsPerKm": 333.33675680865645,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1000.9771301746368,
+          "durationMillis": 348000,
+          "paceSecondsPerKm": 347.66029063949316,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 598.7126932144165,
+          "durationMillis": 187000,
+          "paceSecondsPerKm": 312.3367887793049,
+          "elevationDeltaMeters": 0
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1612.36727643013,
+          "durationMillis": 560000,
+          "paceSecondsPerKm": 347.3154089556263,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 989.3122560977936,
+          "durationMillis": 309000,
+          "paceSecondsPerKm": 312.338190591925,
+          "elevationDeltaMeters": 0
+        }
+      ]
+    },
+    "run_from_privacy_zone": {
+      "distanceMeters": 2391.563503742218,
+      "splitsKm": [
+        {
+          "distanceMeters": 1000.9857506752014,
+          "durationMillis": 334000,
+          "paceSecondsPerKm": 333.67108350414065,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 1000.9751749038696,
+          "durationMillis": 334000,
+          "paceSecondsPerKm": 333.67460889534675,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 389.602578163147,
+          "durationMillis": 130000,
+          "paceSecondsPerKm": 333.6733566110084,
+          "elevationDeltaMeters": 0
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1612.358108997345,
+          "durationMillis": 538000,
+          "paceSecondsPerKm": 333.67277219485607,
+          "elevationDeltaMeters": 0
+        },
+        {
+          "distanceMeters": 779.205394744873,
+          "durationMillis": 260000,
+          "paceSecondsPerKm": 333.6732545147856,
+          "elevationDeltaMeters": 0
+        }
+      ]
+    },
+    "run_unknown_altitudes": {
+      "distanceMeters": 917.1793098449707,
+      "splitsKm": [
+        {
+          "distanceMeters": 917.1793098449707,
+          "durationMillis": 328000,
+          "paceSecondsPerKm": 357.6181848840891,
+          "elevationDeltaMeters": -0.19999999999998863
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 917.1793098449707,
+          "durationMillis": 328000,
+          "paceSecondsPerKm": 357.6181848840891,
+          "elevationDeltaMeters": -0.19999999999998863
+        }
+      ]
+    },
+    "ski_two_runs_one_lift": {
+      "distanceMeters": 3453.2265515327454,
+      "splitsKm": [
+        {
+          "distanceMeters": 1010.5694217681885,
+          "durationMillis": 92000,
+          "paceSecondsPerKm": 91.03778327175984,
+          "elevationDeltaMeters": -184
+        },
+        {
+          "distanceMeters": 1004.6534714698792,
+          "durationMillis": 206000,
+          "paceSecondsPerKm": 205.045825102866,
+          "elevationDeltaMeters": 182
+        },
+        {
+          "distanceMeters": 1006.5974884033203,
+          "durationMillis": 84000,
+          "paceSecondsPerKm": 83.4494432657904,
+          "elevationDeltaMeters": -184.79999999999995
+        },
+        {
+          "distanceMeters": 431.4061698913574,
+          "durationMillis": 36000,
+          "paceSecondsPerKm": 83.44804157313283,
+          "elevationDeltaMeters": -79.20000000000005
+        }
+      ],
+      "splitsMiles": [
+        {
+          "distanceMeters": 1615.743890762329,
+          "durationMillis": 198000,
+          "paceSecondsPerKm": 122.54417369734321,
+          "elevationDeltaMeters": -132
+        },
+        {
+          "distanceMeters": 1621.779583454132,
+          "durationMillis": 202000,
+          "paceSecondsPerKm": 124.55453383484591,
+          "elevationDeltaMeters": -94.40000000000009
+        },
+        {
+          "distanceMeters": 215.70307731628418,
+          "durationMillis": 18000,
+          "paceSecondsPerKm": 83.44804452468104,
+          "elevationDeltaMeters": -39.59999999999991
+        }
+      ]
+    }
+  }
+}

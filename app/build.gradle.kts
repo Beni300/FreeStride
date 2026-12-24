@@ -57,6 +57,8 @@ android {
     testOptions {
         // android.util.Log and friends do nothing in local unit tests instead of throwing
         unitTests.isReturnDefaultValues = true
+        // Tracks and expected values shared with the iOS tests; a change there must rerun the tests
+        unitTests.all { it.inputs.dir(rootProject.file("shared/fixtures")) }
     }
 }
 
