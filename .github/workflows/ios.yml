@@ -25,48 +25,43 @@ defaults:
     shell: bash # with pipefail, so a failing build is not hidden by tee
 
 jobs:
-  core:
-    name: Core package tests
+  # One job, because GitHub often has no second macOS runner free. Later steps also run after a failure,
+  # so that one push shows every problem.
+  test:
+    name: Core and app tests
     runs-on: macos-26
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift --version
-      - name: Test
-        run: swift test --package-path ios/FreeStrideCore 2>&1 | tee build.log
-      - name: Show errors
-        if: failure()
-        run: grep -E "error:|failed" build.log | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Check that the string catalog is up to date
-        if: ${{ !cancelled() }}
-        run: |
-          python3 shared/strings/convert.py
-          git diff --exit-code --stat -- ios/App/Resources/Localizable.xcstrings
-
-  app:
-    name: App build and tests
-    runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 60
     env:
       XCODEGEN_VERSION: "2.49.1"
       XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
     steps:
       - uses: actions/checkout@v4
+      - run: swift --version
+      - name: Test core package
+        run: swift test --package-path ios/FreeStrideCore 2>&1 | tee core.log
+      - name: Check that the string catalog is up to date
+        if: ${{ !cancelled() }}
+        run: |
+          python3 shared/strings/convert.py
+          git diff --exit-code --stat -- ios/App/Resources/Localizable.xcstrings
       - name: Install XcodeGen
+        if: ${{ !cancelled() }}
         run: |
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
           echo "$XCODEGEN_SHA256  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Generate project
+        if: ${{ !cancelled() }}
         run: xcodegen generate --spec ios/project.yml
-      - name: Build and test
+      - name: Build and test app
+        if: ${{ !cancelled() }}
         run: |
           xcodebuild test \
             -project ios/FreeStride.xcodeproj \
             -scheme FreeStride \
             -destination "platform=iOS Simulator,name=iPhone 17,OS=26.5" \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee app.log
       - name: Show errors
         if: failure()
-        run: grep -E "error:|failed" build.log | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY"
+        run: cat core.log app.log | grep -E "error:|failed" | sort -u | head -100 | tee -a "$GITHUB_STEP_SUMMARY"
