@@ -7,6 +7,7 @@ struct FreeStrideApp: App {
     @State private var location: LocationUpdates
     @State private var recorder: WorkoutRecorder
     @State private var library: WorkoutLibrary
+    @State private var gift = ChristmasGift()
 
     init() {
         let preferences = Preferences()
@@ -26,7 +27,11 @@ struct FreeStrideApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(preferences: preferences, location: location, recorder: recorder, library: library)
+            ChristmasGate(gift: gift) {
+                RootView(preferences: preferences, location: location, recorder: recorder, library: library)
+            }
+            // The app only has Hungarian texts. Dates would follow the language of the iPhone.
+            .environment(\.locale, Locale(identifier: "hu_HU"))
         }
     }
 }

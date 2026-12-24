@@ -10104,9 +10104,14 @@
       "state" : "translated",
       "value" : "FreeStride"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_carto" : {
    "extractionState" : "manual",
@@ -10116,9 +10121,14 @@
       "state" : "translated",
       "value" : "© OpenStreetMap contributors © CARTO"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_esri" : {
    "extractionState" : "manual",
@@ -10128,9 +10138,14 @@
       "state" : "translated",
       "value" : "Imagery © Esri"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_flyover" : {
    "extractionState" : "manual",
@@ -10140,9 +10155,14 @@
       "state" : "translated",
       "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_opentopo" : {
    "extractionState" : "manual",
@@ -10152,9 +10172,14 @@
       "state" : "translated",
       "value" : "© OpenTopoMap (CC-BY-SA)"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_osm" : {
    "extractionState" : "manual",
@@ -10164,9 +10189,14 @@
       "state" : "translated",
       "value" : "© OpenStreetMap contributors"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "chart_avg" : {
    "extractionState" : "manual",
@@ -48210,9 +48240,14 @@
       "state" : "translated",
       "value" : "%1$@ • %2$@"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "notif_status_auto_paused" : {
    "extractionState" : "manual",
@@ -67780,9 +67815,14 @@
       "state" : "translated",
       "value" : "FreeStride"
      }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "workouts_count" : {
    "extractionState" : "manual",

@@ -106,8 +106,9 @@ def main():
 
     english, english_plurals, fixed = read(folders[""])
     entries = {name: {"extractionState": "manual", "localizations": {}} for name in {**english, **english_plurals}}
+    # The gift for Christmas only contains the Hungarian texts, so it needs the names that are never translated too
     for name in fixed:
-        entries[name]["shouldTranslate"] = False
+        entries[name]["localizations"]["hu"] = unit(english[name])
 
     problems, gaps = [], []
     for suffix, folder in sorted(folders.items()):

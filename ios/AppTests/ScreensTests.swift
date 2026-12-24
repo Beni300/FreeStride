@@ -33,6 +33,10 @@ final class ScreensTests: XCTestCase {
         after seconds: TimeInterval = 0.5
     ) throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        // The app itself waits for the code behind the tests, and its keyboard would push the pictures up
+        for window in scene.windows where window.windowLevel == .normal {
+            window.rootViewController = UIViewController()
+        }
         // The simulator can write to the disk of the Mac it runs on
         let folder = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Screenshots")
@@ -46,7 +50,7 @@ final class ScreensTests: XCTestCase {
             if look == "right-to-left" {
                 window.traitOverrides.layoutDirection = .rightToLeft
             }
-            window.rootViewController = UIHostingController(rootView: view)
+            window.rootViewController = UIHostingController(rootView: view.hungarian)
             window.isHidden = false
             // Lists and the tab bar are not complete right after the first layout
             RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
@@ -176,6 +180,45 @@ final class ScreensTests: XCTestCase {
         try takeScreenshots(of: page.hungarian, name: "profile-hungarian", looks: ["light"])
     }
 
+    func testTheChristmasGiftCanBeShown() throws {
+        let gift = ChristmasGift(defaults: try emptyGiftDefaults())
+        let page = ChristmasGate(gift: gift) { Color.red }
+        try takeScreenshots(of: page, name: "christmas-1-intro", looks: ["light"], after: 1.5)
+        gift.finishIntro()
+        try takeScreenshots(of: page, name: "christmas-2-code", looks: ["light", "large-text"], after: 1.5)
+        XCTAssertTrue(gift.unlock(with: "7358"))
+        try takeScreenshots(of: page, name: "christmas-3-celebration", looks: ["light"], after: 1.5)
+    }
+
+    func testTheAppIsHiddenUntilTheGiftIsUnlocked() throws {
+        let defaults = try emptyGiftDefaults()
+        let locked = ChristmasGift(defaults: defaults)
+        XCTAssertFalse(try showsTheApp(locked, after: 5))
+        XCTAssertEqual(locked.phase, .code, "the greeting ends by itself")
+        XCTAssertTrue(locked.unlock(with: "7358"))
+        XCTAssertTrue(try showsTheApp(locked, after: 5), "the celebration ends by itself")
+
+        XCTAssertTrue(try showsTheApp(ChristmasGift(defaults: defaults), after: 0.5), "the next launch")
+    }
+
+    private func emptyGiftDefaults() throws -> UserDefaults {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "ChristmasScreens"))
+        defaults.removePersistentDomain(forName: "ChristmasScreens")
+        return defaults
+    }
+
+    private func showsTheApp(_ gift: ChristmasGift, after seconds: TimeInterval) throws -> Bool {
+        var isShown = false
+        let page = ChristmasGate(gift: gift) { Color.red.onAppear { isShown = true } }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: page)
+        window.isHidden = false
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
+        window.isHidden = true
+        return isShown
+    }
+
     /// MapLibre shows an empty map if it cannot read the style.
     func testMapStylesAreValidJSON() throws {
         for layer in MapLayer.allCases {
@@ -192,7 +235,7 @@ final class ScreensTests: XCTestCase {
         for icon in icons + [
             "location.slash", "location", "location.fill", "square.3.stack.3d", "play.fill", "pause.fill", "stop.fill",
             "airplane", "arrow.up.left.and.arrow.down.right", "checkmark.circle.fill", "exclamationmark.triangle",
-            "line.3.horizontal.decrease", "trash", "xmark",
+            "line.3.horizontal.decrease", "trash", "xmark", "gift.fill", "lock.fill", "sparkle", "sparkles",
         ] {
             XCTAssertNotNil(UIImage(systemName: icon), icon)
         }
@@ -226,6 +269,6 @@ final class ScreensTests: XCTestCase {
 }
 
 extension View {
-    /// Only the texts of views. What the code looks up itself stays in the language of the simulator.
-    fileprivate var hungarian: some View { environment(\.locale, Locale(identifier: "hu")) }
+    /// Like in the app, so that dates are Hungarian too.
+    fileprivate var hungarian: some View { environment(\.locale, Locale(identifier: "hu_HU")) }
 }

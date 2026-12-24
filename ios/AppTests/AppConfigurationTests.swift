@@ -28,38 +28,34 @@ final class AppConfigurationTests: XCTestCase {
         XCTAssertNotNil(icons["CFBundlePrimaryIcon"])
     }
 
-    /// Texts that Android does not have, and the questions that iOS asks.
-    func testTextsOfIOSAreInHungarian() throws {
-        let path = try XCTUnwrap(Bundle.main.path(forResource: "hu", ofType: "lproj"))
-        let bundle = try XCTUnwrap(Bundle(path: path))
-        XCTAssertEqual(bundle.localizedString(forKey: "Morning Run", value: nil, table: nil), "Reggeli futás")
-        for key in ["NSLocationWhenInUseUsageDescription", "RecordWorkout"] {
-            let text = bundle.localizedString(forKey: key, value: "missing", table: "InfoPlist")
-            XCTAssertNotEqual(text, "missing", key)
-        }
+    /// The simulator runs in English, so this only passes if the app does not follow the language of the device.
+    func testTheAppIsInHungarian() throws {
+        XCTAssertEqual(Bundle.main.localizations.filter { $0 != "Base" }, ["hu"])
+        XCTAssertEqual(Bundle.main.preferredLocalizations, ["hu"])
+        XCTAssertEqual(NSLocalizedString("nav_record", comment: ""), "Rögzítés")
+        XCTAssertEqual(NSLocalizedString("onboarding_subtitle", comment: ""), "Állítsuk be a profilod")
+        // Android does not have this one
+        XCTAssertEqual(NSLocalizedString("Morning Run", comment: ""), "Reggeli futás")
+
+        let question = Bundle.main.object(forInfoDictionaryKey: "NSLocationWhenInUseUsageDescription") as? String
+        XCTAssertTrue(try XCTUnwrap(question).hasPrefix("A FreeStride a helyzeted alapján"))
     }
 
-    func testEveryLanguageIsBundled() throws {
-        let languages = Bundle.main.localizations.filter { $0 != "Base" }
-        XCTAssertEqual(languages.count, 51, "found \(languages.sorted())")
-        for language in languages {
-            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"), language)
-            let bundle = try XCTUnwrap(Bundle(path: path), language)
-            XCTAssertNotEqual(bundle.localizedString(forKey: "nav_feed", value: "missing", table: nil), "missing", language)
-
-            let runs = bundle.localizedString(forKey: "runs_count", value: "missing", table: nil)
-            let text = String(format: runs, locale: Locale(identifier: language), 7)
-            XCTAssertNotEqual(text, "missing", language)
-            XCTAssertFalse(text.contains("%"), "\(language): \(text)")
+    /// They are the same in every language, but must not be missing.
+    func testTheMapSourcesAreNamed() {
+        for key in ["attribution_osm", "attribution_esri", "attribution_opentopo", "attribution_flyover"] {
+            XCTAssertTrue(NSLocalizedString(key, comment: "").contains("©"), key)
         }
     }
 
     func testPluralsAndPlaceholders() {
-        let english = Locale(identifier: "en")
-        let runs = NSLocalizedString("runs_count", comment: "")
-        XCTAssertEqual(String(format: runs, locale: english, 1), "1 run")
-        XCTAssertEqual(String(format: runs, locale: english, 2), "2 runs")
+        let hungarian = Locale(identifier: "hu")
+        let runs = String(format: NSLocalizedString("runs_count", comment: ""), locale: hungarian, 7)
+        XCTAssertTrue(runs.contains("7"), runs)
+        XCTAssertFalse(runs.contains("%"), runs)
         let cue = NSLocalizedString("tts_ski_run_cue", comment: "")
-        XCTAssertEqual(String(format: cue, locale: english, 3, "120 m"), "Run 3 complete. Vertical drop 120 m.")
+        XCTAssertEqual(
+            String(format: cue, locale: hungarian, 3, "120 m"), "3. lesiklás kész. Szintcsökkenés 120 m."
+        )
     }
 }

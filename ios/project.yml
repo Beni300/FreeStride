@@ -29,14 +29,23 @@ targets:
       - package: FreeStrideCore
       - package: MapLibre
       - target: FreeStrideWidgets
+    # This version is always in Hungarian, whatever the language of the iPhone: iOS can only show what is there
+    postBuildScripts:
+      - name: Keep only Hungarian
+        script: |
+          find "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" -maxdepth 1 -name "*.lproj" ! -name "hu.lproj" -exec rm -rf {} +
+        basedOnDependencyAnalysis: false
     settings:
       base:
         # Placeholder until the real bundle ID is chosen (porting plan, open question 9)
         PRODUCT_BUNDLE_IDENTIFIER: com.example.freestride
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The script above changes the finished app
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
     info:
       path: App/Info.plist
       properties:
+        CFBundleDevelopmentRegion: hu
         CFBundleDisplayName: FreeStride
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -45,9 +54,9 @@ targets:
         # Otherwise iOS may hide the language row in Settings, and the app has none of its own
         UIPrefersShowingLanguageSettings: true
         UIBackgroundModes: [location]
-        NSLocationWhenInUseUsageDescription: FreeStride uses your location to record the route, distance and pace of your workouts, also while the screen is off.
+        NSLocationWhenInUseUsageDescription: A FreeStride a helyzeted alapján rögzíti az edzéseid útvonalát, távolságát és tempóját, kikapcsolt képernyő mellett is.
         NSLocationTemporaryUsageDescriptionDictionary:
-          RecordWorkout: Recording a workout needs your precise location to measure distance and pace.
+          RecordWorkout: Az edzés rögzítéséhez a pontos helyzeted kell, hogy a távolság és a tempó mérhető legyen.
         CFBundleURLTypes:
           - CFBundleURLName: com.example.freestride
             CFBundleURLSchemes: [freestride]

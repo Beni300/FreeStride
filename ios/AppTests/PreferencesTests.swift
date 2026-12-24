@@ -12,7 +12,7 @@ final class PreferencesTests: XCTestCase {
 
     func testDefaultsAreThoseOfAndroid() throws {
         let preferences = Preferences(defaults: try emptyDefaults())
-        XCTAssertEqual(preferences.athleteName, "Athlete")
+        XCTAssertEqual(preferences.athleteName, "Sportoló")
         XCTAssertFalse(preferences.useMiles)
         XCTAssertEqual(preferences.themeMode, .system)
         XCTAssertEqual(preferences.appearanceStyle, .standard)
@@ -56,7 +56,7 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(reopened.lastBackupMillis, 1_766_000_000_123)
 
         reopened.setAthleteName("  ")
-        XCTAssertEqual(reopened.athleteName, "Athlete")
+        XCTAssertEqual(reopened.athleteName, "Sportoló")
         defaults.set("NEON", forKey: "theme_mode")
         XCTAssertEqual(Preferences(defaults: defaults).themeMode, .system, "unknown values")
     }
