@@ -133,6 +133,30 @@ final class GoldenFixturesTests: XCTestCase {
         }
     }
 
+    func testFlyoverAndClippingMatchAndroid() throws {
+        for fixture in try Fixture.loadAll() {
+            let (name, expected) = (fixture.name, fixture.expected)
+            let activity = Activity(title: name, sport: fixture.input.sport, startTimeMillis: 0, durationMillis: 0)
+            let workout = Workout(activity: activity, points: fixture.points)
+
+            let flyover = try XCTUnwrap(Flyover(workout: workout, layer: "satellite", isDark: true)).points
+            XCTAssertEqual(flyover.count, expected.flyover.points, "\(name) flyover")
+            assertClose(try XCTUnwrap(flyover.last).distM, expected.flyover.distanceMeters, "\(name) flyover distance")
+            assertClose(flyover[flyover.count / 2].lat, expected.flyover.middleLatitude, "\(name) flyover middle")
+
+            let zones = fixture.input.privacyZones.map { zone in
+                PrivacyZone(
+                    name: "", center: Coordinate(latitude: zone.latitude, longitude: zone.longitude),
+                    radiusMeters: zone.radiusMeters
+                )
+            }
+            let clipped = PrivacyZone.clipForExport(workout, zones: zones).points
+            XCTAssertEqual(clipped.count, expected.clipped.points, "\(name) clipped")
+            XCTAssertEqual(clipped.first?.timestampMillis, expected.clipped.firstTimestampMillis, name)
+            XCTAssertEqual(clipped.last?.timestampMillis, expected.clipped.lastTimestampMillis, name)
+        }
+    }
+
     func testRecordsMatchAndroid() throws {
         struct Expected: Decodable {
             let longestRunMeters: Double
