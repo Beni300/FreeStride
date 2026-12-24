@@ -42,6 +42,7 @@ final class ActivityStoreTests: XCTestCase {
         let newer = makeWorkout(startTimeMillis: start + 86_400_000)
         try await store.save(older)
         try await store.save(newer)
+        try await store.save(older) // saving again replaces it
 
         let restored = try await store.workout(id: older.activity.id)
         XCTAssertEqual(restored, older)

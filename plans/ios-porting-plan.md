@@ -381,7 +381,7 @@ ios/
 ```
 
 - **Core types are `Sendable` structs.** Detectors are structs with `mutating` methods, so they need no isolation. Time is always a parameter.
-- **`WorkoutRecorder`** is `@MainActor @Observable`. The location manager is created on the main thread, so its delegate callbacks arrive there. It converts each `CLLocation` to a core `Fix`, then calls core. Points append to the journal through a `JournalWriter` actor.
+- **`WorkoutRecorder`** is `@MainActor @Observable`. The location manager is created on the main thread, so its delegate callbacks arrive there. It converts each `CLLocation` to a core `Fix`, then calls core. Every event goes through the `RecordingJournal` in core first.
 - **View models:** `@MainActor @Observable`, one per screen, mirroring the Android ones.
 - **Storage:** `ActivityStore` protocol, implemented by a `@ModelActor`. Only `Sendable` values cross it, never model objects.
 - **Navigation:** `RootView` shows onboarding or a `TabView` with Feed, Record, Stats and Profile. Each tab owns a `NavigationStack` and path. Detail and flyover are typed destinations; saving a workout switches to Feed and pushes detail with `justSaved`.
@@ -394,7 +394,7 @@ ios/
 - `CLLocationManager` is preferred over `CLLocationUpdate.liveUpdates`, whose stationary handling could stop the samples that auto-pause needs. That interplay is UNVERIFIED.
 - `SampleThrottle` passes a fix when ≥ 2 s (7 s while auto-paused or on a lift) have passed since the last accepted one, judged by fix timestamps, with 0.2 s of slack for jitter.
 - **Standing still:** Android asks for a minimum movement of 2 m, so it may deliver no fix at a standstill. iOS will keep delivering them, so auto-pause can trigger earlier than on Android. This is an intended difference; check it on a device.
-- **Journal:** every accepted point and state change is appended to `Application Support/recording.journal`, flushed at least every 10 s and on backgrounding, and deleted after save or discard. At launch an existing journal offers save, resume or discard.
+- **Journal:** the start, every GPS reading, pause and resume are appended to `Application Support/recording.journal`, one JSON line each, and the file is deleted after save or discard. Recovery replays them through `LiveWorkout`. Each line is written at once and survives the end of the app, so no flush is needed; only a crash of the whole phone can lose the last seconds. At launch an existing journal offers save, resume or discard.
 
 ---
 

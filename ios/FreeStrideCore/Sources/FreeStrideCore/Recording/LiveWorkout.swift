@@ -1,7 +1,7 @@
 import Foundation
 
 /// One GPS reading.
-public struct Fix: Sendable {
+public struct Fix: Equatable, Codable, Sendable {
     public var coordinate: Coordinate
     public var timestampMillis: Int64
     public var accuracyMeters: Float?
@@ -34,6 +34,8 @@ public enum TrackingStatus: String, Codable, Sendable {
 public struct LiveWorkout: Sendable {
     public static let maxAccuracyMeters: Float = 20
 
+    /// Stays the same when the workout is saved, so that saving it twice cannot create a copy.
+    public let id: UUID
     public let sport: SportType
     public let startTimeMillis: Int64
     public private(set) var status = TrackingStatus.recording
@@ -69,7 +71,8 @@ public struct LiveWorkout: Sendable {
     private var recentSpeeds: [Double] = []
     private var paceWindow: [(millis: Int64, meters: Double)] = []
 
-    public init(sport: SportType, startTimeMillis: Int64, now: Int64) {
+    public init(id: UUID = UUID(), sport: SportType, startTimeMillis: Int64, now: Int64) {
+        self.id = id
         self.sport = sport
         self.startTimeMillis = startTimeMillis
         runningSince = now
@@ -166,7 +169,7 @@ public struct LiveWorkout: Sendable {
         let duration = max(1000, elapsedMillis(now: now))
 
         let activity = Activity(
-            title: title, sport: sport, startTimeMillis: startTimeMillis, durationMillis: duration,
+            id: id, title: title, sport: sport, startTimeMillis: startTimeMillis, durationMillis: duration,
             movingDurationMillis: movingMillis > 0 ? movingMillis : duration,
             distanceMeters: distanceMeters,
             averagePaceSecondsPerKm: WorkoutMetrics.averagePace(millis: duration, meters: distanceMeters),

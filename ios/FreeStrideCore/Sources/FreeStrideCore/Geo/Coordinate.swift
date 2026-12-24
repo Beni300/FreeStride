@@ -1,5 +1,5 @@
 /// Latitude and longitude in degrees, WGS84.
-public struct Coordinate: Hashable, Sendable {
+public struct Coordinate: Hashable, Codable, Sendable {
     public var latitude: Double
     public var longitude: Double
 
