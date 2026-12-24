@@ -50,7 +50,9 @@ final class ScreensTests: XCTestCase {
         try takeScreenshots(of: RootView(preferences: preferences, location: LocationUpdates()), name: "tabs")
         // With access, the Record screen is shown instead
         for access in LocationAccess.allCases where access != .ready {
-            try takeScreenshots(of: LocationAccessView(access: access) {}, name: "location-\(access)")
+            // The tint comes from RootView in the app
+            let page = LocationAccessView(access: access) {}.tint(Theme.current.colors.primary.color)
+            try takeScreenshots(of: page, name: "location-\(access)")
         }
     }
 
