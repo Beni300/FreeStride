@@ -1,6 +1,6 @@
 # FreeStride iOS porting plan (Phase 0)
 
-Status: **approved for Phase 2** on 2026-12-24; Phase 3 waits for a green CI build and a review. Decisions given: MapLibre Native (3), native `TabView` (13), placeholder bundle ID and no local Mac, with every build and test on GitHub Actions macOS runners (9, 12). The other open questions follow their defaults.
+Status: Phase 2 is finished and **Phase 3 is in progress** since 2026-12-24, one batch per green CI build. Decisions given: MapLibre Native (3), native `TabView` (13), placeholder bundle ID and no local Mac, with every build and test on GitHub Actions macOS runners (9, 12). The other open questions follow their defaults.
 Written against commit `f5e1fc1` on `main`, 2026-12-24.
 
 **Goal:** a native iOS app (Swift/SwiftUI) in this repo with FreeStride's features, UX, navigation and visual feel, without changing Android behaviour.
@@ -105,7 +105,7 @@ Later phases must reproduce these numbers.
 | Routes: onboarding, main, detail, flyover | `ui/navigation/Screen.kt`, `ui/navigation/FreeStrideNavHost.kt` | Root switch on onboarding; one `NavigationStack` per tab with typed destinations | S | MVP | |
 | Four tabs in a swipeable pager, morphing pill, crossfade | `ui/navigation/MainTabs.kt` | Native `TabView` | M | MVP | **Deliberate parity gap:** a native `TabView` with a stack per tab does not swipe between pages and draws its own selection. Open question 13. |
 | Launch intro (2.75 s, tap to skip, reduced motion) | `ui/components/LaunchIntroOverlay.kt` | `Canvas` + `TimelineView` overlay | M | port later | Shown once per process. |
-| Onboarding (name, units, theme, language, style, sport) | `ui/onboarding/OnboardingScreen.kt`, `ui/onboarding/OnboardingViewModel.kt` | SwiftUI flow without the account step | M | MVP | Android does not ask for location here. The iOS MVP adds an explanation and asks when Record is first used. |
+| Onboarding (name, units, theme, language, style, sport) | `ui/onboarding/OnboardingScreen.kt`, `ui/onboarding/OnboardingViewModel.kt` | One `Form` without the account step and, until Liquid Glass exists, the style | M | MVP | Android does not ask for location here. The iOS MVP adds an explanation and asks when Record is first used. |
 | Feed (filters, expandable cards, delete, thumbnails, empty states) | `ui/feed/FeedScreen.kt`, `ui/feed/FeedViewModel.kt`, `ui/components/RoutePreviewThumbnail.kt` | `List`/`LazyVStack`, `Canvas` thumbnail | M | MVP | Thumbnails draw the polyline; no map tiles. |
 | Record screen (GPS pill, metrics, sport chips, toggles, map) | `ui/record/RecordScreen.kt`, `ui/record/RecordViewModel.kt` | SwiftUI screen over `RouteMapView` | L | MVP | Do not copy the landscape overlap bug (section 10.4). |
 | Record controls with press and morph motion | `ui/components/ExpressiveRecordControls.kt` | `ButtonStyle`, springs from section 5.2, `sensoryFeedback` | M | MVP | Simple version in the MVP. |
@@ -114,9 +114,9 @@ Later phases must reproduce these numbers.
 | Activity detail (map, metrics, splits, delete) | `ui/detail/ActivityDetailScreen.kt`, `ui/detail/ActivityDetailViewModel.kt` | `ScrollView` with sections | L | MVP | Piste, gear, Health and sharing sections come later. |
 | Elevation and speed charts with scrubbing | `ui/components/ActivityCharts.kt` | Swift Charts with a drag overlay | M | port later | |
 | Stats (7-day bars, totals, records, goal rings) | `ui/stats/StatsScreen.kt`, `ui/stats/StatsViewModel.kt`, `data/model/StatsModels.kt` | Swift Charts, custom rings | M | MVP | Rings arrive with goals. App Review 5.2.5: rings must not look like Apple's Activity rings. |
-| Profile and settings | `ui/profile/ProfileScreen.kt`, `ui/profile/ProfileViewModel.kt` | `Form` | M | MVP | MVP: name, units, theme, style, sport, auto-pause. |
-| Language picker (System + 51) | `ui/components/LanguagePickerDialog.kt`, `util/LanguageManager.kt` | Row that opens the app's page in iOS Settings, where per-app language lives | S | MVP | No in-app switching. |
-| Theme mode and appearance style | `ui/theme/Theme.kt`, `data/model/ThemeMode.kt`, `data/model/AppearanceStyle.kt` | `preferredColorScheme`, token sets | S | MVP | |
+| Profile and settings | `ui/profile/ProfileScreen.kt`, `ui/profile/ProfileViewModel.kt` | `Form` | M | MVP | MVP: name, units, theme, sport, auto-pause. The style comes with Liquid Glass. |
+| Language picker (System + 51) | `ui/components/LanguagePickerDialog.kt`, `util/LanguageManager.kt` | Row that opens the app's page in iOS Settings, where per-app language lives | S | MVP | No in-app switching. `UIPrefersShowingLanguageSettings` is meant to keep the language row visible there; UNVERIFIED until tried on a device. |
+| Theme mode and appearance style | `ui/theme/Theme.kt`, `data/model/ThemeMode.kt`, `data/model/AppearanceStyle.kt` | `preferredColorScheme`, token sets | S | MVP | The theme is in the MVP. The style is stored but has no control until Liquid Glass exists. |
 | Material You dynamic colour | `ui/theme/Theme.kt` | none | – | Android-only | iOS always uses the brand palette. |
 | Three app icons | `util/AppIconManager.kt`, `data/model/AppIconVariant.kt`, `app/src/main/AndroidManifest.xml` | `setAlternateIconName` | S | port later | iOS shows its own confirmation alert. |
 | Liquid Glass | `ui/theme/LiquidGlass.kt`, `ui/theme/LiquidGlassView.kt` | `glassEffect` / `GlassEffectContainer` on iOS 26+, `.ultraThinMaterial` below, solid when Reduce Transparency is on | M | port later | Chrome and controls only. The AGSL shader is not ported. |
@@ -475,7 +475,7 @@ Guideline source: [App Review Guidelines](https://developer.apple.com/app-store/
 - Plurals become catalog plural variations with the same categories. Lint reports 30 `MissingQuantity` and 10 `UnusedQuantity` cases; copy what exists, always require `other`, and print the gaps instead of inventing translations.
 - Fails if a language misses a key or its placeholders differ from English.
 
-**Gap:** about 71 English texts are hard-coded in Android's Kotlin UI (regex count, approximate) and have no key. On iOS they get new keys, English first. The same goes for the usage texts in `InfoPlist.xcstrings`. Open question 16.
+**Gap:** about 71 English texts are hard-coded in Android's Kotlin UI (regex count, approximate) and have no key. On iOS the English sentence itself is the key, so that it shows without a catalog entry, and it is translated later. So far: the hints and buttons for denied and approximate location in `LocationAccessView.swift`. The same goes for the usage texts in `InfoPlist.xcstrings`. Open question 16.
 
 **Right-to-left** (ar, fa, he, ur): SwiftUI mirrors layouts; keep the map and route drawing left-to-right, as Android does.
 

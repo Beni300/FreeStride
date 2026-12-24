@@ -82,6 +82,11 @@ final class Preferences {
         defaults.set(athleteName, forKey: Key.athleteName)
     }
 
+    func completeOnboarding(name: String) {
+        setAthleteName(name)
+        hasCompletedOnboarding = true
+    }
+
     func setWeeklyGoals(distanceMeters: Double, verticalMeters: Double) {
         weeklyDistanceGoalMeters = max(distanceMeters, 1000)
         weeklyVerticalGoalMeters = max(verticalMeters, 50)

@@ -29,7 +29,7 @@ targets:
       base:
         # Placeholder until the real bundle ID is chosen (porting plan, open question 9)
         PRODUCT_BUNDLE_IDENTIFIER: com.example.freestride
-        # No asset catalog yet
+        # No app icon yet
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
     info:
       path: App/Info.plist
@@ -38,6 +38,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # Otherwise iOS may hide the language row in Settings, and the app has none of its own
+        UIPrefersShowingLanguageSettings: true
         UIBackgroundModes: [location]
         NSLocationWhenInUseUsageDescription: FreeStride uses your location to record the route, distance and pace of your workouts, also while the screen is off.
         NSLocationTemporaryUsageDescriptionDictionary:

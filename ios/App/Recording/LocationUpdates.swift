@@ -1,5 +1,6 @@
 import CoreLocation
 import FreeStrideCore
+import Observation
 
 /// Where the recorder gets its GPS readings from.
 @MainActor
@@ -12,12 +13,30 @@ protocol LocationSource: AnyObject {
     func stop()
 }
 
-@MainActor
-final class LocationUpdates: NSObject, LocationSource, CLLocationManagerDelegate {
-    var onFixes: ([Fix]) -> Void = { _ in }
+enum LocationAccess: CaseIterable {
+    /// `denied` includes devices where location is off or restricted. iOS does not ask again after that.
+    case notAsked, denied, approximate, ready
 
-    private let manager: CLLocationManager
-    private var backgroundSession: CLBackgroundActivitySession?
+    init(_ status: CLAuthorizationStatus, _ accuracy: CLAccuracyAuthorization) {
+        switch status {
+        case .notDetermined: self = .notAsked
+        case .authorizedWhenInUse, .authorizedAlways: self = accuracy == .fullAccuracy ? .ready : .approximate
+        default: self = .denied
+        }
+    }
+}
+
+@MainActor
+@Observable
+final class LocationUpdates: NSObject, LocationSource, CLLocationManagerDelegate {
+    /// The entry of NSLocationTemporaryUsageDescriptionDictionary that explains the question.
+    static let purposeKey = "RecordWorkout"
+
+    private(set) var access = LocationAccess.notAsked
+    @ObservationIgnored var onFixes: ([Fix]) -> Void = { _ in }
+
+    @ObservationIgnored private let manager: CLLocationManager
+    @ObservationIgnored private var backgroundSession: CLBackgroundActivitySession?
 
     init(manager: CLLocationManager = CLLocationManager()) {
         self.manager = manager
@@ -27,11 +46,22 @@ final class LocationUpdates: NSObject, LocationSource, CLLocationManagerDelegate
         manager.activityType = .fitness
         // iOS would not resume by itself, and auto-pause needs the readings
         manager.pausesLocationUpdatesAutomatically = false
+        updateAccess()
     }
 
-    var canRecord: Bool {
-        let isAllowed = [.authorizedWhenInUse, .authorizedAlways].contains(manager.authorizationStatus)
-        return isAllowed && manager.accuracyAuthorization == .fullAccuracy
+    var canRecord: Bool { access == .ready }
+
+    /// Lets iOS ask the user. Has no effect once access is denied.
+    func requestAccess() {
+        if access == .approximate {
+            manager.requestTemporaryFullAccuracyAuthorization(withPurposeKey: Self.purposeKey)
+        } else {
+            manager.requestWhenInUseAuthorization()
+        }
+    }
+
+    private func updateAccess() {
+        access = LocationAccess(manager.authorizationStatus, manager.accuracyAuthorization)
     }
 
     func start() {
@@ -48,7 +78,12 @@ final class LocationUpdates: NSObject, LocationSource, CLLocationManagerDelegate
         backgroundSession = nil
     }
 
-    /// Called on the main thread, because the manager was created there.
+    /// Both are called on the main thread, because the manager was created there. This one also reports changes
+    /// made in Settings.
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        MainActor.assumeIsolated { updateAccess() }
+    }
+
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         let fixes = locations.map { Fix($0) }
         MainActor.assumeIsolated { onFixes(fixes) }

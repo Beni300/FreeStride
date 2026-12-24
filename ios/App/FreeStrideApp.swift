@@ -1,11 +1,14 @@
 import SwiftUI
 
-// TODO(ios-port): replace with RootView (onboarding or the four tabs) in Phase 3.
+// TODO(ios-port): create the store and the recorder here, and open freestride://record links, with the Record screen.
 @main
 struct FreeStrideApp: App {
+    @State private var preferences = Preferences()
+    @State private var location = LocationUpdates()
+
     var body: some Scene {
         WindowGroup {
-            Text(verbatim: "FreeStride")
+            RootView(preferences: preferences, location: location)
         }
     }
 }
