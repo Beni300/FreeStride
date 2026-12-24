@@ -91,4 +91,14 @@ public struct Workout: Hashable, Sendable {
         self.activity = activity
         self.points = points
     }
+
+    /// True if the point was recorded in this workout. Compared with every point, because an exported file
+    /// can start later than the workout when a privacy zone was cut off. GPX keeps seven decimals.
+    public func contains(_ point: TrackPoint) -> Bool {
+        points.contains { own in
+            own.timestampMillis == point.timestampMillis
+                && abs(own.coordinate.latitude - point.coordinate.latitude) < 0.000001
+                && abs(own.coordinate.longitude - point.coordinate.longitude) < 0.000001
+        }
+    }
 }
