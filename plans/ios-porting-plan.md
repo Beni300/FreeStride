@@ -324,7 +324,7 @@ shared/
 
 - **`flyover.html` stays in `app/src/main/assets/`.** Moving it would change the Android build. `project.yml` lists it as an iOS resource by relative path.
 - **Translations** stay in `app/src/main/res/values*`. The iOS catalog is generated, committed, and CI checks that regenerating it gives no diff.
-- **Fixtures:** Gradle adds `shared/fixtures` as a test resource directory. SwiftPM resources cannot sit outside the package, and symlinks are fragile on Windows, so Swift tests open the folder through a path relative to `#filePath`.
+- **Fixtures:** The Android test reads `shared/fixtures` by path, and Gradle lists it as a test input. SwiftPM resources cannot sit outside the package, and symlinks are fragile on Windows, so Swift tests open the folder through a path relative to `#filePath`.
 
 ### 5.2 Design tokens
 
@@ -543,14 +543,14 @@ Read from Apple's documentation data on 2026-12-24. "Minimum" is the iOS version
 |---|---|---|
 | 1 | `build(ios): add project skeleton and CI` — `project.yml`, empty app, `FreeStrideCore` with one test, `.gitignore`, `.github/workflows/ios.yml` | YAML parses; Android baseline unchanged |
 | – | **Checkpoint: the owner pushes; CI must be green before the port continues.** Repeated after every later commit or small batch | first real compile |
-| 2 | `test: add shared golden fixtures` — `shared/fixtures`, Gradle test resource folder, Android fixture test | Unit tests 52 → 52 + new ones |
+| 2 | `test: add shared golden fixtures` — `shared/fixtures`, Gradle test input, Android fixture test | Unit tests 52 → 52 + new ones |
 | 3 | `feat(ios): port geo and formatting` | Swift tests |
 | 4 | `feat(ios): port metrics and records` | fixtures |
 | 5 | `feat(ios): port auto-pause, lift and elevation tracking` | fixtures, cadence case |
 | 6 | `feat(ios): port GPX, goals, clipper, navigator, pistes` | fixtures |
 | 7 | `feat(ios): generate string catalog` | converter checks |
 | 8 | `feat(ios): add design tokens` | |
-| 9 | `feat(ios): add storage and preferences` | in-memory store, blob round trip, duplicate check |
+| 9 | `feat(ios): add storage and preferences` — workouts only; gear and privacy zones get their tables with their features | in-memory store, blob round trip, duplicate check |
 
 CI: runner pinned to `macos-26` with Xcode 26.6, both listed in the runner image's documentation. XcodeGen is not listed there, so the workflow installs a pinned version. The workflow is limited to changes under `ios/**`, `shared/**`, `app/src/main/assets/**` and `app/src/main/res/values*/**`. It runs `swift test` for core and `xcodebuild test` for the app.
 
