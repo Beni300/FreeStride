@@ -554,7 +554,7 @@ Read from Apple's documentation data on 2026-12-24. "Minimum" is the iOS version
 | 8 | `feat(ios): add design tokens` | |
 | 9 | `feat(ios): add storage and preferences` — workouts only; gear and privacy zones get their tables with their features | in-memory store, blob round trip, duplicate check |
 
-CI: runner pinned to `macos-26` with Xcode 26.6, both listed in the runner image's documentation. XcodeGen is not listed there, so the workflow installs a pinned version. The workflow is limited to changes under `ios/**`, `shared/**`, `app/src/main/assets/**` and `app/src/main/res/values*/**`. It runs `swift test` for core and `xcodebuild test` for the app, and uploads screenshots and an unsigned `.ipa` for sideloading.
+CI: runner pinned to `macos-15`; the workflow picks the newest installed Xcode 26 and an iPhone 17 simulator. XcodeGen is not part of the image, so the workflow installs a pinned version. The workflow is limited to changes under `ios/**`, `shared/**`, `app/src/main/assets/**` and `app/src/main/res/values*/**`. It runs `swift test` for core and `xcodebuild test` for the app, and uploads screenshots and an unsigned `.ipa` for sideloading.
 
 CI is the only compiler available without a Mac, and it runs only on pushed commits. Each push is made by the owner. Pushing to `main` also triggers the docs deployment, as it does today.
 

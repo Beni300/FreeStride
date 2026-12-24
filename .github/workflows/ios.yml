@@ -17,9 +17,6 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-
 defaults:
   run:
     shell: bash # with pipefail, so a failing build is not hidden by tee
@@ -29,14 +26,40 @@ jobs:
   # so that one push shows every problem.
   test:
     name: Core and app tests
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 60
     env:
       XCODEGEN_VERSION: "2.49.1"
       XCODEGEN_SHA256: 85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
     steps:
       - uses: actions/checkout@v4
-      - run: swift --version
+      # The image has several versions and uses an older one by default
+      - name: Select Xcode 26 and a simulator
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$xcode" ]; then
+            echo "::error::Xcode 26 is not installed. Found: $(ls -d /Applications/Xcode*.app 2>/dev/null | xargs)"
+            exit 1
+          fi
+          export DEVELOPER_DIR="$xcode/Contents/Developer"
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          echo "Using $xcode"
+          swift --version
+
+          devices=$(xcrun simctl list devices available)
+          # The newest iOS is listed last
+          device=$(grep -E "^ *iPhone 17 \(" <<< "$devices" | tail -n 1 || true)
+          if [ -z "$device" ]; then
+            device=$(grep -m 1 -E "^ *iPhone " <<< "$devices" || true)
+          fi
+          udid=$(grep -oE "[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}" <<< "$device" || true)
+          if [ -z "$udid" ]; then
+            echo "::error::No iPhone simulator is available"
+            echo "$devices"
+            exit 1
+          fi
+          echo "Using $device"
+          echo "SIM_DEST=platform=iOS Simulator,id=$udid" >> "$GITHUB_ENV"
       - name: Test core package
         run: swift test --package-path ios/FreeStrideCore 2>&1 | tee core.log
       - name: Check that the string catalog is up to date
@@ -60,7 +83,7 @@ jobs:
           xcodebuild test \
             -project ios/FreeStride.xcodeproj \
             -scheme FreeStride \
-            -destination "platform=iOS Simulator,name=iPhone 17,OS=26.5" \
+            -destination "$SIM_DEST" \
             -derivedDataPath "$RUNNER_TEMP/derived" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee app.log
       - name: Upload screenshots
@@ -80,7 +103,7 @@ jobs:
             -destination "generic/platform=iOS" \
             -derivedDataPath "$RUNNER_TEMP/derived" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee ipa.log
-          mkdir Payload
+          mkdir -p Payload
           cp -R "$RUNNER_TEMP/derived/Build/Products/Release-iphoneos/FreeStride.app" Payload/
           # Without it the app would crash at launch, but only on an iPhone
           test -d Payload/FreeStride.app/Frameworks/MapLibre.framework
