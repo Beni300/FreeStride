@@ -57,10 +57,13 @@ import com.example.freestride.data.model.MapLayer
 import com.example.freestride.ui.theme.BrandObsidian
 import com.example.freestride.ui.theme.FinishCoral
 import com.example.freestride.ui.theme.GlassRenderMode
+import com.example.freestride.ui.theme.LiquidGlassBackdropCache
 import com.example.freestride.ui.theme.LiquidGlassSurface
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.ui.theme.StartGreen
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
 import org.osmdroid.tileprovider.tilesource.XYTileSource
@@ -69,6 +72,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
@@ -196,6 +200,14 @@ private fun createDotDrawable(
     }
 }
 
+private fun routeLine(mapView: MapView, color: Color, widthPx: Float) = Polyline(mapView).apply {
+    outlinePaint.strokeCap = Paint.Cap.ROUND
+    outlinePaint.strokeJoin = Paint.Join.ROUND
+    outlinePaint.strokeWidth = widthPx
+    outlinePaint.color = color.toArgb()
+    outlinePaint.isAntiAlias = true
+}
+
 @Composable
 fun OsmMapView(
     routePoints: List<Pair<Double, Double>>,
@@ -208,13 +220,20 @@ fun OsmMapView(
     followUser: Boolean = false,
     fitRouteBounds: Boolean = false,
     recenterTrigger: Int = 0,
-    claimTouches: Boolean = false
+    claimTouches: Boolean = false,
+    fitTargetTrigger: Int = 0,
+    waypoints: List<Pair<Double, Double>> = emptyList(),
+    onMapTap: ((Double, Double) -> Unit)? = null,
+    onWaypointMoved: (Int, Double, Double) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val darkFilter = remember { createDarkModeFilter() }
     val latestTrigger by rememberUpdatedState(recenterTrigger)
+    val latestOnMapTap by rememberUpdatedState(onMapTap)
+    val latestOnWaypointMoved by rememberUpdatedState(onWaypointMoved)
+    val accent = LocalAccent.current
 
     // Keep map tiles and route geometry strictly LTR even in RTL locales
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -249,35 +268,55 @@ fun OsmMapView(
         ) { createMapView(doubleArrayOf(48.8566, 2.3522, 15.5)) }
         val hasCenteredOnce = rememberSaveable { booleanArrayOf(false) }
 
-        // Two-layer glowing active route polyline: soft outer halo (#443B9EFF) + crisp inner core (#E8F4FF)
-        val haloPolyline = remember(mapView) {
-            Polyline(mapView).apply {
-                outlinePaint.strokeCap = Paint.Cap.ROUND
-                outlinePaint.strokeJoin = Paint.Join.ROUND
-                outlinePaint.strokeWidth = 24f
-                outlinePaint.color = android.graphics.Color.argb(0x44, 0x3B, 0x9E, 0xFF)
-                outlinePaint.isAntiAlias = true
-            }
+        // Recorded track: solid accent on a dark casing, so it stands out on street, dark and satellite maps
+        val trackPolylines = remember(mapView, accent) {
+            listOf(
+                routeLine(mapView, BrandObsidian.copy(alpha = 0.72f), 17f),
+                routeLine(mapView, accent.vivid, 10f)
+            )
         }
 
-        val corePolyline = remember(mapView) {
-            Polyline(mapView).apply {
-                outlinePaint.strokeCap = Paint.Cap.ROUND
-                outlinePaint.strokeJoin = Paint.Join.ROUND
-                outlinePaint.strokeWidth = 9.5f
-                outlinePaint.color = android.graphics.Color.rgb(0xE8, 0xF4, 0xFF)
-                outlinePaint.isAntiAlias = true
-            }
+        // Guide route: a pale ribbon with accent dashes, never mistaken for the recorded track
+        val guidePolylines = remember(mapView, accent) {
+            listOf(
+                routeLine(mapView, BrandObsidian.copy(alpha = 0.55f), 16f),
+                routeLine(mapView, Color.White.copy(alpha = 0.92f), 12f),
+                routeLine(mapView, accent.onLight, 6f).apply {
+                    outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 16f), 0f)
+                }
+            )
         }
 
-        val targetPolyline = remember(mapView) {
-            Polyline(mapView).apply {
-                outlinePaint.strokeCap = Paint.Cap.ROUND
-                outlinePaint.strokeJoin = Paint.Join.ROUND
-                outlinePaint.strokeWidth = 7f
-                outlinePaint.color = android.graphics.Color.argb(150, 198, 255, 0)
-                outlinePaint.pathEffect = DashPathEffect(floatArrayOf(18f, 14f), 0f)
-                outlinePaint.isAntiAlias = true
+        val tapOverlay = remember(mapView) {
+            MapEventsOverlay(object : MapEventsReceiver {
+                override fun singleTapConfirmedHelper(p: GeoPoint): Boolean {
+                    val onTap = latestOnMapTap ?: return false
+                    onTap(p.latitude, p.longitude)
+                    return true
+                }
+
+                override fun longPressHelper(p: GeoPoint): Boolean = false
+            })
+        }
+
+        // Kept across updates so a drag in progress survives a redraw
+        val waypointMarkers = remember(mapView, waypoints, accent) {
+            val isLoop = waypoints.size > 2 && waypoints.first() == waypoints.last()
+            (if (isLoop) waypoints.dropLast(1) else waypoints).mapIndexed { index, point ->
+                Marker(mapView).apply {
+                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                    position = GeoPoint(point.first, point.second)
+                    icon = createDotDrawable(context, if (index == 0) StartGreen.toArgb() else accent.onLight.toArgb(), sizeDp = 22)
+                    setInfoWindow(null)
+                    setOnMarkerClickListener { _, _ -> true }
+                    isDraggable = true
+                    setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
+                        override fun onMarkerDragStart(marker: Marker) = Unit
+                        override fun onMarkerDrag(marker: Marker) = Unit
+                        override fun onMarkerDragEnd(marker: Marker) =
+                            latestOnWaypointMoved(index, marker.position.latitude, marker.position.longitude)
+                    })
+                }
             }
         }
 
@@ -314,6 +353,8 @@ fun OsmMapView(
             object {
                 var lastRecenterTrigger = recenterTrigger
                 var lastRouteSize = -1
+                var lastFitTargetTrigger = 0
+                var lastLines: List<Any> = emptyList()
                 var lastMapLayer: MapLayer? = mapLayer
             }
         }
@@ -352,10 +393,12 @@ fun OsmMapView(
 
                 map.overlays.clear()
 
-                // Faint dashed breadcrumb target route
-                if (targetRoutePoints.size >= 2) {
-                    targetPolyline.setPoints(targetRoutePoints.map { GeoPoint(it.first, it.second) })
-                    map.overlays.add(targetPolyline)
+                val targetGeoPoints = targetRoutePoints.map { GeoPoint(it.first, it.second) }
+                if (targetGeoPoints.size >= 2) {
+                    guidePolylines.forEach {
+                        it.setPoints(targetGeoPoints)
+                        map.overlays.add(it)
+                    }
                 }
 
                 // Dimmed dashed ski lift segments
@@ -374,10 +417,10 @@ fun OsmMapView(
 
                 val geoPoints = routePoints.map { GeoPoint(it.first, it.second) }
                 if (geoPoints.size >= 2) {
-                    haloPolyline.setPoints(geoPoints)
-                    corePolyline.setPoints(geoPoints)
-                    map.overlays.add(haloPolyline)
-                    map.overlays.add(corePolyline)
+                    trackPolylines.forEach {
+                        it.setPoints(geoPoints)
+                        map.overlays.add(it)
+                    }
                 }
 
                 if (showStartFinishMarkers && geoPoints.isNotEmpty()) {
@@ -392,6 +435,24 @@ fun OsmMapView(
                 if (currentLocation != null) {
                     liveMarker.position = GeoPoint(currentLocation.first, currentLocation.second)
                     map.overlays.add(liveMarker)
+                }
+
+                // Above the lines, which would otherwise swallow taps, and below the draggable waypoints
+                if (onMapTap != null) map.overlays.add(tapOverlay)
+                map.overlays.addAll(waypointMarkers)
+
+                if (fitTargetTrigger != lastState.lastFitTargetTrigger && targetGeoPoints.size >= 2) {
+                    lastState.lastFitTargetTrigger = fitTargetTrigger
+                    hasCenteredOnce[0] = true
+                    val bounds = BoundingBox.fromGeoPointsSafe(targetGeoPoints)
+                    // Room below, where the planner's card covers the map
+                    val bbox = BoundingBox(
+                        bounds.latNorth + bounds.latitudeSpan * 0.25,
+                        bounds.lonEast,
+                        bounds.latSouth - bounds.latitudeSpan * 0.9,
+                        bounds.lonWest
+                    )
+                    map.post { runCatching { map.zoomToBoundingBox(bbox, true, 160) } }
                 }
 
                 val shouldRecenter = latestTrigger != lastState.lastRecenterTrigger
@@ -421,6 +482,11 @@ fun OsmMapView(
                     }
                 }
 
+                val lines = listOf(routePoints, targetRoutePoints, waypoints, accent)
+                if (lines != lastState.lastLines) {
+                    lastState.lastLines = lines
+                    LiquidGlassBackdropCache.refreshBehind(map)
+                }
                 map.invalidate()
             }
         )
@@ -447,8 +513,7 @@ fun MapLayerSwitcherButton(
                 cornerRadius = 22.dp,
                 blurRadius = 1.2.dp,
                 refractionHeight = 14.dp,
-                refractionStrength = 18.dp,
-                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
+                refractionStrength = 18.dp
             ) {
                 Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                     Icon(
@@ -564,8 +629,7 @@ fun MapAttributionBadge(
                 cornerRadius = 14.dp,
                 blurRadius = 1.2.dp,
                 refractionHeight = 10.dp,
-                refractionStrength = 18.dp,
-                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
+                refractionStrength = 18.dp
             ) {
                 Text(
                     text = mapLayer.attribution,

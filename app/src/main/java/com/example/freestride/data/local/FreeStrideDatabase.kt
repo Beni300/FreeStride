@@ -13,9 +13,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         TrackPointEntity::class,
         GearEntity::class,
         PrivacyZoneEntity::class,
-        OfflineRegionEntity::class
+        OfflineRegionEntity::class,
+        PlannedRouteEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class FreeStrideDatabase : RoomDatabase() {
@@ -23,6 +24,7 @@ abstract class FreeStrideDatabase : RoomDatabase() {
     abstract fun gearDao(): GearDao
     abstract fun privacyZoneDao(): PrivacyZoneDao
     abstract fun offlineRegionDao(): OfflineRegionDao
+    abstract fun plannedRouteDao(): PlannedRouteDao
 
     companion object {
         @Volatile
@@ -101,6 +103,26 @@ abstract class FreeStrideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS planned_routes (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        name TEXT NOT NULL,
+                        sportType TEXT NOT NULL,
+                        waypoints TEXT NOT NULL,
+                        legs TEXT NOT NULL,
+                        elevations TEXT NOT NULL,
+                        distanceMeters REAL NOT NULL,
+                        elevationGainMeters REAL NOT NULL,
+                        createdAtMillis INTEGER NOT NULL
+                    )
+                    """.trimIndent()
+                )
+            }
+        }
+
         fun getInstance(context: Context): FreeStrideDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -108,7 +130,7 @@ abstract class FreeStrideDatabase : RoomDatabase() {
                     FreeStrideDatabase::class.java,
                     "freestride.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }

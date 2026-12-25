@@ -79,6 +79,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -92,8 +94,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.freestride.R
 import com.example.freestride.ui.components.AnimatedStickRunner
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.ExternalBackdropSource
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassBackdropCache
@@ -101,6 +103,7 @@ import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalExternalBackdropSource
 import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.util.FormatUtils
+import java.util.Locale
 import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.util.concurrent.Executors
@@ -164,18 +167,20 @@ fun FlyoverScreen(
         }
     }
 
+    val accentHex = String.format(Locale.US, "#%06X", LocalAccent.current.vivid.toArgb() and 0xFFFFFF)
     fun pushRouteToWebView(wv: WebView?) {
         if (wv == null || !pageLoaded || uiState.points.size < 2) return
         val json = FlyoverPayloadBuilder.buildJson(
             points = uiState.points,
             layer = if (isTerrainLayer) "terrain" else "satellite",
-            isDark = true
+            isDark = true,
+            accentHex = accentHex
         )
         val quoted = JSONObject.quote(json)
         wv.evaluateJavascript("window.flyoverApi && window.flyoverApi.loadRoute($quoted);", null)
     }
 
-    LaunchedEffect(pageLoaded, uiState.points) {
+    LaunchedEffect(pageLoaded, uiState.points, accentHex) {
         pushRouteToWebView(webViewHolder.get())
     }
 
@@ -213,7 +218,7 @@ fun FlyoverScreen(
         when {
             uiState.isLoading -> {
                 CircularProgressIndicator(
-                    color = BrandVoltLime,
+                    color = LocalAccent.current.vivid,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -238,7 +243,7 @@ fun FlyoverScreen(
                     )
                     Button(
                         onClick = onBack,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandVoltLime, contentColor = BrandObsidian),
+                        colors = ButtonDefaults.buttonColors(containerColor = LocalAccent.current.vivid, contentColor = LocalAccent.current.onVivid),
                         shape = CircleShape
                     ) {
                         Text(stringResource(R.string.action_done), fontWeight = FontWeight.Bold)
@@ -392,7 +397,7 @@ fun FlyoverScreen(
                             Text(
                                 text = stringResource(R.string.flyover_title),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = BrandVoltLime,
+                                color = Color.White.copy(alpha = 0.85f),
                                 maxLines = 1
                             )
                         }
@@ -459,22 +464,14 @@ fun FlyoverScreen(
                             Icon(
                                 imageVector = Icons.Rounded.ViewInAr,
                                 contentDescription = null,
-                                tint = when {
-                                    isOrbitMode && !useGlass -> BrandObsidian
-                                    isOrbitMode -> BrandVoltLime
-                                    else -> Color.White
-                                },
+                                tint = if (isOrbitMode && !useGlass) BrandObsidian else Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = stringResource(if (isOrbitMode) R.string.flyover_orbit else R.string.flyover_follow),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = when {
-                                    isOrbitMode && !useGlass -> BrandObsidian
-                                    isOrbitMode -> BrandVoltLime
-                                    else -> Color.White
-                                },
+                                color = if (isOrbitMode && !useGlass) BrandObsidian else Color.White,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -501,22 +498,14 @@ fun FlyoverScreen(
                             Icon(
                                 imageVector = Icons.Rounded.LocationCity,
                                 contentDescription = null,
-                                tint = when {
-                                    showBuildings && !useGlass -> BrandObsidian
-                                    showBuildings -> BrandVoltLime
-                                    else -> Color.White
-                                },
+                                tint = if (showBuildings && !useGlass) BrandObsidian else Color.White,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
                                 text = stringResource(R.string.flyover_buildings),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = when {
-                                    showBuildings && !useGlass -> BrandObsidian
-                                    showBuildings -> BrandVoltLime
-                                    else -> Color.White
-                                },
+                                color = if (showBuildings && !useGlass) BrandObsidian else Color.White,
                                 maxLines = 1,
                                 softWrap = false
                             )
@@ -629,7 +618,7 @@ fun FlyoverScreen(
                                     Icon(
                                         imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = null,
-                                        tint = if (useGlass) BrandVoltLime else BrandObsidian,
+                                        tint = if (useGlass) Color.White else BrandObsidian,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Text(
@@ -665,11 +654,7 @@ fun FlyoverScreen(
                                                 text = "${mult}x",
                                                 style = MaterialTheme.typography.labelLarge,
                                                 fontWeight = FontWeight.Bold,
-                                                color = when {
-                                                    selected && !useGlass -> BrandObsidian
-                                                    selected -> BrandVoltLime
-                                                    else -> Color.White
-                                                }
+                                                color = if (selected && !useGlass) BrandObsidian else Color.White
                                             )
                                         }
                                     }
@@ -785,7 +770,7 @@ fun FlyoverScreen(
                                 }
                             },
                             shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(containerColor = BrandVoltLime, contentColor = BrandObsidian)
+                            colors = ButtonDefaults.buttonColors(containerColor = LocalAccent.current.vivid, contentColor = LocalAccent.current.onVivid)
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.size(6.dp))
@@ -867,7 +852,7 @@ private class BackdropFramePump(private val source: ExternalBackdropSource) {
 }
 
 /**
- * Single custom timeline scrubber: one track, one #C6FF00 fill, one circular thumb.
+ * Single custom timeline scrubber: one track, one accent fill, one circular thumb.
  */
 @Composable
 private fun FlyoverScrubber(
@@ -881,6 +866,7 @@ private fun FlyoverScrubber(
     val latestOnSeekStart by rememberUpdatedState(onSeekStart)
     val latestOnSeek by rememberUpdatedState(onSeek)
     val latestOnSeekEnd by rememberUpdatedState(onSeekEnd)
+    val accent = LocalAccent.current.vivid
     Box(
         modifier = modifier
             .height(28.dp)
@@ -924,11 +910,11 @@ private fun FlyoverScrubber(
                 size = Size(usableW, trackH),
                 cornerRadius = CornerRadius(trackH * 0.5f, trackH * 0.5f)
             )
-            // Single volt-lime progress fill
+            // Single accent progress fill
             val fillW = (thumbX - thumbR).coerceAtLeast(0f)
             if (fillW > 0.5f) {
                 drawRoundRect(
-                    color = BrandVoltLime,
+                    color = accent,
                     topLeft = Offset(thumbR, cy - trackH * 0.5f),
                     size = Size(fillW, trackH),
                     cornerRadius = CornerRadius(trackH * 0.5f, trackH * 0.5f)
@@ -936,7 +922,7 @@ private fun FlyoverScrubber(
             }
             // Single circular thumb with crisp white outer ring
             drawCircle(
-                color = BrandVoltLime,
+                color = accent,
                 radius = thumbR,
                 center = Offset(thumbX, cy)
             )
@@ -1001,11 +987,11 @@ private fun FlyoverOverlayPill(
             refractionHeight = if (isCard) 22.dp else 16.dp,
             refractionStrength = if (isCard) 24.dp else 18.dp,
             surfaceTint = if (isActive) {
-                BrandVoltLime.copy(alpha = 0.28f)
+                LocalAccent.current.vivid.copy(alpha = 0.28f).compositeOver(BrandObsidian.copy(alpha = 0.45f)) // white labels
             } else {
                 BrandObsidian.copy(alpha = 0.28f)
             },
-            rimColor = if (isActive) BrandVoltLime else Color.White.copy(alpha = 0.34f),
+            rimColor = if (isActive) LocalAccent.current.vivid else Color.White.copy(alpha = 0.34f),
             rimWidth = if (isActive) 1.3.dp else 1.dp,
             depthEffect = isCard,
             defaultColor = BrandObsidian.copy(alpha = 0.35f),
@@ -1017,7 +1003,7 @@ private fun FlyoverOverlayPill(
         Surface(
             modifier = modifier,
             shape = shape,
-            color = if (isActive) BrandVoltLime else BrandObsidian.copy(alpha = 0.88f),
+            color = if (isActive) LocalAccent.current.vivid else BrandObsidian.copy(alpha = 0.88f),
             shadowElevation = 4.dp
         ) {
             content()

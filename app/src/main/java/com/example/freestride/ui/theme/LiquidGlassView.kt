@@ -58,6 +58,10 @@ private object SharedLiquidGlassShader {
  * to skip GPU blur & AGSL shader updates completely when the backdrop and sensors are static.
  */
 object LiquidGlassDirtyHash {
+    /** Reaches both edges, so a late map tile showing only along one of them is still noticed. */
+    private fun gridPoint(index: Int, count: Int, size: Int): Int =
+        index * (size - 1) / (count - 1).coerceAtLeast(1)
+
     fun compute(
         pixels: IntArray,
         width: Int,
@@ -73,10 +77,10 @@ object LiquidGlassDirtyHash {
         val safeCols = cols.coerceAtLeast(1)
         val safeRows = rows.coerceAtLeast(1)
         for (ry in 0 until safeRows) {
-            val y = (((ry + 0.5f) / safeRows) * height).toInt().coerceIn(0, height - 1)
+            val y = gridPoint(ry, safeRows, height)
             val rowOffset = y * width
             for (cx in 0 until safeCols) {
-                val x = (((cx + 0.5f) / safeCols) * width).toInt().coerceIn(0, width - 1)
+                val x = gridPoint(cx, safeCols, width)
                 val idx = rowOffset + x
                 if (idx in pixels.indices) {
                     val argb = pixels[idx]
@@ -112,9 +116,9 @@ object LiquidGlassDirtyHash {
         val safeCols = cols.coerceAtLeast(1)
         val safeRows = rows.coerceAtLeast(1)
         for (ry in 0 until safeRows) {
-            val y = (top + (((ry + 0.5f) / safeRows) * height).toInt()).coerceIn(0, maxY)
+            val y = (top + gridPoint(ry, safeRows, height)).coerceIn(0, maxY)
             for (cx in 0 until safeCols) {
-                val x = (left + (((cx + 0.5f) / safeCols) * width).toInt()).coerceIn(0, maxX)
+                val x = (left + gridPoint(cx, safeCols, width)).coerceIn(0, maxX)
                 val argb = bitmap.getPixel(x, y)
                 h = h xor (argb.toLong() and 0xFFFFFFFFL)
                 h *= prime
@@ -384,6 +388,11 @@ internal object LiquidGlassBackdropCache {
         }
     }
 
+    /** For changes too thin for the sparse pixel check to notice, such as a route line leaving the map behind the glass. */
+    fun refreshBehind(view: View) {
+        entries[view.rootView]?.views?.forEach { it.requestBackdropRefresh() }
+    }
+
     private class RootEntry(root: View) {
         val rootRef = WeakReference(root)
         val views: MutableSet<LiquidGlassView> = Collections.newSetFromMap(WeakHashMap())
@@ -475,11 +484,13 @@ internal object LiquidGlassBackdropCache {
         if (now < entry.transitionActiveUntilMs && (now - entry.lastTransitionCaptureMs) < TRANSITION_THROTTLE_MS) {
             return
         }
-        if (now - entry.lastCaptureMs < MIN_CAPTURE_INTERVAL_MS) {
-            return
-        }
         val root = entry.rootRef.get() ?: run {
             releaseRoot(null, entry)
+            return
+        }
+        if (now - entry.lastCaptureMs < MIN_CAPTURE_INTERVAL_MS) {
+            // Try again next frame, or the last map tiles to load would never reach the glass
+            if (entry.views.any { it.shouldCaptureFromShared() }) root.postInvalidateOnAnimation()
             return
         }
         val rw = root.width
@@ -612,7 +623,7 @@ class ExternalBackdropSource {
  * - Stage A: Single-pass shared downscaled software `Canvas` capture of `rootView` via
  *   [LiquidGlassBackdropCache], with strict `activeCaptureDepth` recursion guard (zero hall-of-mirrors).
  * - Stage B: Sparse `6×5` pixel-grid + sensor/motion dirty hash check (short-circuits GPU work when static).
- * - Stage C: Light Gaussian GPU blur (`RenderEffect.createBlurEffect`) applied directly to the view (API 31+).
+ * - Stage C: Gaussian GPU blur (`RenderEffect.createBlurEffect`) applied directly to the view (API 31+).
  * - Stage D: Single-pass AGSL `RuntimeShader` refraction + Fresnel + motion-only 7-band dispersion
  *   chained via `RenderEffect.createChainEffect(material, blurEffect)` via `setRenderEffect(...)` (API 33+).
  */
@@ -751,10 +762,6 @@ class LiquidGlassView(context: Context) : View(context) {
     private val bitmapPaint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
     private val fallbackFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val fallbackRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 2f
-    }
 
     private var lastHash: Long = 0L
     private var hasSlice: Boolean = false
@@ -1037,9 +1044,8 @@ class LiquidGlassView(context: Context) : View(context) {
         if (key == lastEffectKey) return
         lastEffectKey = key
 
-        // Stage C — Light GPU blur (clamped 1.5–6.5 px) preserving street labels & colors
-        val safeBlur = blurRadiusPx.coerceIn(1.5f, 6.5f)
-        val blurEffect = RenderEffect.createBlurEffect(safeBlur, safeBlur, Shader.TileMode.CLAMP)
+        // Stage C — GPU blur
+        val blurEffect = RenderEffect.createBlurEffect(blurRadiusPx, blurRadiusPx, Shader.TileMode.CLAMP)
 
         // Stage D — Single-pass AGSL RuntimeShader chained onto blur (API 33+)
         val shader = refractionShader
@@ -1095,10 +1101,10 @@ class LiquidGlassView(context: Context) : View(context) {
         ) {
             canvas.drawBitmap(slice, null, drawRectF, bitmapPaint)
         } else {
-            // API < 31 / Battery Saver / High Contrast / software canvas frosted fallback
+            // API < 31 / High Contrast / software canvas frosted fallback
             clipPath.reset()
             clipPath.addRoundRect(drawRectF, effectiveCorner, effectiveCorner, Path.Direction.CW)
-            val fallbackAlpha = maxOf(Color.alpha(tintColor), 218)
+            val fallbackAlpha = maxOf(Color.alpha(tintColor), 235)
             fallbackFillPaint.color = Color.argb(
                 fallbackAlpha,
                 Color.red(tintColor),
@@ -1106,12 +1112,6 @@ class LiquidGlassView(context: Context) : View(context) {
                 Color.blue(tintColor)
             )
             canvas.drawPath(clipPath, fallbackFillPaint)
-            fallbackRimPaint.color = if (isDarkMode) 0x48FFFFFF else 0xCCFFFFFF.toInt()
-            canvas.drawRoundRect(
-                1f, 1f, width - 1f, height - 1f,
-                effectiveCorner, effectiveCorner,
-                fallbackRimPaint
-            )
         }
         hasDrawnCurrentEffect = true
     }

@@ -20,14 +20,17 @@ FreeStride only asks for permissions needed to record your workouts reliably:
 
 Open **Profile → Appearance** to switch instantly between:
 
-- **Liquid Glass (API 33+ full AGSL refraction):** Crystal-clear translucent controls that bend and refract the map beneath them. Automatically falls back cleanly on older Android versions, Battery Saver, or high-contrast accessibility modes.
-- **Standard (Material 3 Expressive):** High-contrast obsidian & volt-lime Material 3 Expressive containers and spring motion.
+- **Liquid Glass (API 33+ full AGSL refraction):** Crystal-clear translucent controls that bend and refract the map beneath them, also on Battery Saver. Android 11 and older get a clean, nearly opaque fallback.
+- **Frosted Glass:** The same controls with a stronger blur and a denser tint, for easier reading over busy maps. Battery Saver keeps the blur without the refraction.
+- **Standard (Material 3 Expressive):** High-contrast Material 3 Expressive containers and spring motion.
+
+Pick an **accent color** in the same place; *Wallpaper* follows your Material You colors on Android 12 and newer.
 
 You can also pick from **3 launcher icons** (*Obsidian*, *Liquid Glass*, and *Alpine Blue*) and **50+ languages** right inside Appearance.
 
 ## 4. Optional Google Sign-In & Drive Backup
 
-FreeStride works completely offline out of the box. If you build from source and want optional Google Sign-In + private `appDataFolder` Drive backups:
+FreeStride records and stores workouts completely offline out of the box. If you build from source and want optional Google Sign-In + private `appDataFolder` Drive backups:
 
 1. Create a **Web application** OAuth 2.0 Client ID in Google Cloud Console (and register your package name `com.example.freestride` + SHA-1 fingerprint on an Android OAuth client).
 2. Add your Web Client ID to `local.properties` (gitignored):

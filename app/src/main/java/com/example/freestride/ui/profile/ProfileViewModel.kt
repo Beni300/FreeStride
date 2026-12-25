@@ -18,6 +18,7 @@ import com.example.freestride.data.local.PrivacyZoneEntity
 import com.example.freestride.data.local.UserPreferences
 import com.example.freestride.data.local.UserPreferencesRepository
 import com.example.freestride.data.model.AppIconVariant
+import com.example.freestride.data.model.AccentColor
 import com.example.freestride.data.model.AppearanceStyle
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.ThemeMode
@@ -91,6 +92,10 @@ class ProfileViewModel(
 
     fun setAppearanceStyle(style: AppearanceStyle) {
         viewModelScope.launch { userPreferencesRepository.setAppearanceStyle(style) }
+    }
+
+    fun setAccentColor(accent: AccentColor) {
+        viewModelScope.launch { userPreferencesRepository.setAccentColor(accent) }
     }
 
     fun setPreferredSport(sportType: SportType) {

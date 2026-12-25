@@ -68,9 +68,9 @@ import com.example.freestride.ui.components.SymmetricalSegmentedPill
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
 import com.example.freestride.util.LanguageManager
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandDarkSlate
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 
 @Composable
 fun OnboardingScreen(
@@ -86,8 +86,8 @@ fun OnboardingScreen(
     val bgColor = if (isDark) BrandObsidian else MaterialTheme.colorScheme.background
     val cardColor = if (isDark) BrandDarkSlate else MaterialTheme.colorScheme.surfaceContainerLow
     val trackColor = if (isDark) Color(0xFF14171C) else MaterialTheme.colorScheme.surfaceContainerHigh
-    val selectedPillColor = if (isDark) BrandVoltLime else MaterialTheme.colorScheme.primary
-    val selectedPillContent = if (isDark) BrandObsidian else MaterialTheme.colorScheme.onPrimary
+    val selectedPillColor = if (isDark) LocalAccent.current.vivid else MaterialTheme.colorScheme.primary
+    val selectedPillContent = if (isDark) LocalAccent.current.onVivid else MaterialTheme.colorScheme.onPrimary
 
     Box(
         modifier = modifier
@@ -116,7 +116,7 @@ fun OnboardingScreen(
                         .background(BrandObsidian)
                         .border(
                             width = 1.dp,
-                            color = BrandVoltLime.copy(alpha = if (isDark) 0.35f else 0.15f),
+                            color = LocalAccent.current.vivid.copy(alpha = if (isDark) 0.35f else 0.15f),
                             shape = RoundedCornerShape(24.dp)
                         ),
                     contentAlignment = Alignment.Center
@@ -164,7 +164,7 @@ fun OnboardingScreen(
                             imageVector = if (uiState.authProvider == "google") Icons.Rounded.CheckCircle
                             else Icons.Rounded.AccountCircle,
                             contentDescription = null,
-                            tint = if (uiState.authProvider == "google") BrandVoltLime
+                            tint = if (uiState.authProvider == "google") LocalAccent.current.vivid
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -245,7 +245,7 @@ fun OnboardingScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Info,
                                     contentDescription = null,
-                                    tint = if (isDark) BrandVoltLime else MaterialTheme.colorScheme.primary,
+                                    tint = if (isDark) LocalAccent.current.vivid else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
@@ -374,8 +374,8 @@ fun OnboardingScreen(
                 enabled = !uiState.isSaving,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = BrandVoltLime,
-                    contentColor = BrandObsidian
+                    containerColor = LocalAccent.current.vivid,
+                    contentColor = LocalAccent.current.onVivid
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

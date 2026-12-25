@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.freestride.ui.theme.accentChipColors
 import com.example.freestride.R
 import com.example.freestride.data.local.GearEntity
 import com.example.freestride.data.model.LiveTrackingState
@@ -164,6 +165,7 @@ fun SaveWorkoutSheet(
                                 selected = selectedGearId == null,
                                 onClick = { selectedGearId = null },
                                 label = { Text(stringResource(R.string.label_none)) },
+                                colors = accentChipColors(),
                                 shape = CircleShape
                             )
                         }
@@ -172,6 +174,7 @@ fun SaveWorkoutSheet(
                                 selected = selectedGearId == gear.id,
                                 onClick = { selectedGearId = gear.id },
                                 label = { Text(gear.name) },
+                                colors = accentChipColors(),
                                 shape = CircleShape
                             )
                         }

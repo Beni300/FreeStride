@@ -1,0 +1,131 @@
+package com.example.freestride.util
+
+import com.example.freestride.data.model.SportType
+import java.util.Locale
+import kotlin.math.roundToInt
+
+typealias LatLon = Pair<Double, Double>
+
+enum class LegKind(val code: Char) {
+    PENDING('P'), // straight for now, waiting for the routing service
+    SNAPPED('S'),
+    STRAIGHT('L'), // straight on purpose: snapping is off, or there is no path nearby
+    OFFLINE('O'), // straight because the routing service could not be reached; worth a retry
+    FIXED('F') // imported geometry, never re-routed
+}
+
+data class RouteLeg(val points: List<LatLon>, val kind: LegKind) {
+    companion object {
+        fun straight(from: LatLon, to: LatLon, kind: LegKind) = RouteLeg(listOf(from, to), kind)
+    }
+}
+
+object RoutePlanning {
+    private const val MAX_PROFILE_SAMPLES = 400
+    private const val SAMPLE_SPACING_METERS = 20.0
+    private const val SMOOTHING_METERS = 100.0
+
+    /** Smaller rises are mostly buildings and trees in the terrain model, not climbing. */
+    private const val ELEVATION_HYSTERESIS_METERS = 5.0
+
+    fun joinLegs(legs: List<RouteLeg>): List<LatLon> {
+        val out = ArrayList<LatLon>()
+        legs.forEach { leg -> leg.points.forEach { if (out.lastOrNull() != it) out.add(it) } }
+        return out
+    }
+
+    fun cumulativeMeters(points: List<LatLon>): DoubleArray {
+        val out = DoubleArray(points.size)
+        for (i in 1 until points.size) {
+            out[i] = out[i - 1] + WorkoutMetricsCalculator.haversineMeters(
+                points[i - 1].first, points[i - 1].second, points[i].first, points[i].second
+            )
+        }
+        return out
+    }
+
+    /** Linear interpolation of [values], known at the ascending [positions]. */
+    fun interpolate(positions: DoubleArray, values: DoubleArray, at: Double): Double {
+        val found = positions.binarySearch(at)
+        if (found >= 0) return values[found]
+        val next = -found - 1
+        if (next == 0) return values.first()
+        if (next == positions.size) return values.last()
+        val span = positions[next] - positions[next - 1]
+        val t = if (span > 0.0) (at - positions[next - 1]) / span else 0.0
+        return values[next - 1] + (values[next] - values[next - 1]) * t
+    }
+
+    private fun evenPositions(total: Double, count: Int) = DoubleArray(count) { total * it / (count - 1) }
+
+    private fun sampleCount(totalMeters: Double) = (totalMeters / SAMPLE_SPACING_METERS).toInt().coerceIn(2, MAX_PROFILE_SAMPLES)
+
+    /** Points spread evenly by distance, start and end included. */
+    fun sampleEvenly(points: List<LatLon>): List<LatLon> {
+        if (points.size < 2) return points
+        val along = cumulativeMeters(points)
+        val lat = DoubleArray(points.size) { points[it].first }
+        val lon = DoubleArray(points.size) { points[it].second }
+        return evenPositions(along.last(), sampleCount(along.last())).map { interpolate(along, lat, it) to interpolate(along, lon, it) }
+    }
+
+    /** Turns altitudes known at some of [points] (null = unknown) into evenly spaced ones; empty if too few are known. */
+    fun evenAltitudes(points: List<LatLon>, altitudes: List<Double?>): List<Double> {
+        val known = altitudes.indices.filter { altitudes[it] != null }
+        if (known.size < 2) return emptyList()
+        val along = cumulativeMeters(points)
+        val positions = DoubleArray(known.size) { along[known[it]] }
+        val values = DoubleArray(known.size) { altitudes[known[it]]!! }
+        return evenPositions(along.last(), sampleCount(along.last())).map { interpolate(positions, values, it) }
+    }
+
+    /** Altitude for each of [points] from evenly spaced [elevations]; null when there are none. */
+    fun altitudesAt(points: List<LatLon>, elevations: List<Double>): List<Double>? {
+        if (elevations.size < 2 || points.size < 2) return null
+        val along = cumulativeMeters(points)
+        val positions = evenPositions(along.last(), elevations.size)
+        val values = elevations.toDoubleArray()
+        return along.map { interpolate(positions, values, it) }
+    }
+
+    /** Averages evenly spaced terrain heights over about 100 m each way, which removes the bumps of buildings. */
+    fun smoothTerrain(heights: List<Double>, totalMeters: Double): List<Double> {
+        if (heights.size < 3) return heights
+        val reach = (SMOOTHING_METERS / (totalMeters / heights.lastIndex)).roundToInt().coerceAtLeast(1)
+        return heights.indices.map { i ->
+            heights.subList((i - reach).coerceAtLeast(0), (i + reach).coerceAtMost(heights.lastIndex) + 1).average()
+        }
+    }
+
+    fun elevationGainMeters(elevations: List<Double>): Double =
+        WorkoutMetricsCalculator.calculateElevationSummary(elevations, ELEVATION_HYSTERESIS_METERS).gainMeters
+
+    /** Flat-ground time plus climbing time (Naismith's rule, with speeds per sport). */
+    fun estimateDurationMillis(sport: SportType, distanceMeters: Double, gainMeters: Double): Long {
+        val (flatKmh, climbMetersPerHour) = when (sport) {
+            SportType.RUN -> 10.0 to 1_000.0
+            SportType.RIDE -> 20.0 to 700.0
+            SportType.WALK -> 5.0 to 600.0
+            else -> 4.0 to 600.0
+        }
+        val hours = distanceMeters / 1000.0 / flatKmh + gainMeters / climbMetersPerHour
+        return (hours * 3_600_000.0).toLong()
+    }
+}
+
+/** Text form of a route's parts for the database. Encoded polylines never contain a line break. */
+object RouteCodec {
+    fun encodePoints(points: List<LatLon>): String = PolylineEncoder.encode(points, Int.MAX_VALUE)
+
+    fun encodeLegs(legs: List<RouteLeg>): String = legs.joinToString("\n") { it.kind.code + encodePoints(it.points) }
+
+    fun decodeLegs(text: String): List<RouteLeg> = text.split("\n").mapNotNull { line ->
+        val kind = LegKind.entries.firstOrNull { it.code == line.firstOrNull() } ?: return@mapNotNull null
+        RouteLeg(PolylineEncoder.decode(line.drop(1)), kind)
+    }
+
+    fun encodeElevations(elevations: List<Double>): String =
+        elevations.joinToString(",") { String.format(Locale.US, "%.1f", it) }
+
+    fun decodeElevations(text: String): List<Double> = text.split(",").mapNotNull { it.toDoubleOrNull() }
+}

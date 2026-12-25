@@ -34,7 +34,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +65,7 @@ import com.example.freestride.ui.components.containerColor
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
 import com.example.freestride.ui.components.onContainerColor
+import com.example.freestride.ui.theme.accentChipColors
 import com.example.freestride.ui.theme.GlassSurface
 import com.example.freestride.ui.theme.LocalFloatingNavBottomPadding
 import com.example.freestride.util.FormatUtils
@@ -121,10 +121,7 @@ fun FeedScreen(
                     onClick = { viewModel.selectFilter(null) },
                     label = { Text(stringResource(R.string.sport_all)) },
                     shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
+                    colors = accentChipColors(),
                     modifier = Modifier.graphicsLayer { scaleX = chipScale; scaleY = chipScale }
                 )
             }
@@ -147,11 +144,7 @@ fun FeedScreen(
                         )
                     },
                     shape = CircleShape,
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = sport.containerColor(),
-                        selectedLabelColor = sport.onContainerColor(),
-                        selectedLeadingIconColor = sport.onContainerColor()
-                    ),
+                    colors = accentChipColors(),
                     modifier = Modifier.graphicsLayer { scaleX = chipScale; scaleY = chipScale }
                 )
             }

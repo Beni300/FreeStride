@@ -46,11 +46,13 @@ import androidx.compose.ui.unit.dp
 import com.example.freestride.R
 import com.example.freestride.data.model.SportType
 import com.example.freestride.data.model.TrackingStatus
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalGlassRenderMode
+import com.example.freestride.ui.theme.accentGlassTint
+import com.example.freestride.ui.theme.glassTint
 
 private val AmberAccent = Color(0xFFF59E0B)
 private val CoralStopAccent = Color(0xFFEF4444)
@@ -126,8 +128,8 @@ fun ExpressiveRecordControls(
                 blurRadius = 2.dp,
                 refractionHeight = 20.dp,
                 refractionStrength = 24.dp,
-                surfaceTint = BrandVoltLime.copy(alpha = 0.32f),
-                rimColor = BrandVoltLime,
+                surfaceTint = accentGlassTint(),
+                rimColor = LocalAccent.current.vivid,
                 rimWidth = 1.5.dp,
                 contentColor = glassCtaFg
             ) {
@@ -139,7 +141,7 @@ fun ExpressiveRecordControls(
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = null,
-                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                        tint = if (isDark) LocalAccent.current.vivid else BrandObsidian,
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -190,8 +192,8 @@ fun ExpressiveRecordControls(
             }
         }
     } else if (useGlass) {
-        val activeTint = if (isRecording) AmberAccent.copy(alpha = 0.30f) else BrandVoltLime.copy(alpha = 0.32f)
-        val activeRim = if (isRecording) AmberAccent else BrandVoltLime
+        val activeTint = if (isRecording) glassTint(AmberAccent.copy(alpha = 0.30f)) else accentGlassTint()
+        val activeRim = if (isRecording) AmberAccent else LocalAccent.current.vivid
         Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -253,7 +255,10 @@ fun ExpressiveRecordControls(
                 blurRadius = 2.dp,
                 refractionHeight = 18.dp,
                 refractionStrength = 22.dp,
-                surfaceTint = CoralStopAccent.copy(alpha = 0.30f),
+                surfaceTint = glassTint(
+                    accent = CoralStopAccent.copy(alpha = if (isDark) 0.30f else 0.80f),
+                    clear = CoralStopAccent.copy(alpha = 0.30f)
+                ),
                 rimColor = CoralStopAccent,
                 rimWidth = 1.5.dp,
                 contentColor = Color.White

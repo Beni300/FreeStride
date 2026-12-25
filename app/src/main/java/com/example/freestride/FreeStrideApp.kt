@@ -5,6 +5,7 @@ import com.example.freestride.data.ActivityRepository
 import com.example.freestride.data.local.FreeStrideDatabase
 import com.example.freestride.data.local.UserPreferencesRepository
 import com.example.freestride.location.TrackingStateHolder
+import com.example.freestride.util.RouteServices
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.osmdroid.config.Configuration
 import java.io.File
@@ -17,6 +18,7 @@ class AppContainer(application: Application) {
     )
     val userPreferencesRepository: UserPreferencesRepository = UserPreferencesRepository(application)
     val trackingStateHolder: TrackingStateHolder = TrackingStateHolder()
+    val routeServices: RouteServices = RouteServices()
     val targetBreadcrumbRoute: MutableStateFlow<List<Pair<Double, Double>>> = MutableStateFlow(emptyList())
 }
 

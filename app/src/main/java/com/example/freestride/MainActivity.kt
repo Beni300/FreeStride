@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
                 FreeStrideTheme(
                     themeMode = loadedPrefs.themeMode,
                     appearanceStyle = loadedPrefs.appearanceStyle,
-                    dynamicColor = true
+                    accentColor = loadedPrefs.accentColor
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         FreeStrideNavHost(

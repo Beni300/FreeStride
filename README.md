@@ -19,17 +19,19 @@ Documentation and screenshots also live in [`docs/`](docs/) (VitePress site depl
 - **Zero-Key Map Layers (`osmdroid`):** Live switching between **Simple** (OpenStreetMap with a hue-preserving dark-mode filter and compliant `User-Agent`/`TileSourcePolicy`), **Terrain** (`OpenTopoMap`), and **Satellite** (Esri World Imagery), with a two-layer glowing active route and distinct lift segments.
 - **3D Route Flyovers:** Embedded **MapLibre GL JS 5.2** WebView draped over **AWS Terrarium 3D DEM** (`exaggeration: 1.5`) with Satellite/Terrain basemaps, toggleable extruded **3D OpenFreeMap buildings**, 7-point smoothed damped follow/orbit camera, single-scrubber playback, and a live WebGL backdrop frame pump for Liquid Glass overlays.
 - **Offline Maps & Breadcrumbs:** Bounded, rate-limited OpenTopoMap region caching (≤ 200 tiles, 200 ms delay), local `.mbtiles`/`.zip` archive import via SAF, and GPX target route breadcrumbs with off-course haptic alerts.
+- **Route Planner:** Tap waypoints on the map (drag to adjust; undo, clear, loop back to start) and follow the result while recording. Routes snap to roads and trails for the chosen sport through the keyless FOSSGIS OSRM server, with distance, elevation profile and estimated time. Without a connection, legs become straight lines that can be retried. Routes are saved locally and import/export as GPX.
 - **SOS Share:** One-tap `ACTION_SENDTO` SMS composer (and clipboard copy) with GPS coordinates, elevation, timestamp, and battery level—never auto-sends.
 
 ### Design, Branding & Localization
-- **Material 3 Expressive + Liquid Glass:** Switch live between **Standard** (`MaterialExpressiveTheme`) and **Liquid Glass** (4-stage optical pipeline on API 33+: downscaled non-recursive backdrop capture, sparse dirty-hash skipping, GPU blur, and process-cached AGSL lens refraction with motion/touch-driven 7-band chromatic dispersion and gravity/accelerometer specular highlights). Degrades automatically: `FULL_AGSL_LENS` (API 33+) → `BLUR_ONLY` (API 31–32) → `FROSTED_FALLBACK` (API < 31, Battery Saver, or High Contrast).
-- **Personalization:** System / Light / Dark themes (with Material You dynamic color), an animated Canvas multi-sport launch intro (tap to skip), and **3 launcher icons** (*Obsidian*, *Liquid Glass*, *Alpine Blue*) switched via `activity-alias`.
+- **Material 3 Expressive + Liquid Glass:** Switch live between **Standard** (`MaterialExpressiveTheme`), clear **Liquid Glass** and the denser, easier-to-read **Frosted Glass** (4-stage optical pipeline on API 33+: downscaled non-recursive backdrop capture, sparse dirty-hash skipping, GPU blur, and process-cached AGSL lens refraction with motion/touch-driven 7-band chromatic dispersion and gravity/accelerometer specular highlights). Degrades automatically: `FULL_AGSL_LENS` (API 33+) → `BLUR_ONLY` (API 31–32) → `FROSTED_FALLBACK` (API < 31); Frosted Glass also steps down on Battery Saver and High Contrast.
+- **Personalization:** System / Light / Dark themes, an **accent color** (*Lime*, *Strava Orange*, *Electric Blue*, *Coral*, *Purple*, or *Wallpaper* via Material You on Android 12+) used for tabs, buttons, chips, charts and route lines, an animated Canvas multi-sport launch intro (tap to skip), and **3 launcher icons** (*Obsidian*, *Liquid Glass*, *Alpine Blue*) switched via `activity-alias`.
 - **51 Locales & RTL:** Per-app language picker (`en` + 50 locales, plus System default) with full RTL layout mirroring (`ar`, `he`, `fa`, `ur`), km/mi units, and offline TTS split and ski-run voice cues.
 
 ### Privacy, Backups & Ecosystem
-- **Local-First Storage:** Room SQLite (`freestride.db`, schema v4) and DataStore Preferences as the single source of truth; zero required backend and `android:allowBackup="false"`.
+- **Local-First Storage:** Room SQLite (`freestride.db`, schema v5) and DataStore Preferences as the single source of truth; zero required backend and `android:allowBackup="false"`.
 - **GPX & Privacy Zones:** SAF-based single and multi-activity GPX import/export with atomic duplicate-safe restore; configurable **Privacy Zones** trim start/end points from shared GPX exports and `1080×1920` **Story Cards** without altering local Room history.
-- **Scheduled & Cloud Backups:** Offline-capable weekly local SAF folder backup (`WorkManager`) plus optional opt-in **Google Drive** `appDataFolder` backup via Credential Manager and Play Services Auth (ephemeral tokens only). Backups preserve full, unclipped routes for complete recovery—do not share backup files publicly; use GPX export instead.
+- **Scheduled & Cloud Backups:** Offline-capable weekly local SAF folder backup (`WorkManager`) plus optional opt-in **Google Drive** `appDataFolder` backup via Credential Manager and Play Services Auth (ephemeral tokens only). Backups preserve full, unclipped routes for complete recovery—do not share backup files publicly; use GPX export instead. Planned routes and the accent color are not part of these backups; export planned routes as GPX.
+- **Planner Requests:** Planning is the one feature that sends chosen points off the device: waypoints go to `routing.openstreetmap.de` (FOSSGIS), and the terrain tiles covering the route are fetched from AWS. Turn off *Snap to paths* to keep waypoints away from the routing server. Both are free public services without an uptime guarantee, so check their usage policies before distributing the app widely.
 - **Progress & Integrations:** Weekly distance/vertical goals & day streaks, automatic **Personal Records** (`1k`, `5k`, `10k`, longest run/ride, fastest pace, biggest climb, ski vertical, max downhill speed), **Gear** wear tracking, **Health Connect** workout/route sync, **Jetpack Glance** home-screen widget (weekly stats + Run/Ride/Ski quick-launch), and an Android **Quick Settings Tile**.
 
 ---
@@ -45,7 +47,7 @@ Documentation and screenshots also live in [`docs/`](docs/) (VitePress site depl
   - `OsmMapView(claimTouches = true)` and `KeepHorizontalScrollInPage` prevent map panning and nested horizontal rows from accidentally swiping tabs.
   - Renders either the floating optical `FloatingLiquidGlassBottomBar` (with a 1:1 pager-tracking stretchy pill) or Material 3 `NavigationBar` (`StandardBottomBar`), throttles software glass captures during transitions, and routes deep links (`freestride://record?sport=...`) and quick-start extras (`EXTRA_START_SPORT`) directly to `Record`.
 - **Tracking Pipeline:** `LocationTrackingService` (`LifecycleService`, `foregroundServiceType="location"`) consumes Fused Location updates off the main thread via a bounded `Channel`, runs `MslAltitudeResolver`, `AutoPauseController`, `SkiLiftDetector`, `ElevationTracker`, `RouteNavigator`, and `AudioCueManager`, and publishes `LiveTrackingState` snapshots to `TrackingStateHolder`.
-- **Persistence:** Room v4 with explicit migrations (`1 → 2 → 3 → 4`, exported schemas in `app/schemas/`) across 5 tables (`activities`, `track_points`, `gear`, `privacy_zones`, `offline_regions`), paired with Preferences DataStore (`freestride_prefs`).
+- **Persistence:** Room v5 with explicit migrations (`1 → 2 → 3 → 4 → 5`, exported schemas in `app/schemas/`) across 6 tables (`activities`, `track_points`, `gear`, `privacy_zones`, `offline_regions`, `planned_routes`), paired with Preferences DataStore (`freestride_prefs`).
 
 ### Repository Layout
 ```text
@@ -76,7 +78,7 @@ docs/                                     # VitePress documentation site & scree
 | **Shaders** | Custom AGSL `RuntimeShader` + `RenderEffect` (API 33+) |
 | **Maps & 3D** | `osmdroid` `6.1.20` (OSM / OpenTopoMap / Esri), MapLibre GL JS `5.2.0` (Terrarium DEM / OpenFreeMap) |
 | **Location & Sensors** | Play Services Location `21.4.0`, `core-location-altitude` `1.0.1` (MSL), Barometer / Gravity |
-| **Storage & Background** | Room `2.8.5` (KSP `2.3.6`, schema v4), DataStore `1.3.0`, WorkManager `2.11.2`, DocumentFile `1.1.0` |
+| **Storage & Background** | Room `2.8.5` (KSP `2.3.6`, schema v5), DataStore `1.3.0`, WorkManager `2.11.2`, DocumentFile `1.1.0` |
 | **Integrations** | Health Connect `1.1.0`, Jetpack Glance `1.1.1`, Credential Manager `1.5.0` + Google ID `1.1.1` + Play Services Auth `21.4.0` |
 | **Build & SDK** | AGP `9.1.0`, Gradle `9.3.1`, `compileSdk = 37.0`, `targetSdk = 36`, `minSdk = 26`, Java `11` |
 | **Docs** | VitePress `1.6.3` (Node.js 20+) |
@@ -118,11 +120,11 @@ $env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"
 
 # Run local JVM unit tests (metrics, auto-pause, ski lift, recording safety,
 # privacy/navigation, PRs, goals/backup, Liquid Glass policy, MainTabs pager,
-# flyover payload, Google Sign-In, 50-locale completeness)
+# flyover payload, accent contrast, route planner, Google Sign-In, 50-locale completeness)
 .\gradlew.bat testDebugUnitTest
 
 # Run instrumented tests on a connected device/emulator
-# (MainTabsUiTest pager/RTL/quick-start UI tests, BackupRestoreTest Room/GPX tests)
+# (MainTabsUiTest pager/RTL/quick-start UI tests, BackupRestoreTest and RouteGpxDeviceTest Room/GPX tests)
 .\gradlew.bat connectedDebugAndroidTest
 
 # Run Android Lint

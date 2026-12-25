@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,8 +81,8 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.rememberLifecycleOwner
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassBackdropCache
 import com.example.freestride.ui.theme.LiquidGlassSurface
@@ -337,7 +338,12 @@ private fun StandardBottomBar(tabs: MainTabsState, onTabSelected: (Int) -> Unit)
                         modifier = Modifier.bounceWhenSelected(selected)
                     )
                 },
-                label = { Text(stringResource(item.labelRes)) }
+                label = { Text(stringResource(item.labelRes)) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer
+                )
             )
         }
     }
@@ -354,9 +360,8 @@ private fun FloatingLiquidGlassBottomBar(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val haptics = LocalHapticFeedback.current
     val capsuleShape = RoundedCornerShape(percent = 50)
-    val surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
-    val indicatorColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
-    val activeContentColor = if (isDark) BrandVoltLime else MaterialTheme.colorScheme.primary
+    val indicatorColor = if (isDark) Color.White.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primaryContainer
+    val activeContentColor = if (isDark) LocalAccent.current.vivid else MaterialTheme.colorScheme.onPrimaryContainer
     val inactiveContentColor = if (isDark) Color.White.copy(alpha = 0.72f) else BrandObsidian.copy(alpha = 0.68f)
     val isMoving by remember(tabs) { derivedStateOf { tabs.stretch > 0.02f } }
 
@@ -374,8 +379,7 @@ private fun FloatingLiquidGlassBottomBar(
             refractionHeight = 22.dp,
             refractionStrength = 24.dp,
             depthEffect = false,
-            isMoving = isMoving,
-            surfaceTint = surfaceTint
+            isMoving = isMoving
         ) {
             Box(
                 modifier = Modifier
@@ -443,7 +447,8 @@ private fun FloatingLiquidGlassBottomBar(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = tint,
+                                // Small accent text would vanish over a bright map; the icon carries the accent
+                                color = if (selected && isDark) Color.White else tint,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 softWrap = false

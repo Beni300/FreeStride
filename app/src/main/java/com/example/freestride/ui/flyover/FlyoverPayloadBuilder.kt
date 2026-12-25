@@ -77,7 +77,8 @@ object FlyoverPayloadBuilder {
     fun buildJson(
         points: List<FlyoverPoint>,
         layer: String,
-        isDark: Boolean
+        isDark: Boolean,
+        accentHex: String = "#C6FF00"
     ): String {
         val arr = JSONArray()
         for (pt in points) {
@@ -95,6 +96,7 @@ object FlyoverPayloadBuilder {
             .put("points", arr)
             .put("layer", layer)
             .put("isDark", isDark)
+            .put("accent", accentHex)
             .toString()
     }
 }

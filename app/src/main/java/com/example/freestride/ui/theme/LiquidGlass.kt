@@ -19,10 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -46,11 +50,13 @@ object LiquidGlassPolicy {
         isBatterySaver: Boolean,
         isHighContrast: Boolean
     ): GlassRenderMode {
-        if (style != AppearanceStyle.LIQUID_GLASS) return GlassRenderMode.STANDARD_SOLID
-        if (isBatterySaver || isHighContrast || apiLevel < Build.VERSION_CODES.S) {
+        if (style == AppearanceStyle.STANDARD) return GlassRenderMode.STANDARD_SOLID
+        // Clear glass stays on whenever the device can blur; only Frosted gives way to system settings
+        val isFrosted = style == AppearanceStyle.FROSTED_GLASS
+        if (apiLevel < Build.VERSION_CODES.S || (isFrosted && isHighContrast)) {
             return GlassRenderMode.FROSTED_FALLBACK
         }
-        return if (apiLevel >= Build.VERSION_CODES.TIRAMISU) {
+        return if (apiLevel >= Build.VERSION_CODES.TIRAMISU && !(isFrosted && isBatterySaver)) {
             GlassRenderMode.FULL_AGSL_LENS
         } else {
             GlassRenderMode.BLUR_ONLY
@@ -62,6 +68,42 @@ val LocalAppearanceStyle = compositionLocalOf { AppearanceStyle.STANDARD }
 val LocalGlassRenderMode = compositionLocalOf { GlassRenderMode.STANDARD_SOLID }
 val LocalFloatingNavBottomPadding = compositionLocalOf { 0.dp }
 val LocalExternalBackdropSource = compositionLocalOf<ExternalBackdropSource?> { null }
+
+private val FrostedBlurRadius = 22.dp
+
+/** Frosted tint. The light one is denser because dark text over a busy map needs it. */
+internal fun glassBaseTint(isDark: Boolean): Color =
+    if (isDark) BrandObsidian.copy(alpha = 0.50f) else Color.White.copy(alpha = 0.70f)
+
+/** Frosted glass and the opaque fallback share the dense tint; Clear glass keeps its light one. */
+@Composable
+private fun usesDenseTint(): Boolean =
+    LocalAppearanceStyle.current == AppearanceStyle.FROSTED_GLASS ||
+        LocalGlassRenderMode.current == GlassRenderMode.FROSTED_FALLBACK
+
+/** Tint for the chosen glass look: [accent] over the dense base, or [clear] (by default the bare [accent]). */
+@Composable
+fun glassTint(accent: Color = Color.Transparent, clear: Color? = null): Color {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return when {
+        usesDenseTint() -> accent.compositeOver(glassBaseTint(isDark))
+        clear != null -> clear
+        accent != Color.Transparent -> accent
+        isDark -> BrandObsidian.copy(alpha = 0.14f)
+        else -> Color.White.copy(alpha = 0.22f)
+    }
+}
+
+/** Clear glass in light mode has dark labels, which need a stronger tint to stay readable over satellite imagery. */
+internal const val CLEAR_LIGHT_ACCENT_ALPHA = 0.72f
+
+/** Tint for active and primary glass controls in the chosen accent. */
+@Composable
+fun accentGlassTint(alpha: Float = 0.32f): Color {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val visible = if (isDark || usesDenseTint()) alpha else CLEAR_LIGHT_ACCENT_ALPHA
+    return glassTint(LocalAccent.current.vivid.copy(alpha = visible))
+}
 
 @Composable
 fun glassContainerColor(
@@ -93,7 +135,7 @@ fun glassBorderStroke(
     if (mode == GlassRenderMode.STANDARD_SOLID) return null
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val topColor = when {
-        highlightAccent && isDark -> BrandVoltLime.copy(alpha = 0.60f)
+        highlightAccent && isDark -> LocalAccent.current.vivid.copy(alpha = 0.60f)
         isDark -> Color.White.copy(alpha = 0.28f)
         else -> Color.White.copy(alpha = 0.82f)
     }
@@ -114,8 +156,9 @@ fun glassBorderStroke(
  *   at downscaled resolution with strict self-capture prevention.
  * - Tracks press/drag touch via non-consuming [PointerEventPass.Initial] to smoothly drive
  *   touch specular highlights and motion-only 7-band chromatic dispersion (0.0 when static).
- * - Automatically falls back across API 33+ (FULL_AGSL_LENS), API 31–32 (BLUR_ONLY), and
- *   API < 31 / Battery Saver / High Contrast (FROSTED_FALLBACK).
+ * - Falls back across API 33+ (FULL_AGSL_LENS), API 31–32 (BLUR_ONLY) and API < 31 (FROSTED_FALLBACK).
+ *   Frosted Glass also drops to BLUR_ONLY on Battery Saver and to FROSTED_FALLBACK on High Contrast.
+ * - [blurRadius] applies to Clear glass only; Frosted Glass always uses its own stronger blur.
  */
 @Composable
 fun LiquidGlassSurface(
@@ -126,7 +169,7 @@ fun LiquidGlassSurface(
     refractionStrength: Dp = 22.dp,
     depthEffect: Boolean = false,
     isMoving: Boolean = false,
-    surfaceTint: Color? = null,
+    surfaceTint: Color = glassTint(),
     rimColor: Color? = null,
     rimWidth: Dp = 1.dp,
     defaultColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -139,12 +182,6 @@ fun LiquidGlassSurface(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val density = LocalDensity.current
     val shape = RoundedCornerShape(cornerRadius)
-
-    val resolvedTint = surfaceTint ?: if (isDark) {
-        BrandObsidian.copy(alpha = 0.14f)
-    } else {
-        Color.White.copy(alpha = 0.22f)
-    }
 
     if (mode == GlassRenderMode.STANDARD_SOLID) {
         Surface(
@@ -170,15 +207,32 @@ fun LiquidGlassSurface(
     )
 
     val cornerPx = with(density) { cornerRadius.toPx() }
-    val blurPx = with(density) { blurRadius.toPx() }
+    // Clear glass caps its blur in pixels to keep street labels and colors sharp
+    val blurPx = with(density) {
+        if (LocalAppearanceStyle.current == AppearanceStyle.FROSTED_GLASS) FrostedBlurRadius.toPx()
+        else blurRadius.toPx().coerceIn(1.5f, 6.5f)
+    }
     val refHeightPx = with(density) { refractionHeight.toPx() }
     val refStrengthPx = with(density) { refractionStrength.toPx() }
-    val tintArgb = resolvedTint.toArgb()
+    val tintArgb = surfaceTint.toArgb()
     val rimArgb = rimColor?.toArgb() ?: 0
+
+    // The lens shader draws Clear glass its own rim
+    val border = rimColor?.let { BorderStroke(rimWidth, it) }
+        ?: glassBorderStroke(rimWidth).takeIf { usesDenseTint() || mode == GlassRenderMode.BLUR_ONLY }
 
     Box(
         modifier = modifier
             .clip(shape)
+            // Glass must not see itself: its own labels would smear into the blur behind them. Only the capture's
+            // software canvas is skipped, as Compose may also record the real screen during a capture.
+            // The empty layer keeps a skipped capture from dropping the content's draw state reads
+            .drawWithContent {
+                val capturing = LiquidGlassBackdropCache.activeCaptureDepth > 0 &&
+                    !drawContext.canvas.nativeCanvas.isHardwareAccelerated
+                if (!capturing) drawContent()
+            }
+            .graphicsLayer {}
             .pointerInput(Unit) {
                 awaitPointerEventScope {
                     while (true) {
@@ -223,24 +277,12 @@ fun LiquidGlassSurface(
                 view.touchLightOffset = touchLightOffset
             }
         )
-        if (mode == GlassRenderMode.BLUR_ONLY) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .background(resolvedTint)
-                    .border(
-                        width = rimWidth,
-                        color = rimColor ?: if (isDark) Color.White.copy(alpha = 0.27f) else Color.White.copy(alpha = 0.67f),
-                        shape = shape
-                    )
-            )
-        } else if (rimColor != null) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .border(width = rimWidth, color = rimColor, shape = shape)
-            )
-        }
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .then(if (mode == GlassRenderMode.BLUR_ONLY) Modifier.background(surfaceTint) else Modifier)
+                .then(border?.let { Modifier.border(it, shape) } ?: Modifier)
+        )
         Surface(
             color = Color.Transparent,
             contentColor = contentColor

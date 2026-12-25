@@ -42,6 +42,8 @@ import com.example.freestride.ui.flyover.FlyoverScreen
 import com.example.freestride.ui.flyover.FlyoverViewModel
 import com.example.freestride.ui.onboarding.OnboardingScreen
 import com.example.freestride.ui.onboarding.OnboardingViewModel
+import com.example.freestride.ui.planner.RoutePlannerScreen
+import com.example.freestride.ui.planner.RoutePlannerViewModel
 import com.example.freestride.ui.profile.ProfileScreen
 import com.example.freestride.ui.profile.ProfileViewModel
 import com.example.freestride.ui.record.RecordScreen
@@ -232,6 +234,9 @@ private fun FreeStrideNavGraph(
                             viewModel = vm,
                             onWorkoutSaved = { savedId ->
                                 navController.navigate(Screen.ActivityDetail.createRoute(savedId, justSaved = true))
+                            },
+                            onPlanRoute = {
+                                navController.navigate(Screen.RoutePlanner.route) { launchSingleTop = true }
                             }
                         )
                     }
@@ -307,6 +312,28 @@ private fun FreeStrideNavGraph(
                     navController.navigate(Screen.Flyover.createRoute(id))
                 }
             )
+        }
+
+        composable(
+            route = Screen.RoutePlanner.route,
+            enterTransition = detailEnter,
+            exitTransition = detailExit,
+            popEnterTransition = detailPopEnter,
+            popExitTransition = detailPopExit
+        ) {
+            val vm: RoutePlannerViewModel = viewModel(
+                factory = simpleFactory {
+                    RoutePlannerViewModel(
+                        routeDao = appContainer.database.plannedRouteDao(),
+                        privacyZoneDao = appContainer.database.privacyZoneDao(),
+                        services = appContainer.routeServices,
+                        userPreferencesRepository = appContainer.userPreferencesRepository,
+                        trackingStateHolder = appContainer.trackingStateHolder,
+                        guideRoute = appContainer.targetBreadcrumbRoute
+                    )
+                }
+            )
+            RoutePlannerScreen(viewModel = vm, onBack = { navController.popBackStack(Screen.RoutePlanner.route, inclusive = true) })
         }
 
         composable(

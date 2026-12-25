@@ -77,6 +77,7 @@ import com.example.freestride.data.model.ThemeMode
 import com.example.freestride.widget.FreeStrideGlanceWidget
 import kotlinx.coroutines.launch
 import com.example.freestride.integration.HealthConnectManager
+import com.example.freestride.ui.components.AccentColorPicker
 import com.example.freestride.ui.components.LanguagePickerDialog
 import com.example.freestride.ui.components.OfflineMapsSheet
 import com.example.freestride.ui.components.ScrollableSymmetricalChipRow
@@ -85,6 +86,7 @@ import com.example.freestride.ui.components.SymmetricalSegmentedPill
 import com.example.freestride.ui.components.TopStatusBannerHost
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassSurface
 import com.example.freestride.ui.theme.LocalFloatingNavBottomPadding
@@ -380,10 +382,15 @@ fun ProfileScreen(
                         SymmetricalSegmentedPill(
                             options = listOf(
                                 SegmentedOption(AppearanceStyle.STANDARD, stringResource(R.string.label_style_standard)),
-                                SegmentedOption(AppearanceStyle.LIQUID_GLASS, stringResource(R.string.label_style_liquid_glass))
+                                SegmentedOption(AppearanceStyle.LIQUID_GLASS, stringResource(R.string.label_style_liquid_glass)),
+                                SegmentedOption(AppearanceStyle.FROSTED_GLASS, stringResource(R.string.label_style_frosted_glass))
                             ),
                             selectedValue = uiState.preferences.appearanceStyle,
                             onOptionSelected = { viewModel.setAppearanceStyle(it) }
+                        )
+                        AccentColorPicker(
+                            selected = uiState.preferences.accentColor,
+                            onSelect = { viewModel.setAccentColor(it) }
                         )
                         val activeLangTag = LanguageManager.getCurrentAppLanguageTag(uiState.preferences.appLanguage)
                         val activeLangLabel = if (activeLangTag.isNullOrBlank()) {
@@ -419,7 +426,7 @@ fun ProfileScreen(
                                 Surface(
                                     shape = RoundedCornerShape(18.dp),
                                     color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    border = if (selected) BorderStroke(1.8.dp, dotColor) else null,
+                                    border = if (selected) BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary) else null,
                                     modifier = Modifier
                                         .weight(1f)
                                         .clickable { viewModel.setAppIconVariant(context, variant) }
@@ -634,7 +641,7 @@ fun ProfileScreen(
                                 val barColor = when {
                                     overdue -> Color(0xFFFF5252)
                                     warn -> Color(0xFFF59E0B)
-                                    else -> BrandVoltLime
+                                    else -> LocalAccent.current.vivid
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Row(

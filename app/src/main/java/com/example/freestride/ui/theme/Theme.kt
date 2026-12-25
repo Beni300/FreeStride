@@ -15,9 +15,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import com.example.freestride.data.model.AccentColor
 import com.example.freestride.data.model.AppearanceStyle
 import com.example.freestride.data.model.ThemeMode
 
@@ -89,7 +92,7 @@ private fun isHighContrastEnabled(context: Context): Boolean {
 fun FreeStrideTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     appearanceStyle: AppearanceStyle = AppearanceStyle.STANDARD,
-    dynamicColor: Boolean = true,
+    accentColor: AccentColor = AccentColor.LIME,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -99,19 +102,20 @@ fun FreeStrideTheme(
         ThemeMode.DARK -> true
     }
 
+    // Keyed on the configuration too: a new wallpaper arrives as a configuration change
+    val accent = remember(accentColor, context, LocalConfiguration.current) { accentColor.palette(context) }
     val colorScheme = when {
-        appearanceStyle == AppearanceStyle.LIQUID_GLASS && darkTheme -> FreeStrideDarkColorScheme.copy(
-            primary = BrandVoltLime,
-            onPrimary = BrandObsidian,
+        appearanceStyle != AppearanceStyle.STANDARD && darkTheme -> FreeStrideDarkColorScheme.copy(
             background = BrandObsidian,
             surface = BrandObsidian,
             surfaceContainerLow = BrandDarkSlate
-        )
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        ).withAccent(accent, darkTheme)
+        appearanceStyle != AppearanceStyle.STANDARD -> FreeStrideLightColorScheme.withAccent(accent, darkTheme)
+        accentColor == AccentColor.DYNAMIC && supportsDynamicAccent() -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        darkTheme -> FreeStrideDarkColorScheme
-        else -> FreeStrideLightColorScheme
+        darkTheme -> FreeStrideDarkColorScheme.withAccent(accent, darkTheme)
+        else -> FreeStrideLightColorScheme.withAccent(accent, darkTheme)
     }
 
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
@@ -138,6 +142,7 @@ fun FreeStrideTheme(
 
     CompositionLocalProvider(
         LocalAppearanceStyle provides appearanceStyle,
+        LocalAccent provides accent,
         LocalGlassRenderMode provides glassRenderMode
     ) {
         MaterialExpressiveTheme(

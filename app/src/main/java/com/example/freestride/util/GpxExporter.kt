@@ -94,7 +94,7 @@ object GpxExporter {
         }
     }
 
-    private fun escapeXml(value: String): String {
+    internal fun escapeXml(value: String): String {
         return value
             .replace("&", "&amp;")
             .replace("<", "&lt;")

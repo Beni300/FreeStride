@@ -66,6 +66,7 @@ val SurfaceContainerHighestDark = Color(0xFF2A3240)
 val BrandObsidian = Color(0xFF0E1013)
 val BrandVoltLime = Color(0xFFC6FF00)
 val BrandDarkSlate = Color(0xFF1F2228)
+val BrandLimeOnLight = Color(0xFF3A5A00) // Volt Lime itself is unreadable as text on light surfaces
 
 // Semantic route / status accents
 val StartGreen = Color(0xFF00C853)

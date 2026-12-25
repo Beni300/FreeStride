@@ -94,13 +94,16 @@ import com.example.freestride.ui.components.containerColor
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
 import com.example.freestride.ui.components.onContainerColor
+import com.example.freestride.ui.theme.accentChipColors
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.GlassSurface
 import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalAppearanceStyle
 import com.example.freestride.ui.theme.LocalGlassRenderMode
+import com.example.freestride.ui.theme.accentGlassTint
+import com.example.freestride.ui.theme.glassTint
 import com.example.freestride.util.FormatUtils
 import com.example.freestride.util.PolylineEncoder
 import com.example.freestride.util.StoryCardRenderer
@@ -311,7 +314,7 @@ fun ActivityDetailScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    tint = BrandVoltLime,
+                                    tint = LocalAccent.current.vivid,
                                     modifier = Modifier.size(28.dp)
                                 )
                                 Column {
@@ -362,8 +365,8 @@ fun ActivityDetailScreen(
                                     onClick = onDoneToFeed,
                                     shape = CircleShape,
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = BrandVoltLime,
-                                        contentColor = BrandObsidian
+                                        containerColor = LocalAccent.current.vivid,
+                                        contentColor = LocalAccent.current.onVivid
                                     ),
                                     modifier = Modifier
                                         .weight(1f)
@@ -437,8 +440,8 @@ fun ActivityDetailScreen(
                                 blurRadius = 1.4.dp,
                                 refractionHeight = 12.dp,
                                 refractionStrength = 16.dp,
-                                surfaceTint = BrandVoltLime.copy(alpha = 0.30f),
-                                rimColor = BrandVoltLime,
+                                surfaceTint = accentGlassTint(0.30f),
+                                rimColor = LocalAccent.current.vivid,
                                 rimWidth = 1.3.dp,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
@@ -456,7 +459,7 @@ fun ActivityDetailScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.ViewInAr,
                                         contentDescription = null,
-                                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                                        tint = if (isDark) LocalAccent.current.vivid else BrandObsidian,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
@@ -474,8 +477,8 @@ fun ActivityDetailScreen(
                                 onClick = { onOpenFlyover(activity.id) },
                                 shape = CircleShape,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = BrandVoltLime,
-                                    contentColor = BrandObsidian
+                                    containerColor = LocalAccent.current.vivid,
+                                    contentColor = LocalAccent.current.onVivid
                                 ),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                                 modifier = Modifier
@@ -519,8 +522,7 @@ fun ActivityDetailScreen(
                                     cornerRadius = 22.dp,
                                     blurRadius = 1.2.dp,
                                     refractionHeight = 14.dp,
-                                    refractionStrength = 18.dp,
-                                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
+                                    refractionStrength = 18.dp
                                 ) {
                                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                         Icon(
@@ -678,7 +680,7 @@ fun ActivityDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.Terrain, contentDescription = null, tint = BrandVoltLime)
+                                Icon(Icons.Rounded.Terrain, contentDescription = null, tint = LocalAccent.current.vivid)
                                 Text(
                                     text = activity.pisteSummary ?: stringResource(R.string.piste_empty_state),
                                     style = MaterialTheme.typography.titleSmall,
@@ -740,6 +742,7 @@ fun ActivityDetailScreen(
                                         selected = activity.gearId == null,
                                         onClick = { viewModel.assignGear(null) },
                                         label = { Text(stringResource(R.string.label_none)) },
+                                        colors = accentChipColors(),
                                         shape = CircleShape
                                     )
                                 }
@@ -748,6 +751,7 @@ fun ActivityDetailScreen(
                                         selected = activity.gearId == gear.id,
                                         onClick = { viewModel.assignGear(gear.id) },
                                         label = { Text(gear.name) },
+                                        colors = accentChipColors(),
                                         shape = CircleShape
                                     )
                                 }
@@ -802,8 +806,8 @@ fun ActivityDetailScreen(
                             LiquidGlassSurface(
                                 cornerRadius = 25.dp,
                                 blurRadius = 1.6.dp,
-                                surfaceTint = BrandVoltLime.copy(alpha = 0.22f),
-                                rimColor = BrandVoltLime,
+                                surfaceTint = accentGlassTint(0.22f),
+                                rimColor = LocalAccent.current.vivid,
                                 rimWidth = 1.4.dp,
                                 modifier = Modifier
                                     .weight(1f)
@@ -829,7 +833,7 @@ fun ActivityDetailScreen(
                                     Icon(
                                         painter = painterResource(R.drawable.ic_action_share_card),
                                         contentDescription = null,
-                                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                                        tint = if (isDark) LocalAccent.current.vivid else BrandObsidian,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
@@ -857,8 +861,8 @@ fun ActivityDetailScreen(
                                     }
                                 },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = BrandVoltLime,
-                                    contentColor = BrandObsidian
+                                    containerColor = LocalAccent.current.vivid,
+                                    contentColor = LocalAccent.current.onVivid
                                 ),
                                 modifier = Modifier
                                     .weight(1f)
@@ -957,7 +961,7 @@ fun ActivityDetailScreen(
                     refractionHeight = 14.dp,
                     refractionStrength = 20.dp,
                     isMoving = isScrolling,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f)
+                    surfaceTint = glassTint(clear = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f))
                 ) {
                     Box(modifier = Modifier.size(46.dp), contentAlignment = Alignment.Center) {
                         Icon(
@@ -978,7 +982,7 @@ fun ActivityDetailScreen(
                     refractionHeight = 16.dp,
                     refractionStrength = 20.dp,
                     isMoving = isScrolling,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f)
+                    surfaceTint = glassTint(clear = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f))
                 ) {
                     Box(
                         modifier = Modifier
@@ -1004,7 +1008,7 @@ fun ActivityDetailScreen(
                     refractionHeight = 14.dp,
                     refractionStrength = 20.dp,
                     isMoving = isScrolling,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f)
+                    surfaceTint = glassTint(clear = if (isDark) BrandObsidian.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.24f))
                 ) {
                     Row(
                         modifier = Modifier

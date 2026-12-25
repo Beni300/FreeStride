@@ -52,11 +52,13 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.example.freestride.R
 import com.example.freestride.data.model.TrackingStatus
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalGlassRenderMode
+import com.example.freestride.ui.theme.accentGlassTint
+import com.example.freestride.ui.theme.glassTint
 import kotlin.math.roundToInt
 
 private val CoralFinishAccent = Color(0xFFEF4444)
@@ -126,11 +128,11 @@ fun SkiGloveControls(
                         .offset { IntOffset(animatedDrag.roundToInt(), 0) }
                         .size(60.dp)
                         .background(
-                            if (useGlass) BrandVoltLime.copy(alpha = 0.72f) else BrandVoltLime,
+                            if (useGlass) LocalAccent.current.vivid.copy(alpha = 0.72f) else LocalAccent.current.vivid,
                             CircleShape
                         )
                         .then(
-                            if (useGlass) Modifier.border(1.5.dp, BrandVoltLime, CircleShape) else Modifier
+                            if (useGlass) Modifier.border(1.5.dp, LocalAccent.current.vivid, CircleShape) else Modifier
                         )
                         .pointerInput(maxDragPx) {
                             detectHorizontalDragGestures(
@@ -153,7 +155,7 @@ fun SkiGloveControls(
                     Icon(
                         imageVector = Icons.Rounded.Pause,
                         contentDescription = stringResource(R.string.action_pause),
-                        tint = BrandObsidian,
+                        tint = LocalAccent.current.onVivid,
                         modifier = Modifier.size(28.dp)
                     )
                 }
@@ -171,8 +173,8 @@ fun SkiGloveControls(
                 refractionHeight = 20.dp,
                 refractionStrength = 22.dp,
                 isMoving = dragPx > 2f,
-                surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f),
-                rimColor = BrandVoltLime.copy(alpha = 0.72f),
+                surfaceTint = glassTint(clear = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f)),
+                rimColor = LocalAccent.current.vivid.copy(alpha = 0.72f),
                 rimWidth = 1.5.dp,
                 contentColor = if (isDark) Color.White else BrandObsidian
             ) {
@@ -209,8 +211,8 @@ fun SkiGloveControls(
                 blurRadius = 2.dp,
                 refractionHeight = 18.dp,
                 refractionStrength = 22.dp,
-                surfaceTint = BrandVoltLime.copy(alpha = 0.32f),
-                rimColor = BrandVoltLime,
+                surfaceTint = accentGlassTint(),
+                rimColor = LocalAccent.current.vivid,
                 rimWidth = 1.5.dp,
                 contentColor = if (isDark) Color.White else BrandObsidian
             ) {
@@ -222,7 +224,7 @@ fun SkiGloveControls(
                     Icon(
                         Icons.Rounded.PlayArrow,
                         contentDescription = null,
-                        tint = if (isDark) BrandVoltLime else BrandObsidian,
+                        tint = if (isDark) LocalAccent.current.vivid else BrandObsidian,
                         modifier = Modifier.size(30.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -246,7 +248,10 @@ fun SkiGloveControls(
                 blurRadius = 2.dp,
                 refractionHeight = 18.dp,
                 refractionStrength = 22.dp,
-                surfaceTint = CoralFinishAccent.copy(alpha = 0.30f),
+                surfaceTint = glassTint(
+                    accent = CoralFinishAccent.copy(alpha = if (isDark) 0.30f else 0.80f),
+                    clear = CoralFinishAccent.copy(alpha = 0.30f)
+                ),
                 rimColor = CoralFinishAccent,
                 rimWidth = 1.5.dp,
                 contentColor = Color.White
@@ -276,8 +281,8 @@ fun SkiGloveControls(
                 onClick = onResume,
                 shape = RoundedCornerShape(26.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = BrandVoltLime,
-                    contentColor = BrandObsidian
+                    containerColor = LocalAccent.current.vivid,
+                    contentColor = LocalAccent.current.onVivid
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

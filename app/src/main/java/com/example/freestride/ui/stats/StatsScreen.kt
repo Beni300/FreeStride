@@ -30,7 +30,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,11 +58,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.freestride.R
 import com.example.freestride.data.model.DayDistanceBar
 import com.example.freestride.data.model.SportType
-import com.example.freestride.ui.components.containerColor
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
-import com.example.freestride.ui.components.onContainerColor
-import com.example.freestride.ui.theme.BrandVoltLime
+import com.example.freestride.ui.theme.accentChipColors
 import com.example.freestride.ui.theme.GlassSurface
 import com.example.freestride.ui.theme.LocalFloatingNavBottomPadding
 import com.example.freestride.util.FormatUtils
@@ -108,10 +105,7 @@ fun StatsScreen(
                         onClick = { viewModel.selectFilter(null) },
                         label = { Text(stringResource(R.string.sport_all)) },
                         shape = CircleShape,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        colors = accentChipColors()
                     )
                 }
                 items(SportType.entries) { sport ->
@@ -123,11 +117,7 @@ fun StatsScreen(
                             Icon(sport.icon(), contentDescription = null, modifier = Modifier.size(18.dp))
                         },
                         shape = CircleShape,
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = sport.containerColor(),
-                            selectedLabelColor = sport.onContainerColor(),
-                            selectedLeadingIconColor = sport.onContainerColor()
-                        )
+                        colors = accentChipColors()
                     )
                 }
             }
@@ -474,7 +464,7 @@ private fun WeeklyGoalProgressCard(
     val vertFraction = (weeklyVerticalMeters / weeklyVerticalGoalMeters.coerceAtLeast(1.0)).toFloat().coerceIn(0f, 1f)
     val ringTrack = MaterialTheme.colorScheme.surfaceContainerHighest
     val primary = MaterialTheme.colorScheme.primary
-    val accent = BrandVoltLime
+    val accent = MaterialTheme.colorScheme.secondary // the outer ring already uses the accent
 
     GlassSurface(
         shape = RoundedCornerShape(28.dp),

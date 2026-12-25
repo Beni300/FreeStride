@@ -31,6 +31,7 @@
       let lastDrawnProgress = -1;
       let lastDrawnMs = 0;
       let currentLayer = "satellite";
+      let accent = "#C6FF00"; // replaced by the app's accent in applyRoutePayload
       let cameraMode = "follow";
       let buildingsVisible = true;
       let playing = false;
@@ -328,7 +329,7 @@
             source: "route-active",
             layout: { "line-cap": "round", "line-join": "round" },
             paint: {
-              "line-color": "#3B9EFF",
+              "line-color": accent,
               "line-width": 14,
               "line-opacity": 0.46,
               "line-blur": 4
@@ -354,7 +355,7 @@
             source: "route-head",
             paint: {
               "circle-radius": 13,
-              "circle-color": "#C6FF00",
+              "circle-color": accent,
               "circle-opacity": 0.35,
               "circle-blur": 0.6
             }
@@ -367,7 +368,7 @@
               "circle-radius": 6,
               "circle-color": "#FFFFFF",
               "circle-stroke-width": 2.5,
-              "circle-stroke-color": "#C6FF00"
+              "circle-stroke-color": accent
             }
           });
         }
@@ -483,6 +484,11 @@
       }
 
       function applyRoutePayload(payload) {
+        if (payload.accent && payload.accent !== accent) {
+          accent = payload.accent;
+          [["route-active-halo", "line-color"], ["route-head-glow", "circle-color"], ["route-head-core", "circle-stroke-color"]]
+            .forEach(([id, prop]) => { if (map.getLayer(id)) map.setPaintProperty(id, prop, accent); });
+        }
         routePoints = (payload.points || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
         if (payload.layer && payload.layer !== currentLayer) {
           currentLayer = payload.layer;

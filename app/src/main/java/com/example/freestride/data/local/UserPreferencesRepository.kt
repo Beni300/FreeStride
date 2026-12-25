@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.freestride.data.model.AccentColor
 import com.example.freestride.data.model.AppIconVariant
 import com.example.freestride.data.model.AppearanceStyle
 import com.example.freestride.data.model.MapLayer
@@ -24,6 +25,7 @@ data class UserPreferences(
     val useMiles: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val appearanceStyle: AppearanceStyle = AppearanceStyle.STANDARD,
+    val accentColor: AccentColor = AccentColor.LIME,
     val preferredSport: SportType = SportType.RUN,
     val mapLayer: MapLayer = MapLayer.STANDARD,
     val hasCompletedOnboarding: Boolean = false,
@@ -53,6 +55,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
         val USE_MILES = booleanPreferencesKey("use_miles")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val APPEARANCE_STYLE = stringPreferencesKey("appearance_style")
+        val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val PREFERRED_SPORT = stringPreferencesKey("preferred_sport")
         val MAP_LAYER = stringPreferencesKey("map_layer")
         val HAS_COMPLETED_ONBOARDING = booleanPreferencesKey("has_completed_onboarding")
@@ -79,6 +82,7 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
             useMiles = prefs[Keys.USE_MILES] ?: false,
             themeMode = ThemeMode.fromName(prefs[Keys.THEME_MODE]),
             appearanceStyle = AppearanceStyle.fromName(prefs[Keys.APPEARANCE_STYLE]),
+            accentColor = AccentColor.fromName(prefs[Keys.ACCENT_COLOR]),
             preferredSport = prefs[Keys.PREFERRED_SPORT]?.let { SportType.fromString(it) } ?: SportType.RUN,
             mapLayer = MapLayer.fromName(prefs[Keys.MAP_LAYER]),
             hasCompletedOnboarding = prefs[Keys.HAS_COMPLETED_ONBOARDING] ?: false,
@@ -118,6 +122,10 @@ class UserPreferencesRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setAppearanceStyle(style: AppearanceStyle) {
         dataStore.edit { it[Keys.APPEARANCE_STYLE] = style.name }
+    }
+
+    suspend fun setAccentColor(accent: AccentColor) {
+        dataStore.edit { it[Keys.ACCENT_COLOR] = accent.name }
     }
 
     suspend fun setPreferredSport(sportType: SportType) {

@@ -53,6 +53,7 @@ import androidx.compose.material.icons.rounded.PauseCircleOutline
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -102,16 +103,18 @@ import com.example.freestride.ui.components.SegmentedOption
 import com.example.freestride.ui.components.SkiGloveControls
 import com.example.freestride.ui.components.icon
 import com.example.freestride.ui.components.localizedName
+import com.example.freestride.ui.theme.accentChipColors
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.GpsGoodGreen
 import com.example.freestride.ui.theme.GpsWarnAmber
 import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalFloatingNavBottomPadding
 import com.example.freestride.ui.theme.LocalGlassRenderMode
+import com.example.freestride.ui.theme.accentGlassTint
+import com.example.freestride.ui.theme.glassTint
 import com.example.freestride.util.FormatUtils
-import com.example.freestride.util.GpxImporter
 import com.example.freestride.util.SosHelper
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -134,6 +137,7 @@ private fun hasLocationPermission(context: Context): Boolean {
 fun RecordScreen(
     viewModel: RecordViewModel,
     onWorkoutSaved: (Long) -> Unit,
+    onPlanRoute: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -176,20 +180,6 @@ fun RecordScreen(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) {
         locationGranted = hasLocationPermission(context)
-    }
-
-    val breadcrumbLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val res = GpxImporter.importFromUri(context, uri)
-                res.onSuccess { list ->
-                    val pts = list.firstOrNull()?.points?.map { it.latitude to it.longitude }.orEmpty()
-                    app.container.targetBreadcrumbRoute.value = pts
-                }
-            }
-        }
     }
 
     LifecycleStartEffect(Unit) {
@@ -315,7 +305,6 @@ fun RecordScreen(
                         blurRadius = 1.2.dp,
                         refractionHeight = 12.dp,
                         refractionStrength = 18.dp,
-                        surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f),
                         contentColor = if (isDark) Color.White else BrandObsidian
                     ) {
                         Row(
@@ -379,7 +368,10 @@ fun RecordScreen(
                             blurRadius = 1.2.dp,
                             refractionHeight = 14.dp,
                             refractionStrength = 18.dp,
-                            surfaceTint = Color(0xFFB91C1C).copy(alpha = 0.36f),
+                            surfaceTint = glassTint(
+                                accent = Color(0xFFB91C1C).copy(alpha = if (isDark) 0.36f else 0.80f),
+                                clear = Color(0xFFB91C1C).copy(alpha = 0.36f)
+                            ),
                             rimColor = Color(0xFFEF4444),
                             rimWidth = 1.2.dp
                         ) {
@@ -392,7 +384,7 @@ fun RecordScreen(
                                 .size(44.dp)
                                 .clickable {
                                     if (targetRoute.isEmpty()) {
-                                        breadcrumbLauncher.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "*/*"))
+                                        onPlanRoute()
                                     } else {
                                         app.container.targetBreadcrumbRoute.value = emptyList()
                                     }
@@ -401,21 +393,15 @@ fun RecordScreen(
                             blurRadius = 1.2.dp,
                             refractionHeight = 14.dp,
                             refractionStrength = 18.dp,
-                            surfaceTint = if (targetRoute.isNotEmpty()) {
-                                BrandVoltLime.copy(alpha = 0.32f)
-                            } else if (isDark) {
-                                BrandObsidian.copy(alpha = 0.14f)
-                            } else {
-                                Color.White.copy(alpha = 0.22f)
-                            },
-                            rimColor = if (targetRoute.isNotEmpty()) BrandVoltLime else null,
+                            surfaceTint = if (targetRoute.isNotEmpty()) accentGlassTint() else glassTint(),
+                            rimColor = if (targetRoute.isNotEmpty()) LocalAccent.current.vivid else null,
                             rimWidth = 1.4.dp
                         ) {
                             Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.AutoMirrored.Rounded.AltRoute,
-                                    contentDescription = "Target route",
-                                    tint = if (targetRoute.isNotEmpty() && isDark) BrandVoltLime else if (isDark) Color.White else BrandObsidian,
+                                    contentDescription = stringResource(if (targetRoute.isEmpty()) R.string.action_plan_route else R.string.action_stop_following),
+                                    tint = if (targetRoute.isNotEmpty() && isDark) LocalAccent.current.vivid else if (isDark) Color.White else BrandObsidian,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -432,8 +418,7 @@ fun RecordScreen(
                             cornerRadius = 22.dp,
                             blurRadius = 1.2.dp,
                             refractionHeight = 14.dp,
-                            refractionStrength = 18.dp,
-                            surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.22f)
+                            refractionStrength = 18.dp
                         ) {
                             Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                                 Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = if (isDark) Color.White else BrandObsidian, modifier = Modifier.size(20.dp))
@@ -451,16 +436,16 @@ fun RecordScreen(
                         SmallFloatingActionButton(
                             onClick = {
                                 if (targetRoute.isEmpty()) {
-                                    breadcrumbLauncher.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "*/*"))
+                                    onPlanRoute()
                                 } else {
                                     app.container.targetBreadcrumbRoute.value = emptyList()
                                 }
                             },
                             shape = CircleShape,
-                            containerColor = if (targetRoute.isNotEmpty()) BrandVoltLime else BrandObsidian.copy(alpha = 0.80f),
-                            contentColor = if (targetRoute.isNotEmpty()) BrandObsidian else Color.White
+                            containerColor = if (targetRoute.isNotEmpty()) LocalAccent.current.vivid else BrandObsidian.copy(alpha = 0.80f),
+                            contentColor = if (targetRoute.isNotEmpty()) LocalAccent.current.onVivid else Color.White
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.AltRoute, contentDescription = "Target route")
+                            Icon(Icons.AutoMirrored.Rounded.AltRoute, contentDescription = stringResource(if (targetRoute.isEmpty()) R.string.action_plan_route else R.string.action_stop_following))
                         }
                         MapLayerSwitcherButton(
                             selectedLayer = prefs.mapLayer,
@@ -531,14 +516,8 @@ fun RecordScreen(
                                 blurRadius = 1.2.dp,
                                 refractionHeight = 12.dp,
                                 refractionStrength = 16.dp,
-                                surfaceTint = if (selected) {
-                                    BrandVoltLime.copy(alpha = 0.32f)
-                                } else if (isDark) {
-                                    BrandObsidian.copy(alpha = 0.14f)
-                                } else {
-                                    Color.White.copy(alpha = 0.22f)
-                                },
-                                rimColor = if (selected) BrandVoltLime else null,
+                                surfaceTint = if (selected) accentGlassTint() else glassTint(),
+                                rimColor = if (selected) LocalAccent.current.vivid else null,
                                 rimWidth = 1.5.dp,
                                 contentColor = if (isDark) Color.White else BrandObsidian
                             ) {
@@ -551,7 +530,7 @@ fun RecordScreen(
                                         imageVector = sport.icon(),
                                         contentDescription = null,
                                         tint = when {
-                                            selected && isDark -> BrandVoltLime
+                                            selected && isDark -> LocalAccent.current.vivid
                                             isDark -> Color.White.copy(alpha = 0.90f)
                                             else -> BrandObsidian
                                         },
@@ -584,13 +563,7 @@ fun RecordScreen(
                             blurRadius = 1.2.dp,
                             refractionHeight = 12.dp,
                             refractionStrength = 16.dp,
-                            surfaceTint = if (prefs.autoPauseEnabled) {
-                                autoPauseGreen.copy(alpha = 0.24f)
-                            } else if (isDark) {
-                                BrandObsidian.copy(alpha = 0.14f)
-                            } else {
-                                Color.White.copy(alpha = 0.22f)
-                            },
+                            surfaceTint = if (prefs.autoPauseEnabled) glassTint(autoPauseGreen.copy(alpha = 0.24f)) else glassTint(),
                             rimColor = if (prefs.autoPauseEnabled) autoPauseRim else null,
                             rimWidth = 1.2.dp,
                             contentColor = if (isDark) Color.White else BrandObsidian
@@ -634,14 +607,8 @@ fun RecordScreen(
                             blurRadius = 1.2.dp,
                             refractionHeight = 12.dp,
                             refractionStrength = 16.dp,
-                            surfaceTint = if (prefs.audioCuesEnabled) {
-                                BrandVoltLime.copy(alpha = 0.24f)
-                            } else if (isDark) {
-                                BrandObsidian.copy(alpha = 0.14f)
-                            } else {
-                                Color.White.copy(alpha = 0.22f)
-                            },
-                            rimColor = if (prefs.audioCuesEnabled) BrandVoltLime else null,
+                            surfaceTint = if (prefs.audioCuesEnabled) accentGlassTint(0.24f) else glassTint(),
+                            rimColor = if (prefs.audioCuesEnabled) LocalAccent.current.vivid else null,
                             rimWidth = 1.2.dp,
                             contentColor = if (isDark) Color.White else BrandObsidian
                         ) {
@@ -656,7 +623,7 @@ fun RecordScreen(
                                     painter = painterResource(R.drawable.ic_action_audio_cues),
                                     contentDescription = null,
                                     tint = when {
-                                        prefs.audioCuesEnabled && isDark -> BrandVoltLime
+                                        prefs.audioCuesEnabled && isDark -> LocalAccent.current.vivid
                                         isDark -> Color.White.copy(alpha = 0.85f)
                                         else -> BrandObsidian
                                     },
@@ -692,6 +659,7 @@ fun RecordScreen(
                                 Icon(Icons.Rounded.PauseCircleOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                             },
                             label = { Text(stringResource(R.string.label_auto_pause)) },
+                            colors = accentChipColors(),
                             shape = CircleShape
                         )
                         FilterChip(
@@ -701,6 +669,7 @@ fun RecordScreen(
                                 Icon(painterResource(R.drawable.ic_action_audio_cues), contentDescription = null, modifier = Modifier.size(16.dp))
                             },
                             label = { Text(stringResource(R.string.label_audio_cues_short)) },
+                            colors = accentChipColors(),
                             shape = CircleShape
                         )
                     }
@@ -728,7 +697,7 @@ fun RecordScreen(
                     refractionHeight = 22.dp,
                     refractionStrength = 22.dp,
                     depthEffect = true,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f),
+                    surfaceTint = glassTint(clear = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f)),
                     defaultColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                     shadowElevation = 8.dp,
                     modifier = Modifier.fillMaxWidth()
@@ -760,6 +729,14 @@ fun RecordScreen(
                         Button(
                             onClick = { permissionLauncher.launch(requiredPermissions) },
                             shape = CircleShape,
+                            colors = if (useGlass) {
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)
@@ -773,13 +750,13 @@ fun RecordScreen(
                     Shadow(color = Color.Black.copy(alpha = 0.65f), offset = Offset(0f, 1.5f), blurRadius = 7f)
                 } else null
                 LiquidGlassSurface(
-                    cornerRadius = 32.dp,
+                    cornerRadius = 28.dp,
                     blurRadius = 2.dp,
                     refractionHeight = 24.dp,
                     refractionStrength = 26.dp,
                     depthEffect = true,
                     isMoving = isCardMorphing,
-                    surfaceTint = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f),
+                    surfaceTint = glassTint(clear = if (isDark) BrandObsidian.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.24f)),
                     defaultColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.96f),
                     shadowElevation = 10.dp,
                     modifier = Modifier

@@ -42,8 +42,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.freestride.R
+import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.BrandObsidian
-import com.example.freestride.ui.theme.BrandVoltLime
 import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalGlassRenderMode
@@ -86,7 +86,7 @@ fun TopStatusBannerHost(
 
     val displayed = cachedMessage
     val resolvedIsError = isError ?: (displayed?.let(::inferIsError) == true)
-    val accent = if (resolvedIsError) BannerErrorRed else BrandVoltLime
+    val accent = if (resolvedIsError) BannerErrorRed else LocalAccent.current.vivid
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val useGlass = LocalGlassRenderMode.current != GlassRenderMode.STANDARD_SOLID
 
@@ -115,7 +115,7 @@ fun TopStatusBannerHost(
                 Icon(
                     imageVector = if (resolvedIsError) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
                     contentDescription = null,
-                    tint = if (!isDark && !resolvedIsError) Color(0xFF3A5A00) else accent,
+                    tint = if (!isDark && !resolvedIsError) LocalAccent.current.onLight else accent,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
