@@ -504,10 +504,14 @@ struct SurfaceChoice: View {
     @Binding var preferences: RoutePreferences
 
     var body: some View {
-        Picker("label_surface", selection: $preferences.surface) {
-            ForEach(SurfacePreference.choices(for: sport, isLoop: isLoop), id: \.self) { surface in
-                Text(surface.title(for: sport)).tag(surface)
+        // Outside of a form a picker does not show its own label
+        LabeledContent("label_surface") {
+            Picker("label_surface", selection: $preferences.surface) {
+                ForEach(SurfacePreference.choices(for: sport, isLoop: isLoop), id: \.self) { surface in
+                    Text(surface.title(for: sport)).tag(surface)
+                }
             }
+            .labelsHidden()
         }
         if sport == .ride, preferences.surface == .pavedRoad {
             Text("route_busy_note").font(.footnote).foregroundStyle(.secondary)

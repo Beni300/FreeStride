@@ -268,7 +268,7 @@ final class RoutePlanningTests: XCTestCase {
             XCTAssertTrue(way.allSatisfy { $0.kind == .snapped })
         }
         let requests = await server.requests
-        XCTAssertEqual(requests.map(\.locations.count), [10, 6, 4])
+        XCTAssertEqual(requests.map(\.locations.count), [9, 6, 4], "nine bends are enough for a ring")
         XCTAssertTrue(requests[0].locations.allSatisfy { $0.search_cutoff == 1000 })
     }
 
@@ -283,8 +283,9 @@ final class RoutePlanningTests: XCTestCase {
 
     func testBendsWithoutAPathAreLeftOut() async throws {
         // Only the corner itself is out of reach
-        let corner = Freehand.stops(along: drawnCorner, maxCount: 10)[1]
-        let (isAnswered, ways) = try await ways(along: drawnCorner, FakeRouter(badLatitude: corner.latitude))
+        let line = drawnCorner + [at(48.0102, 2.0153)]
+        let corner = Freehand.stops(along: line, maxCount: 10)[1]
+        let (isAnswered, ways) = try await ways(along: line, FakeRouter(badLatitude: corner.latitude))
         XCTAssertTrue(isAnswered)
         XCTAssertEqual(ways.count, 1)
         XCTAssertEqual(ways.first?.count, 1)

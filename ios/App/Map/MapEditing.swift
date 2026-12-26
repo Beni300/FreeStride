@@ -105,16 +105,20 @@ final class MapEditor: NSObject, UIGestureRecognizerDelegate {
         shownFit = editing.fit
         Task { [weak self, weak map] in
             try? await Task.sleep(for: .milliseconds(50))
-            guard let self, let map, let bounds = MLNCoordinateBounds(route) else { return }
-            var (top, bottom) = self.editing.covered
-            let free = map.bounds.height - 160
-            if top + bottom > free { (top, bottom) = (free / 4, free / 2) }
-            map.userTrackingMode = .none
-            map.setVisibleCoordinateBounds(
-                bounds, edgePadding: UIEdgeInsets(top: top + 24, left: 32, bottom: bottom + 24, right: 32),
-                animated: !UIAccessibility.isReduceMotionEnabled, completionHandler: nil
-            )
+            if let map { self?.fit(route, on: map) }
         }
+    }
+
+    private func fit(_ route: [Coordinate], on map: MLNMapView) {
+        guard let bounds = MLNCoordinateBounds(route) else { return }
+        var (top, bottom) = editing.covered
+        let free = map.bounds.height - 160
+        if top + bottom > free { (top, bottom) = (free / 4, free / 2) }
+        map.userTrackingMode = .none
+        map.setVisibleCoordinateBounds(
+            bounds, edgePadding: UIEdgeInsets(top: top + 24, left: 32, bottom: bottom + 24, right: 32),
+            animated: !UIAccessibility.isReduceMotionEnabled, completionHandler: nil
+        )
     }
 
     // MARK: Drawing on the map

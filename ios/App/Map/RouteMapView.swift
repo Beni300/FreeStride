@@ -51,6 +51,8 @@ struct RouteMapView: UIViewRepresentable {
             coordinator.editor?.fitIfNeeded(coordinator.guide)
         }
         if let editing { context.coordinator.editor = MapEditor(editing, on: map) }
+        // A style of its own is usually loaded before the map has its delegate
+        if map.style != nil { context.coordinator.drawAll(on: map) }
         return map
     }
 
@@ -125,11 +127,13 @@ struct RouteMapView: UIViewRepresentable {
 
         /// MapLibre calls its delegate on the main thread. Every new style starts without a route.
         nonisolated func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
-            MainActor.assumeIsolated {
-                mapView.style?.setImage(Self.arrow, forName: "arrow")
-                drawRoute(on: mapView)
-                editor?.drawMarks()
-            }
+            MainActor.assumeIsolated { drawAll(on: mapView) }
+        }
+
+        func drawAll(on map: MLNMapView) {
+            map.style?.setImage(Self.arrow, forName: "arrow")
+            drawRoute(on: map)
+            editor?.drawMarks()
         }
 
         nonisolated func mapViewDidBecomeIdle(_ mapView: MLNMapView) {
@@ -219,7 +223,8 @@ extension MLNCoordinateBounds {
 
 extension MLNStyle {
     func draw(_ lines: [[Coordinate]], in source: String) {
-        let shape = MLNMultiPolyline(polylines: lines.map { line in
+        // MapLibre throws an exception for a line without points
+        let shape = MLNMultiPolyline(polylines: lines.filter { !$0.isEmpty }.map { line in
             let places = line.map { CLLocationCoordinate2D($0) }
             return MLNPolyline(coordinates: places, count: UInt(places.count))
         })

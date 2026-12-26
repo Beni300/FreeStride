@@ -230,12 +230,7 @@ struct PlannerView: View {
             LoopPanel(
                 draft: state.draft, useMiles: preferences.useMiles, maxHeight: maxHeight,
                 hasStart: !state.draft.waypoints.isEmpty || planner.location != nil,
-                startHere: planner.location.map { location in
-                    {
-                        planner.setLoopStart(location)
-                        isFollowing = true
-                    }
-                },
+                startHere: planner.location == nil ? nil : startLoopHere,
                 create: { target, preferences in
                     hideKeyboard()
                     isLooping = false
@@ -268,6 +263,12 @@ struct PlannerView: View {
                 follow: saveAndFollow
             )
         }
+    }
+
+    private func startLoopHere() {
+        guard let location = planner.location else { return }
+        planner.setLoopStart(location)
+        isFollowing = true
     }
 
     /// Saved first, so that a followed route is never lost when the guide is switched off.

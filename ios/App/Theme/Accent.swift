@@ -23,13 +23,13 @@ extension AccentColor {
     var palette: AccentPalette {
         guard let accent = Theme.current.accents[rawValue] else {
             let dark = UITraitCollection(userInterfaceStyle: .dark)
-            let strong = UITraitCollection { traits in
-                traits.userInterfaceStyle = .light
-                traits.accessibilityContrast = .high
-            }
+            var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+            UIColor.systemBlue.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
+                .getRed(&red, green: &green, blue: &blue, alpha: nil)
             return AccentPalette(
                 vivid: .systemBlue.resolvedColor(with: dark), onVivid: Theme.current.brand.obsidian.uiColor,
-                onLight: .systemBlue.resolvedColor(with: strong)
+                // The colour itself is too light for text
+                onLight: UIColor(red: red * 0.6, green: green * 0.6, blue: blue * 0.6, alpha: 1)
             )
         }
         return AccentPalette(
