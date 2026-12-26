@@ -113,7 +113,7 @@ final class RoutePlanningTests: XCTestCase {
 
     func testRequestsNeverOverlapAndKeepTheirDistance() async throws {
         let server = FakeRouter()
-        let services = RouteServices(minRoutingGap: .milliseconds(80)) { _, body in try await server.answer(body) }
+        let services = RouteServices(minRoutingGap: .milliseconds(80), fetch: { _, body in try await server.answer(body) })
         let clock = ContinuousClock()
         let duration = try await clock.measure {
             async let first = services.route(walk, [a, b])
