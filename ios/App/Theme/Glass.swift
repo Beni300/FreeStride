@@ -66,6 +66,7 @@ private struct GlassModifier<Outline: InsettableShape>: ViewModifier {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
             .onChange(of: followsMap ? luminance?.average(in: frame) : nil, initial: true) { _, average in
                 isMapLight = average.map { MapLuminance.isLight($0, before: isMapLight) }
+                print("LUMINANCE ink \(frame) \(average ?? -1) \(String(describing: isMapLight))") // TEMPORARY
             }
     }
 

@@ -93,6 +93,7 @@ struct RouteMapView: UIViewRepresentable {
         var overview: Int?
         var editor: MapEditor?
         weak var luminance: MapLuminance?
+        private var look: Task<Void, Never>?
         private var shownOverview: Int?
         private let isFollowing: Binding<Bool>
 
@@ -140,15 +141,24 @@ struct RouteMapView: UIViewRepresentable {
             MainActor.assumeIsolated { luminance?.update(from: mapView) }
         }
 
-        /// The map is not idle for long while it follows a runner.
-        nonisolated func mapViewDidFinishRenderingMap(_ mapView: MLNMapView, fullyRendered: Bool) {
-            MainActor.assumeIsolated { luminance?.update(from: mapView) }
+        /// The map may never be idle while it follows a runner.
+        nonisolated func mapViewDidFinishRenderingFrame(_ mapView: MLNMapView, fullyRendered: Bool) {
+            MainActor.assumeIsolated { lookSoon(at: mapView) }
+        }
+
+        /// At most once a second, and always after the last frame.
+        private func lookSoon(at map: MLNMapView) {
+            guard luminance != nil, look == nil else { return }
+            look = Task { [weak self, weak map] in
+                try? await Task.sleep(for: .seconds(1))
+                self?.look = nil
+                if let map { self?.luminance?.update(from: map) }
+            }
         }
 
         nonisolated func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
             MainActor.assumeIsolated {
                 editor?.editing.onCenter(Coordinate(mapView.centerCoordinate))
-                luminance?.update(from: mapView)
             }
         }
 

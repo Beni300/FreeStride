@@ -280,7 +280,7 @@ final class ScreensTests: XCTestCase {
             let luminance = MapLuminance()
             let window = UIWindow(windowScene: scene)
             window.rootViewController = UIHostingController(rootView: RouteMapView(
-                layer: layer, points: [], showsLocation: false, isFollowing: .constant(false)
+                layer: layer, points: [], showsLocation: true, isFollowing: .constant(true)
             )
             .ignoresSafeArea()
             .environment(\.mapLuminance, luminance)

@@ -106,17 +106,15 @@ def main():
 
     english, english_plurals, fixed = read(folders[""])
     entries = {name: {"extractionState": "manual", "localizations": {}} for name in {**english, **english_plurals}}
-    for name in fixed:
-        entries[name]["shouldTranslate"] = False
-
     problems, gaps = [], []
     for suffix, folder in sorted(folders.items()):
         language = LANGUAGES.get(suffix, suffix)
         texts, plurals, _ = read(folder)
         for name, source in english.items():
-            if name in fixed and language != "en":
-                continue
-            if not texts.get(name):
+            if name in fixed:
+                # iOS would show the name of a text that a language does not have
+                entries[name]["localizations"][language] = unit(source)
+            elif not texts.get(name):
                 problems.append(f"{language}: {name} is missing")
             elif placeholders(texts[name]) != placeholders(source):
                 problems.append(f"{language}: {name} has other placeholders than English")

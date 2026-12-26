@@ -16992,74 +16992,1868 @@
   "app_name" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "FreeStride"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_carto" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "© OpenStreetMap contributors © CARTO"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors © CARTO"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_esri" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "Imagery © Esri"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Imagery © Esri"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_flyover" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© Esri • © OpenStreetMap • OpenFreeMap • Terrarium DEM"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_opentopo" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "© OpenTopoMap (CC-BY-SA)"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenTopoMap (CC-BY-SA)"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "attribution_osm" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "© OpenStreetMap contributors"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "© OpenStreetMap contributors"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "chart_avg" : {
    "extractionState" : "manual",
@@ -60696,14 +62490,313 @@
   "notif_format_pair" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "%1$@ • %2$@"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "%1$@ • %2$@"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "notif_status_auto_paused" : {
    "extractionState" : "manual",
@@ -74703,14 +76796,313 @@
   "route_service_credits" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Valhalla (FOSSGIS) · Photon (komoot) · © OpenStreetMap · Terrain Tiles (Mapzen, AWS)"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "route_straight_notice" : {
    "extractionState" : "manual",
@@ -86809,14 +89201,313 @@
   "widget_name" : {
    "extractionState" : "manual",
    "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
       "value" : "FreeStride"
      }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "FreeStride"
+     }
     }
-   },
-   "shouldTranslate" : false
+   }
   },
   "workouts_count" : {
    "extractionState" : "manual",
