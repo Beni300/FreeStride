@@ -1,5 +1,6 @@
 import CoreLocation
 import FreeStrideCore
+import MapLibre
 import SwiftUI
 import XCTest
 @testable import FreeStride
@@ -252,6 +253,38 @@ final class ScreensTests: XCTestCase {
             .themed(preferences)
         try takeScreenshots(of: page, name: "profile")
         try takeScreenshots(of: page.hungarian, name: "profile-hungarian", looks: ["light"])
+    }
+
+    /// The ink of the controls depends on it. A dark style without a network is as good as streets.
+    func testTheMapReportsItsLuminance() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        for (scheme, isLight) in [(ColorScheme.dark, false), (.light, true)] {
+            let luminance = MapLuminance()
+            let window = UIWindow(windowScene: scene)
+            window.rootViewController = UIHostingController(rootView: RouteMapView(
+                layer: .standard, points: [], showsLocation: false, isFollowing: .constant(false)
+            )
+            .ignoresSafeArea()
+            .environment(\.mapLuminance, luminance)
+            .environment(\.colorScheme, scheme))
+            window.isHidden = false
+            defer { window.isHidden = true }
+            let area = CGRect(x: 100, y: 300, width: 200, height: 200)
+            let end = Date(timeIntervalSinceNow: 15)
+            while luminance.average(in: area) == nil, end > .now {
+                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+            }
+            let reported = luminance.average(in: area)
+            func find(in view: UIView) -> MLNMapView? {
+                view as? MLNMapView ?? view.subviews.lazy.compactMap { find(in: $0) }.first
+            }
+            let map = try XCTUnwrap(find(in: window))
+            luminance.update(from: map)
+            let direct = luminance.average(in: area)
+            let what = "\(scheme): reported \(String(describing: reported)), direct \(String(describing: direct))"
+            print("LUMINANCE \(what)")
+            XCTAssertEqual(MapLuminance.isLight(try XCTUnwrap(reported, what), before: nil), isLight, what)
+        }
     }
 
     /// MapLibre shows an empty map if it cannot read the style.
