@@ -22,13 +22,14 @@ struct MapLayerMenu: View {
 /// Does not grow with the text size, so that the map stays visible. Holding it shows it large instead.
 struct MapButtonIcon: View {
     let name: String
+    var isSelected = false
 
     var body: some View {
         Image(systemName: name)
             .font(.system(size: 20))
             .foregroundStyle(Color.primary)
             .frame(width: 44, height: 44)
-            .background(.regularMaterial, in: .circle)
+            .glass(.circle, isSelected ? .selected : .control)
             .contentShape(.circle)
     }
 }
@@ -41,7 +42,7 @@ struct MapAttribution: View {
             .font(.caption2)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(.regularMaterial, in: .rect(cornerRadius: Theme.current.radii.small))
+            .glass(.rect(cornerRadius: Theme.current.radii.small))
             // Names and signs in Latin script, in every language
             .environment(\.layoutDirection, .leftToRight)
             // Larger text would cover the route

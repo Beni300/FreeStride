@@ -13,7 +13,7 @@ struct FlyoverMapView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> MLNMapView {
-        let style = layer.flyoverStyle
+        let style = layer.flyoverStyle(accent: context.environment.accent)
         context.coordinator.style = style
         context.coordinator.showsBuildings = showsBuildings
         let map = MLNMapView(frame: .zero, styleJSON: style)
@@ -27,7 +27,7 @@ struct FlyoverMapView: UIViewRepresentable {
     }
 
     func updateUIView(_ map: MLNMapView, context: Context) {
-        let style = layer.flyoverStyle
+        let style = layer.flyoverStyle(accent: context.environment.accent)
         if context.coordinator.style != style {
             context.coordinator.style = style
             map.styleJSON = style
@@ -157,7 +157,7 @@ struct FlyoverMapView: UIViewRepresentable {
 
 extension MapLayer {
     /// The colours and sizes of `flyover.html`.
-    var flyoverStyle: String {
+    func flyoverStyle(accent: AccentPalette) -> String {
         """
         {
           "version": 8,
@@ -204,13 +204,13 @@ extension MapLayer {
             },
             {
               "id": "head-glow", "type": "circle", "source": "head",
-              "paint": { "circle-radius": 13, "circle-color": "#C6FF00", "circle-opacity": 0.35, "circle-blur": 0.6 }
+              "paint": { "circle-radius": 13, "circle-color": "\(accent.vivid.hex)", "circle-opacity": 0.35, "circle-blur": 0.6 }
             },
             {
               "id": "head", "type": "circle", "source": "head",
               "paint": {
                 "circle-radius": 6, "circle-color": "#FFFFFF", "circle-stroke-width": 2.5,
-                "circle-stroke-color": "#C6FF00"
+                "circle-stroke-color": "\(accent.vivid.hex)"
               }
             }
           ]

@@ -24,6 +24,9 @@ struct ProfileView: View {
                 SettingPickers(preferences: preferences)
                 Toggle("label_auto_pause", isOn: $preferences.isAutoPauseEnabled)
             }
+            Section("label_accent_color") {
+                AccentPicker(selection: $preferences.accentColor)
+            }
             Section {
                 LanguageLink()
             }
@@ -50,7 +53,11 @@ struct SettingPickers: View {
             Text("label_theme_light").tag(ThemeMode.light)
             Text("label_theme_system").tag(ThemeMode.system)
         }
-        // TODO(ios-port): appearance style, together with Liquid Glass
+        Picker("label_appearance", selection: $preferences.appearanceStyle) {
+            Text("label_style_liquid_glass").tag(AppearanceStyle.liquidGlass)
+            Text("label_style_frosted_glass").tag(AppearanceStyle.frostedGlass)
+            Text("label_style_standard").tag(AppearanceStyle.standard)
+        }
         Picker("label_sport_preference", selection: $preferences.preferredSport) {
             ForEach(SportType.allCases, id: \.self) { sport in
                 Label(sport.title, systemImage: sport.icon)

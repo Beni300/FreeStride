@@ -116,8 +116,9 @@ private struct FeedRow: View {
 }
 
 /// The shape of a route, without a map.
-private struct RouteThumbnail: View {
+struct RouteThumbnail: View {
     let encodedPolyline: String
+    @Environment(\.accent) private var accent
 
     var body: some View {
         let route = Polyline.decode(encodedPolyline)
@@ -138,7 +139,7 @@ private struct RouteThumbnail: View {
                 return CGPoint(x: x, y: y)
             })
             context.stroke(
-                path, with: .color(Theme.current.colors.primary.color),
+                path, with: .color(accent.primary),
                 style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
             )
         }

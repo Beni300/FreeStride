@@ -15,7 +15,8 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(preferences.athleteName, "Athlete")
         XCTAssertFalse(preferences.useMiles)
         XCTAssertEqual(preferences.themeMode, .system)
-        XCTAssertEqual(preferences.appearanceStyle, .standard)
+        XCTAssertEqual(preferences.appearanceStyle, .liquidGlass, "Android starts with the standard style")
+        XCTAssertEqual(preferences.accentColor, .lime)
         XCTAssertEqual(preferences.preferredSport, .run)
         XCTAssertEqual(preferences.mapLayer, .standard)
         XCTAssertFalse(preferences.hasCompletedOnboarding)
@@ -33,7 +34,8 @@ final class PreferencesTests: XCTestCase {
         preferences.setWeeklyGoals(distanceMeters: 10, verticalMeters: 800)
         preferences.useMiles = true
         preferences.themeMode = .dark
-        preferences.appearanceStyle = .liquidGlass
+        preferences.appearanceStyle = .frostedGlass
+        preferences.accentColor = .coral
         preferences.preferredSport = .snowboard
         preferences.mapLayer = .terrain
         preferences.hasCompletedOnboarding = true
@@ -47,7 +49,8 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(reopened.weeklyVerticalGoalMeters, 800)
         XCTAssertTrue(reopened.useMiles)
         XCTAssertEqual(reopened.themeMode, .dark)
-        XCTAssertEqual(reopened.appearanceStyle, .liquidGlass)
+        XCTAssertEqual(reopened.appearanceStyle, .frostedGlass)
+        XCTAssertEqual(reopened.accentColor, .coral)
         XCTAssertEqual(reopened.preferredSport, .snowboard)
         XCTAssertEqual(reopened.mapLayer, .terrain)
         XCTAssertTrue(reopened.hasCompletedOnboarding)
@@ -59,5 +62,7 @@ final class PreferencesTests: XCTestCase {
         XCTAssertEqual(reopened.athleteName, "Athlete")
         defaults.set("NEON", forKey: "theme_mode")
         XCTAssertEqual(Preferences(defaults: defaults).themeMode, .system, "unknown values")
+        defaults.set("GONE", forKey: "accent_color")
+        XCTAssertEqual(Preferences(defaults: defaults).accentColor, .lime)
     }
 }

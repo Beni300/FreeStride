@@ -11,7 +11,19 @@ enum ThemeMode: String, CaseIterable {
 
 enum AppearanceStyle: String, CaseIterable {
     case standard = "STANDARD"
+    /// Clear glass.
     case liquidGlass = "LIQUID_GLASS"
+    case frostedGlass = "FROSTED_GLASS"
+}
+
+enum AccentColor: String, CaseIterable {
+    case lime = "LIME"
+    case orange = "STRAVA_ORANGE"
+    case electricBlue = "ELECTRIC_BLUE"
+    case coral = "CORAL"
+    case purple = "PURPLE"
+    /// The wallpaper colours of Android; iOS has none, so it is the blue of the system.
+    case dynamic = "DYNAMIC"
 }
 
 enum MapLayer: String, CaseIterable {
@@ -20,7 +32,8 @@ enum MapLayer: String, CaseIterable {
     case satellite = "SATELLITE"
 }
 
-/// The settings, saved as they change. Keys and defaults are those of Android.
+/// The settings, saved as they change. Keys and defaults are those of Android, except for the style: here clear
+/// glass is the default.
 @MainActor
 @Observable
 final class Preferences {
@@ -29,6 +42,7 @@ final class Preferences {
         static let useMiles = "use_miles"
         static let themeMode = "theme_mode"
         static let appearanceStyle = "appearance_style"
+        static let accentColor = "accent_color"
         static let preferredSport = "preferred_sport"
         static let mapLayer = "map_layer"
         static let hasCompletedOnboarding = "has_completed_onboarding"
@@ -49,6 +63,7 @@ final class Preferences {
     var appearanceStyle: AppearanceStyle {
         didSet { defaults.set(appearanceStyle.rawValue, forKey: Key.appearanceStyle) }
     }
+    var accentColor: AccentColor { didSet { defaults.set(accentColor.rawValue, forKey: Key.accentColor) } }
     var preferredSport: SportType { didSet { defaults.set(preferredSport.rawValue, forKey: Key.preferredSport) } }
     var mapLayer: MapLayer { didSet { defaults.set(mapLayer.rawValue, forKey: Key.mapLayer) } }
     var hasCompletedOnboarding: Bool {
@@ -68,7 +83,8 @@ final class Preferences {
         weeklyVerticalGoalMeters = defaults.object(forKey: Key.weeklyVerticalGoal) as? Double ?? 500
         useMiles = defaults.bool(forKey: Key.useMiles)
         themeMode = ThemeMode(rawValue: text(Key.themeMode)) ?? .system
-        appearanceStyle = AppearanceStyle(rawValue: text(Key.appearanceStyle)) ?? .standard
+        appearanceStyle = AppearanceStyle(rawValue: text(Key.appearanceStyle)) ?? .liquidGlass
+        accentColor = AccentColor(rawValue: text(Key.accentColor)) ?? .lime
         preferredSport = SportType(matching: text(Key.preferredSport))
         mapLayer = MapLayer(rawValue: text(Key.mapLayer)) ?? .standard
         hasCompletedOnboarding = defaults.bool(forKey: Key.hasCompletedOnboarding)

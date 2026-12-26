@@ -15,6 +15,8 @@ struct Theme: Decodable {
 
     let colors: Colors
     let brand: Brand
+    /// By the name Android stores.
+    let accents: [String: Accent]
     let map: Map
     let radii: Radii
     let springs: Springs
@@ -52,6 +54,12 @@ struct Theme: Decodable {
         let obsidian: ColorToken
         let voltLime: ColorToken
         let darkSlate: ColorToken
+    }
+
+    struct Accent: Decodable {
+        let vivid: ColorToken
+        let onVivid: ColorToken
+        let onLight: ColorToken
     }
 
     struct Map: Decodable {

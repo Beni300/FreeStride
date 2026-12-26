@@ -8,6 +8,7 @@ struct StatsView: View {
     let useMiles: Bool
 
     @Environment(\.locale) private var locale
+    @Environment(\.accent) private var accent
     @State private var sport: SportType?
     @State private var showsMonths = false
 
@@ -91,7 +92,7 @@ struct StatsView: View {
                 y: .value("label_distance", period.totals.distanceMeters / metersPerUnit),
                 width: .ratio(0.5)
             )
-            .foregroundStyle(Theme.current.colors.primary.color)
+            .foregroundStyle(accent.primary)
             .cornerRadius(4)
         }
         .chartYAxisLabel(unit)

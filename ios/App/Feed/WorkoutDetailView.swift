@@ -10,6 +10,7 @@ struct WorkoutDetailView: View {
     let isNew: Bool
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accent) private var accent
     @State private var workout: Workout?
     @State private var splits: [Split] = []
     @State private var hasFailed = false
@@ -17,6 +18,7 @@ struct WorkoutDetailView: View {
     @State private var overview = 0
     @State private var flyover: FlyoverPlayer?
     @State private var activityToDelete: Activity?
+    @State private var luminance = MapLuminance()
 
     var body: some View {
         Group {
@@ -82,12 +84,10 @@ struct WorkoutDetailView: View {
             if isNew {
                 Label("label_activity_saved", systemImage: "checkmark.circle.fill")
                     .font(.headline)
-                    .foregroundStyle(Theme.current.brand.obsidian.color)
+                    .foregroundStyle(accent.onFill)
                     .frame(maxWidth: .infinity)
                     .padding()
-                    .background(
-                        Theme.current.brand.voltLime.color, in: .rect(cornerRadius: Theme.current.radii.medium)
-                    )
+                    .background(accent.fill, in: .rect(cornerRadius: Theme.current.radii.medium))
             }
             Label(activity.sport.title, systemImage: activity.sport.icon).font(.headline)
             Text(activity.startDate, format: Date.FormatStyle(date: .complete, time: .shortened))
@@ -118,6 +118,7 @@ struct WorkoutDetailView: View {
         .overlay(alignment: .bottomLeading) {
             MapAttribution(text: preferences.mapLayer.attribution).padding(12)
         }
+        .environment(\.mapLuminance, luminance)
         .frame(height: 320)
         .clipShape(.rect(cornerRadius: Theme.current.radii.large))
     }

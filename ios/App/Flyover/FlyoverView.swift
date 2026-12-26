@@ -52,6 +52,7 @@ struct FlyoverView: View {
     let useMiles: Bool
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accent) private var accent
     @Environment(\.accessibilityReduceMotion) private var reducesMotion
     @State private var isTerrain = false
     @State private var showsBuildings = true
@@ -106,11 +107,11 @@ struct FlyoverView: View {
             .accessibilityLabel("action_back")
             VStack(alignment: .leading) {
                 Text(verbatim: title).font(.headline).lineLimit(1)
-                Text("flyover_title").font(.caption).foregroundStyle(Theme.current.brand.voltLime.color)
+                Text("flyover_title").font(.caption).foregroundStyle(accent.fill)
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(.regularMaterial, in: .capsule)
+            .glass(.capsule)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
         }
@@ -128,6 +129,7 @@ struct FlyoverView: View {
 private struct FlyoverControls: View {
     @Bindable var player: FlyoverPlayer
     let useMiles: Bool
+    @Environment(\.accent) private var accent
 
     var body: some View {
         let sample = player.path.sample(at: player.progress)
@@ -151,7 +153,7 @@ private struct FlyoverControls: View {
             } onEditingChanged: { isEditing in
                 player.isScrubbing = isEditing
             }
-            .tint(Theme.current.brand.voltLime.color)
+            .tint(accent.fill)
             HStack(spacing: 12) {
                 Button {
                     if player.isPlaying { player.pause() } else { player.play() }
@@ -170,7 +172,7 @@ private struct FlyoverControls: View {
             }
         }
         .padding()
-        .background(.regularMaterial, in: .rect(cornerRadius: Theme.current.radii.large))
+        .glass(.rect(cornerRadius: Theme.current.radii.large), .panel)
     }
 
     private var progress: Binding<Double> {
@@ -190,12 +192,7 @@ private struct PillToggleStyle: ToggleStyle {
                 .lineLimit(1)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
-                .foregroundStyle(configuration.isOn ? Theme.current.brand.obsidian.color : Color.white)
-                .background(
-                    configuration.isOn
-                        ? AnyShapeStyle(Theme.current.brand.voltLime.color) : AnyShapeStyle(.regularMaterial),
-                    in: .capsule
-                )
+                .glass(.capsule, configuration.isOn ? .selected : .control)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
