@@ -215,6 +215,29 @@ final class RoutePlanningTests: XCTestCase {
         XCTAssertEqual(bends(unmeasured), [2.001])
     }
 
+    func testAMostlyPavedRideIsAlsoLookedForWithoutHills() async throws {
+        // With hills all ways are paved, without them the server knows a gravel one
+        let services = RouteServices(minRoutingGap: .zero, fetch: { url, body in
+            let body = body ?? Data()
+            guard url.hasSuffix("trace_attributes") else {
+                let hasHills = String(decoding: body, as: UTF8.self).contains("use_hills")
+                return try await FakeRouter(alternates: hasHills ? 1 : 2).answer(body)
+            }
+            struct Trace: Decodable { let encoded_polyline: String }
+            let shape = try JSONDecoder().decode(Trace.self, from: body).encoded_polyline
+            let isOffRoad = Polyline.decode(shape, factor: 1e6)[1].longitude > 2.0035
+            let edge: [String: Any] = [
+                "surface": isOffRoad ? "gravel" : "paved", "use": "track", "begin_shape_index": 0, "end_shape_index": 2,
+            ]
+            return HttpReply(code: 200, body: try JSONSerialization.data(withJSONObject: ["shape": shape, "edges": [edge]]))
+        })
+        let unpaved = Costing(sport: .ride, preferences: RoutePreferences(surface: .unpaved))
+        let best = try await services.route(unpaved, [a, b])
+        XCTAssertEqual(best[0].points[1].longitude, 2.004, accuracy: 1e-9)
+        let ways = await services.alternatives(unpaved, from: a, to: b)
+        XCTAssertEqual(ways.map { ($0.points[1].longitude * 1000).rounded() / 1000 }, [2.004, 2.001, 2.002])
+    }
+
     func testMoreStopsThanOneRequestAllowsKeepEveryLeg() async throws {
         let stops = (0..<26).map { at(48 + Double($0) * 0.01, 2) }
         let legs = try await services(FakeRouter()).route(walk, stops)

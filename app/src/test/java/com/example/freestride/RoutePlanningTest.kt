@@ -282,9 +282,10 @@ class RoutePlanningTest {
 
     @Test
     fun theMostUnpavedWayComesFirstUnlessItIsALongDetour() = runBlocking {
-        assertEquals(listOf(1, 0), RoutePlanning.unpavedOrder(listOf(10_000.0, 12_000.0), listOf(500.0, 6_000.0)))
-        assertEquals("one percent is not worth half the way again", listOf(0, 1), RoutePlanning.unpavedOrder(listOf(10_000.0, 15_000.0), listOf(500.0, 900.0)))
-        assertEquals("the order of the server decides ties", listOf(0, 1, 2), RoutePlanning.unpavedOrder(List(3) { 10_000.0 }, List(3) { 0.0 }))
+        assertEquals(listOf(1, 0), RoutePlanning.unpavedOrder(listOf(10_000.0, 12_000.0), listOf(500.0, 6_000.0), listOf(0.0, 2_000.0)))
+        assertEquals("one percent is not worth half the way again", listOf(0, 1), RoutePlanning.unpavedOrder(listOf(10_000.0, 15_000.0), listOf(500.0, 900.0), listOf(0.0, 0.0)))
+        assertEquals("the order of the server decides ties", listOf(0, 1, 2), RoutePlanning.unpavedOrder(List(3) { 10_000.0 }, List(3) { 0.0 }, List(3) { 0.0 }))
+        assertEquals("without unpaved ground, rather a quiet road", listOf(1, 0), RoutePlanning.unpavedOrder(listOf(28_300.0, 28_900.0), listOf(0.0, 0.0), listOf(16_400.0, 9_200.0)))
 
         val unpaved = RouteServices.costing(SportType.RIDE, RoutePreferences(SurfacePreference.UNPAVED, avoidBusyRoads = true))
         assertEquals("Mountain", unpaved.options["bicycle_type"])
@@ -312,6 +313,30 @@ class RoutePlanningTest {
         assertEquals("other surfaces keep the best way of the server", listOf(2.001), bends(services().route(ride, listOf(a, b))))
         canMeasure = false
         assertEquals(listOf(2.001), bends(services().route(unpaved, listOf(a, b))))
+    }
+
+    @Test
+    fun aMostlyPavedRideIsAlsoLookedForWithoutHills() = runBlocking {
+        // With hills all ways are paved, without them the server knows a gravel one
+        val asked = mutableListOf<Boolean>()
+        val services = RouteServices(0L, noTiles) { url, body ->
+            val request = JSONObject(body!!)
+            if ("trace_attributes" in url) {
+                val shape = request.getString("encoded_polyline")
+                val surface = if (PolylineEncoder.decode(shape, 1e6)[1].second > 2.0035) "gravel" else "paved"
+                HttpReply(200, JSONObject().put("shape", shape).put(
+                    "edges", JSONArray("""[{"surface":"$surface","use":"track","begin_shape_index":0,"end_shape_index":2}]""")
+                ).toString())
+            } else {
+                val hasHills = request.getJSONObject("costing_options").getJSONObject("bicycle").has("use_hills")
+                asked += hasHills
+                fakeServer(mutableListOf(), alternates = if (hasHills) 1 else 2)(url, body)
+            }
+        }
+        val unpaved = RouteServices.costing(SportType.RIDE, RoutePreferences(SurfacePreference.UNPAVED))
+        assertEquals(2.004, services.route(unpaved, listOf(a, b)).single().points[1].second, 1e-9)
+        assertEquals(listOf(2.004, 2.001, 2.002), services.alternatives(unpaved, a, b).map { it.points[1].second })
+        assertEquals(listOf(true, false), asked)
     }
 
     @Test

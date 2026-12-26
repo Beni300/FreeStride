@@ -148,6 +148,18 @@ public struct Costing: Hashable, Sendable {
         self.options = options.merging(Self.noFerries) { own, _ in own }
         prefersUnpaved = preferences.surface == .unpaved
     }
+
+    private init(name: String, options: [String: Value], prefersUnpaved: Bool) {
+        self.name = name
+        self.options = options
+        self.prefersUnpaved = prefersUnpaved
+    }
+
+    /// Nil when it does not ask for hills.
+    var withoutHills: Costing? {
+        guard options["use_hills"] != nil else { return nil }
+        return Costing(name: name, options: options.filter { $0.key != "use_hills" }, prefersUnpaved: prefersUnpaved)
+    }
 }
 
 public struct SurfaceMix: Equatable, Sendable {

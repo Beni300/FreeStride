@@ -129,7 +129,7 @@ class RouteServices(
             else -> null
         } ?: return stops.zipWithNext { a, b -> RouteLeg.straight(a, b, LegKind.UNAVAILABLE) }
         if (refusal == null && stops.size == 2) {
-            val ways = ranked(costing, parseWays(reply.body, stops))
+            val ways = ranked(costing, stops, parseWays(reply.body, stops))
             if (ways.size > 1) synchronized(alternativesCache) { alternativesCache[keys[0]] = ways }
             if (ways.isNotEmpty()) legs = ways.take(1)
         }
@@ -137,11 +137,21 @@ class RouteServices(
         return legs
     }
 
-    /** In the order of the server, unless unpaved ground is wanted and all [ways] could be measured. */
-    private suspend fun ranked(costing: Costing, ways: List<RouteLeg>): List<RouteLeg> {
-        if (!costing.prefersUnpaved || ways.size < 2) return ways
-        val unpaved = ways.map { surfaceMix(costing, it.points)?.unpavedMeters ?: return ways }
-        return RoutePlanning.unpavedOrder(ways.map { RoutePlanning.lengthMeters(listOf(it)) }, unpaved).map { ways[it] }
+    /** In the order of the server, unless unpaved ground is wanted and the [ways] could be measured. */
+    private suspend fun ranked(costing: Costing, stops: List<LatLon>, ways: List<RouteLeg>): List<RouteLeg> {
+        if (!costing.prefersUnpaved || ways.isEmpty()) return ways
+        fun RouteLeg.meters() = RoutePlanning.lengthMeters(listOf(this))
+        val mixes = LinkedHashMap<RouteLeg, SurfaceMix>()
+        for (way in ways) mixes[way] = surfaceMix(costing, way.points) ?: return ways
+        // With and without hills the server offers different ways, and either can have the better ones
+        if (HILLS in costing.options && mixes.none { (way, mix) -> mix.unpavedMeters >= GOOD_UNPAVED_SHARE * way.meters() }) {
+            val reply = askRouter("route", routeRequest(costing.copy(options = costing.options - HILLS), stops))
+            val others = if (reply?.code == 200) parseWays(reply.body, stops) else emptyList()
+            for (way in others) if (way !in mixes) mixes[way] = surfaceMix(costing, way.points) ?: break
+        }
+        val all = mixes.keys.toList()
+        return RoutePlanning.unpavedOrder(all.map { it.meters() }, mixes.values.map { it.unpavedMeters }, mixes.values.map { it.busyMeters })
+            .map { all[it] }.take(MAX_WAYS)
     }
 
     /**
@@ -260,6 +270,11 @@ class RouteServices(
 
         /** Close enough to skip the second request. */
         private const val GOOD_LOOP_DISTANCE = 0.08
+
+        /** Enough not to look for other ways. */
+        private const val GOOD_UNPAVED_SHARE = 0.2
+        private const val HILLS = "use_hills"
+        private const val MAX_WAYS = 3
         private const val TERRAIN_ZOOM = 13 // about 10-20 m per pixel
         private const val MAX_TERRAIN_TILES = 12
         private const val TILE_SIZE = 256
@@ -329,7 +344,7 @@ class RouteServices(
                     SurfacePreference.PAVED_PATH -> mapOf("bicycle_type" to "Road", "avoid_bad_surfaces" to 0.9, "use_roads" to 0.0)
                     // Trails are where the hills are: together with the ranking, 13 to 29 % instead of 0 to 9 % unpaved around Zurich
                     SurfacePreference.UNPAVED ->
-                        mapOf("bicycle_type" to "Mountain", "avoid_bad_surfaces" to 0.0, "use_hills" to 1.0, "use_roads" to 0.1)
+                        mapOf("bicycle_type" to "Mountain", "avoid_bad_surfaces" to 0.0, HILLS to 1.0, "use_roads" to 0.1)
                     SurfacePreference.GRAVEL, SurfacePreference.TRAIL -> mapOf("bicycle_type" to "Mountain", "avoid_bad_surfaces" to 0.0)
                 }
                 return Pair("bicycle", if (avoidBusy) surface + ("use_roads" to 0.0) else surface)

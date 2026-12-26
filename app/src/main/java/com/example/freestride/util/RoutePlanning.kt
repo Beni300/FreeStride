@@ -65,11 +65,13 @@ object RoutePlanning {
 
     /**
      * The order of several ways for someone who wants unpaved ground, best first: each percent of unpaved ground is
-     * worth a detour of two percent. [meters] and [unpavedMeters] belong together by index.
+     * worth a detour of two percent, or four percent of busy roads. The lists belong together by index.
      */
-    fun unpavedOrder(meters: List<Double>, unpavedMeters: List<Double>): List<Int> {
+    fun unpavedOrder(meters: List<Double>, unpavedMeters: List<Double>, busyMeters: List<Double>): List<Int> {
         val shortest = meters.minOrNull() ?: return emptyList()
-        return meters.indices.sortedBy { (meters[it] / shortest - 1.0) / 2 - unpavedMeters[it] / meters[it] }
+        return meters.indices.sortedBy {
+            (meters[it] / shortest - 1.0) / 2 + (busyMeters[it] / 4 - unpavedMeters[it]) / meters[it]
+        }
     }
 
     fun cumulativeMeters(points: List<LatLon>): DoubleArray {

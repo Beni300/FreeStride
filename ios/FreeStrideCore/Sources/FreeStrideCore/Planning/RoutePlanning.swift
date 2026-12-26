@@ -39,11 +39,13 @@ public enum RoutePlanning {
     }
 
     /// The order of several ways for someone who wants unpaved ground, best first: each percent of unpaved ground
-    /// is worth a detour of two percent. `meters` and `unpavedMeters` belong together by index.
-    static func unpavedOrder(meters: [Double], unpavedMeters: [Double]) -> [Int] {
+    /// is worth a detour of two percent, or four percent of busy roads. The lists belong together by index.
+    static func unpavedOrder(meters: [Double], unpavedMeters: [Double], busyMeters: [Double]) -> [Int] {
         guard let shortest = meters.min() else { return [] }
-        let misses = zip(meters, unpavedMeters).map { length, unpaved -> Double in
-            (length / shortest - 1) / 2 - unpaved / length
+        let misses = meters.indices.map { index -> Double in
+            let detour: Double = (meters[index] / shortest - 1) / 2
+            let ground: Double = busyMeters[index] / 4 - unpavedMeters[index]
+            return detour + ground / meters[index]
         }
         return misses.indices.sorted { misses[$0] != misses[$1] ? misses[$0] < misses[$1] : $0 < $1 }
     }

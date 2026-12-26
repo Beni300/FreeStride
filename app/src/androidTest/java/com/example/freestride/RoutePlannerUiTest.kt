@@ -48,7 +48,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
+import java.net.UnknownHostException
 
 /** The planner as a user touches it. Routing is unreachable here, so every routed leg stays a straight line. */
 @RunWith(AndroidJUnit4::class)
@@ -62,7 +62,7 @@ class RoutePlannerUiTest {
     private val viewModel = RoutePlannerViewModel(
         database.plannedRouteDao(),
         database.privacyZoneDao(),
-        RouteServices(0L, { throw IOException("offline") }) { url, body -> if (isOnline) straightRoute(url, body!!) else throw IOException("offline") },
+        RouteServices(0L, { throw UnknownHostException("offline") }) { url, body -> if (isOnline) straightRoute(url, body!!) else throw UnknownHostException("offline") },
         PlaceSearch { _, _ -> HttpReply(200, place) },
         UserPreferencesRepository(context),
         TrackingStateHolder(),

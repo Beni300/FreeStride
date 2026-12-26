@@ -66,6 +66,7 @@ final class PlannerFixtureTests: XCTestCase {
         struct Order: Decodable {
             let meters: [Double]
             let unpavedMeters: [Double]
+            let busyMeters: [Double]
             let order: [Int]
         }
 
@@ -166,9 +167,10 @@ final class PlannerFixtureTests: XCTestCase {
         let orders = try load().unpavedOrders
         XCTAssertFalse(orders.isEmpty)
         for entry in orders {
-            XCTAssertEqual(
-                RoutePlanning.unpavedOrder(meters: entry.meters, unpavedMeters: entry.unpavedMeters), entry.order
+            let order = RoutePlanning.unpavedOrder(
+                meters: entry.meters, unpavedMeters: entry.unpavedMeters, busyMeters: entry.busyMeters
             )
+            XCTAssertEqual(order, entry.order)
         }
     }
 

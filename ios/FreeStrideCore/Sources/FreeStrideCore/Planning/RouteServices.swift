@@ -12,6 +12,9 @@ public actor RouteServices {
     private static let looseSnapRadiusMeters = 1000
     /// Close enough to skip the second request.
     private static let goodLoopDistance = 0.08
+    /// Enough not to look for other ways.
+    private static let goodUnpavedShare = 0.2
+    private static let maxWays = 3
     private static let terrainZoom = 13 // about 10-20 m per pixel
     private static let maxTerrainTiles = 12
     /// The server allows 100 km on foot and 150 km by bike, as the crow flies.
@@ -89,9 +92,8 @@ public actor RouteServices {
         } else if reply.code == 200, let trips = try? Self.trips(of: reply.body, stops: stops) {
             legs = trips[0]
             if stops.count == 2 {
-                var ways: [RouteLeg] = []
-                for way in trips.joined() where way.kind == .snapped && !ways.contains(way) { ways.append(way) }
-                ways = try await ranked(costing, ways)
+                var ways = Self.ways(of: trips)
+                ways = try await ranked(costing, stops, ways)
                 if ways.count > 1 { alternativesCache[keys[0]] = ways }
                 if let best = ways.first { legs = [best] }
             }
@@ -102,16 +104,44 @@ public actor RouteServices {
         return legs
     }
 
-    /// In the order of the server, unless unpaved ground is wanted and all ways could be measured.
-    private func ranked(_ costing: Costing, _ ways: [RouteLeg]) async throws -> [RouteLeg] {
-        guard costing.prefersUnpaved, ways.count > 1 else { return ways }
-        var unpaved: [Double] = []
+    /// The different ways between two stops, without those over a ferry.
+    private static func ways(of trips: [[RouteLeg]]) -> [RouteLeg] {
+        var ways: [RouteLeg] = []
+        for way in trips.joined() where way.kind == .snapped && !ways.contains(way) { ways.append(way) }
+        return ways
+    }
+
+    /// In the order of the server, unless unpaved ground is wanted and the ways could be measured.
+    private func ranked(_ costing: Costing, _ stops: [Coordinate], _ ways: [RouteLeg]) async throws -> [RouteLeg] {
+        guard costing.prefersUnpaved, !ways.isEmpty else { return ways }
+        var all: [RouteLeg] = []
+        var mixes: [SurfaceMix] = []
         for way in ways {
             guard let mix = try await surfaceMix(costing, way.points) else { return ways }
-            unpaved.append(mix.unpavedMeters)
+            all.append(way)
+            mixes.append(mix)
         }
-        let lengths = ways.map { RoutePlanning.meters($0.points) }
-        return RoutePlanning.unpavedOrder(meters: lengths, unpavedMeters: unpaved).map { ways[$0] }
+        // With and without hills the server offers different ways, and either can have the better ones
+        let isGood = zip(all, mixes).contains { way, mix in
+            mix.unpavedMeters >= Self.goodUnpavedShare * RoutePlanning.meters(way.points)
+        }
+        if !isGood, let flat = costing.withoutHills {
+            let reply = try await ask("route", RouteRequest(flat, stops))
+            var others: [RouteLeg] = []
+            if let reply, reply.code == 200, let trips = try? Self.trips(of: reply.body, stops: stops) {
+                others = Self.ways(of: trips)
+            }
+            for way in others where !all.contains(way) {
+                guard let mix = try await surfaceMix(costing, way.points) else { break }
+                all.append(way)
+                mixes.append(mix)
+            }
+        }
+        let order = RoutePlanning.unpavedOrder(
+            meters: all.map { RoutePlanning.meters($0.points) }, unpavedMeters: mixes.map(\.unpavedMeters),
+            busyMeters: mixes.map(\.busyMeters)
+        )
+        return order.prefix(Self.maxWays).map { all[$0] }
     }
 
     /// The legs of the best way and of its alternatives, which only two stops have.

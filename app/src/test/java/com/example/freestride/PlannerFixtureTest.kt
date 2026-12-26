@@ -102,13 +102,13 @@ class PlannerFixtureTest {
     /** The first three are ways the server really offered around Zurich. */
     private fun unpavedOrders() = JSONArray(
         listOf(
-            listOf(19_500.0, 19_800.0, 20_600.0) to listOf(2_730.0, 1_584.0, 4_944.0),
-            listOf(16_200.0, 16_700.0, 17_400.0) to listOf(0.0, 1_002.0, 2_784.0),
-            listOf(8_300.0, 8_100.0) to listOf(0.0, 0.0),
-            listOf(10_000.0, 30_000.0) to listOf(0.0, 20_000.0)
-        ).map { (meters, unpaved) ->
-            JSONObject().put("meters", JSONArray(meters)).put("unpavedMeters", JSONArray(unpaved))
-                .put("order", JSONArray(RoutePlanning.unpavedOrder(meters, unpaved)))
+            Triple(listOf(19_500.0, 19_800.0, 20_600.0), listOf(2_730.0, 1_584.0, 4_944.0), listOf(8_775.0, 5_742.0, 3_090.0)),
+            Triple(listOf(16_200.0, 16_700.0, 17_400.0), listOf(0.0, 1_002.0, 2_784.0), listOf(10_044.0, 3_006.0, 6_612.0)),
+            Triple(listOf(28_300.0, 28_900.0), listOf(0.0, 0.0), listOf(16_400.0, 9_200.0)),
+            Triple(listOf(10_000.0, 30_000.0), listOf(0.0, 20_000.0), listOf(0.0, 0.0))
+        ).map { (meters, unpaved, busy) ->
+            JSONObject().put("meters", JSONArray(meters)).put("unpavedMeters", JSONArray(unpaved)).put("busyMeters", JSONArray(busy))
+                .put("order", JSONArray(RoutePlanning.unpavedOrder(meters, unpaved, busy)))
         }
     )
 
