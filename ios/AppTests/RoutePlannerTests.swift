@@ -334,7 +334,7 @@ final class RoutePlannerTests: XCTestCase {
     func testTheClosestLoopTellsHowFarItIsOff() {
         let loop = RouteAlternative(
             waypoints: [a, b, a], legs: [RouteLeg([a, b], .snapped)],
-            climb: ElevationSummary(gainMeters: 120, lossMeters: 120)
+            climb: RoutePlanning.climbing([0, 120])
         )
         let exact = LoopTarget(distanceMeters: loop.distanceMeters, climbMeters: 110)
         XCTAssertEqual(LoopMiss.all(of: loop, target: exact), [])
