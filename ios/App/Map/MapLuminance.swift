@@ -56,7 +56,7 @@ final class MapLuminance {
     /// Whether dark ink reads better. Changes late, so that the ink does not flicker on a medium map.
     nonisolated static func isLight(_ luminance: Double, before: Bool?) -> Bool {
         switch before {
-        case true?: luminance > 0.18
+        case true?: luminance > 0.21
         case false?: luminance > 0.28
         case nil: luminance > 0.23
         }

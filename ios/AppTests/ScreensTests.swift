@@ -59,6 +59,8 @@ final class ScreensTests: XCTestCase {
                 window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
             }
             window.isHidden = true
+            // Otherwise its map goes on measuring, for the same view in the next window
+            window.rootViewController = nil
             try picture.write(to: folder.appending(path: "\(name)-\(look).png"))
         }
     }
