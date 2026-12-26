@@ -58,7 +58,7 @@ public enum GpxWriter {
         String(format: #"      <trkpt lat="%.7f" lon="%.7f">"#, coordinate.latitude, coordinate.longitude)
     }
 
-    private static func escaped(_ text: String) -> String {
+    static func escaped(_ text: String) -> String {
         text
             // XML 1.0 has no way to write other control characters, and one would make the backup unreadable
             .filter { character in !character.unicodeScalars.contains { $0.value < 0x20 && !"\t\n\r".unicodeScalars.contains($0) } }

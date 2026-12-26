@@ -39,7 +39,7 @@ public struct RouteNavigator: Sendable {
     }
 
     /// On a flat map around the segment, which is exact enough for short distances.
-    private static func distanceMeters(
+    static func distanceMeters(
         from position: Coordinate, toSegmentFrom start: Coordinate, to end: Coordinate
     ) -> Double {
         let metersPerDegree = 111_320.0

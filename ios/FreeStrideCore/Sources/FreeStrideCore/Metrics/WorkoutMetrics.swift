@@ -24,7 +24,9 @@ public enum WorkoutMetrics {
     }
 
     /// Nil without usable altitudes. Only zeros mean that the device had no altitude.
-    public static func elevationSummary(_ altitudes: [Double]) -> ElevationSummary? {
+    public static func elevationSummary(
+        _ altitudes: [Double], hysteresisMeters: Double = elevationHysteresisMeters
+    ) -> ElevationSummary? {
         let known = altitudes.filter(\.isFinite)
         guard let first = known.first, known.contains(where: { $0 != 0 }) else { return nil }
         var summary = ElevationSummary(minMeters: first, maxMeters: first)
@@ -33,10 +35,10 @@ public enum WorkoutMetrics {
             summary.minMeters = min(summary.minMeters, altitude)
             summary.maxMeters = max(summary.maxMeters, altitude)
             let change = altitude - anchor
-            if change >= elevationHysteresisMeters {
+            if change >= hysteresisMeters {
                 summary.gainMeters += change
                 anchor = altitude
-            } else if change <= -elevationHysteresisMeters {
+            } else if change <= -hysteresisMeters {
                 summary.lossMeters -= change
                 anchor = altitude
             }

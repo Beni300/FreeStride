@@ -1,14 +1,14 @@
 import Foundation
 
-/// Google's encoded polyline format with five decimals.
+/// Google's encoded polyline format. `factor` is 1e5 everywhere in the app; the routing server uses 1e6.
 public enum Polyline {
-    public static func encode(_ route: [Coordinate], maxPoints: Int = 500) -> String {
+    public static func encode(_ route: [Coordinate], maxPoints: Int = 500, factor: Double = 1e5) -> String {
         var bytes: [UInt8] = []
         var previousLatitude: Int64 = 0
         var previousLongitude: Int64 = 0
         for point in route.filter(\.isValid).evenlySampled(maxPoints) {
-            let latitude = scaled(point.latitude)
-            let longitude = scaled(point.longitude)
+            let latitude = scaled(point.latitude, factor)
+            let longitude = scaled(point.longitude, factor)
             append(latitude - previousLatitude, to: &bytes)
             append(longitude - previousLongitude, to: &bytes)
             previousLatitude = latitude
@@ -18,7 +18,7 @@ public enum Polyline {
     }
 
     /// Stops at the first incomplete value.
-    public static func decode(_ encoded: String) -> [Coordinate] {
+    public static func decode(_ encoded: String, factor: Double = 1e5) -> [Coordinate] {
         var bytes = encoded.utf8.makeIterator()
         var route: [Coordinate] = []
         var latitude: Int64 = 0
@@ -26,14 +26,14 @@ public enum Polyline {
         while let latitudeStep = nextValue(&bytes), let longitudeStep = nextValue(&bytes) {
             latitude &+= latitudeStep
             longitude &+= longitudeStep
-            route.append(Coordinate(latitude: Double(latitude) / 1e5, longitude: Double(longitude) / 1e5))
+            route.append(Coordinate(latitude: Double(latitude) / factor, longitude: Double(longitude) / factor))
         }
         return route
     }
 
     /// Rounds halves up, like Kotlin's `roundToLong`.
-    private static func scaled(_ degrees: Double) -> Int64 {
-        Int64((degrees * 1e5 + 0.5).rounded(.down))
+    private static func scaled(_ degrees: Double, _ factor: Double) -> Int64 {
+        Int64((degrees * factor + 0.5).rounded(.down))
     }
 
     private static func append(_ step: Int64, to bytes: inout [UInt8]) {
