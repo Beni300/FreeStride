@@ -73,11 +73,14 @@
   <string name="action_follow_route">ルートをたどる</string>
   <string name="action_stop_following">ルートの案内を終了</string>
   <string name="label_snap_to_paths">道に沿わせる</string>
-  <string name="route_straight_notice">ルート検索を利用できないため直線で表示しています。タップして再試行。</string>
+  <string name="route_straight_notice">接続がないため直線で表示しています。タップして再試行。</string>
   <string name="route_privacy_note">ルートの地点と検索内容は次のサービスに送信されます:</string>
   <string name="routes_empty">保存済みのルートはまだありません。</string>
   <string name="route_import_failed">このファイルにルートが見つかりません。</string>
-  <string name="route_no_path_notice">ルートの一部で道が見つからないため、直線で表示しています。</string>
+  <string name="route_no_path_notice">通れる道がありません。地点を移動または削除してください。</string>
+  <string name="route_too_far_notice">地点間の距離が長すぎます。間に地点を追加してください。</string>
+  <string name="route_unavailable_notice">ルート検索サービスが応答しません。タップして再試行。</string>
+  <string name="route_straight_legend">点線：直線です。道ではありません</string>
   <string name="route_search_hint">場所や住所を検索</string>
   <string name="route_search_empty">場所が見つかりません。</string>
   <string name="route_search_failed">検索できません。接続を確認してください。</string>

@@ -73,11 +73,14 @@
   <string name="action_follow_route">Route folgen</string>
   <string name="action_stop_following">Route nicht mehr folgen</string>
   <string name="label_snap_to_paths">An Wegen ausrichten</string>
-  <string name="route_straight_notice">Routing nicht verfügbar, gerade Linien werden verwendet. Zum Wiederholen tippen.</string>
+  <string name="route_straight_notice">Keine Verbindung, gerade Linien werden verwendet. Zum Wiederholen tippen.</string>
   <string name="route_privacy_note">Routenpunkte und Suchanfragen werden an diese Dienste gesendet:</string>
   <string name="routes_empty">Noch keine gespeicherten Routen.</string>
   <string name="route_import_failed">Keine Route in dieser Datei gefunden.</string>
-  <string name="route_no_path_notice">Für einen Teil der Route wurde kein Weg gefunden. Er wird als gerade Linie angezeigt.</string>
+  <string name="route_no_path_notice">Kein Weg verfügbar. Verschiebe oder lösche einen Punkt.</string>
+  <string name="route_too_far_notice">Diese Punkte liegen zu weit auseinander. Füge einen Punkt dazwischen ein.</string>
+  <string name="route_unavailable_notice">Der Routendienst antwortet nicht. Zum Wiederholen tippen.</string>
+  <string name="route_straight_legend">Gepunktet: gerade Linie, kein Weg</string>
   <string name="route_search_hint">Ort oder Adresse suchen</string>
   <string name="route_search_empty">Keine Orte gefunden.</string>
   <string name="route_search_failed">Suche nicht verfügbar. Prüfe deine Verbindung.</string>

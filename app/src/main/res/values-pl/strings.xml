@@ -73,11 +73,14 @@
   <string name="action_follow_route">Podążaj trasą</string>
   <string name="action_stop_following">Przestań podążać trasą</string>
   <string name="label_snap_to_paths">Dopasuj do dróg</string>
-  <string name="route_straight_notice">Wyznaczanie trasy niedostępne, użyto linii prostych. Dotknij, aby ponowić.</string>
+  <string name="route_straight_notice">Brak połączenia, użyto linii prostych. Dotknij, aby ponowić.</string>
   <string name="route_privacy_note">Punkty trasy i wyszukiwania są wysyłane do tych usług:</string>
   <string name="routes_empty">Brak zapisanych tras.</string>
   <string name="route_import_failed">Nie znaleziono trasy w tym pliku.</string>
-  <string name="route_no_path_notice">Dla części trasy nie znaleziono drogi. Pokazano ją jako linię prostą.</string>
+  <string name="route_no_path_notice">Brak dostępnej drogi. Przesuń lub usuń punkt.</string>
+  <string name="route_too_far_notice">Te punkty są zbyt daleko od siebie. Dodaj punkt pomiędzy nimi.</string>
+  <string name="route_unavailable_notice">Usługa wyznaczania tras nie odpowiada. Dotknij, aby ponowić.</string>
+  <string name="route_straight_legend">Kropki: linia prosta, nie droga</string>
   <string name="route_search_hint">Szukaj miejsca lub adresu</string>
   <string name="route_search_empty">Nie znaleziono miejsc.</string>
   <string name="route_search_failed">Wyszukiwanie jest niedostępne. Sprawdź połączenie.</string>

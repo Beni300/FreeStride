@@ -35,31 +35,42 @@ struct PlannerCard: View {
                 AlternativeChips(planner: planner, useMiles: useMiles)
             }
             if isDrawing { Text("route_draw_hint").font(.subheadline) }
-            if state.draft.hasOfflineLegs {
-                Button { planner.retryRouting() } label: {
-                    Label("route_straight_notice", systemImage: "wifi.slash")
-                        .font(.footnote)
-                        .multilineTextAlignment(.leading)
-                        .frame(minHeight: 32)
-                }
-                .buttonStyle(.plain)
-            }
-            if state.draft.hasLegsWithoutPath {
-                Text("route_no_path_notice").font(.footnote).foregroundStyle(.secondary)
-            }
+            notices
             tools
             if state.hasRoute {
                 HStack(spacing: 10) {
                     Button(action: save) { label("action_save") }
                         .buttonStyle(ProminentButtonStyle(isFilled: false))
-                        .disabled(!state.hasUnsavedChanges || state.isRouting)
+                        .disabled(!state.hasUnsavedChanges || !state.isReady)
                     Button(action: follow) { label("action_follow_route") }
                         .buttonStyle(ProminentButtonStyle())
-                        .disabled(state.isRouting)
+                        .disabled(!state.isReady)
                 }
             }
         }
         .plannerPanel()
+    }
+
+    /// Why part of the route is missing or straight.
+    @ViewBuilder
+    private var notices: some View {
+        let draft = state.draft
+        if draft.has(.noPath) { notice("route_no_path_notice", icon: "exclamationmark.triangle") }
+        if draft.has(.tooFar) { notice("route_too_far_notice", icon: "exclamationmark.triangle") }
+        if draft.has(.unavailable) { retry("route_unavailable_notice", icon: "exclamationmark.icloud") }
+        if draft.has(.offline) { retry("route_straight_notice", icon: "wifi.slash") }
+        if draft.legs.contains(where: \.kind.isStraight) { notice("route_straight_legend", icon: "ellipsis") }
+    }
+
+    private func notice(_ text: LocalizedStringKey, icon: String) -> some View {
+        Label(text, systemImage: icon).font(.footnote).multilineTextAlignment(.leading)
+    }
+
+    private func retry(_ text: LocalizedStringKey, icon: String) -> some View {
+        Button { planner.retryRouting() } label: {
+            notice(text, icon: icon).frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 
     private func label(_ title: LocalizedStringKey) -> some View {

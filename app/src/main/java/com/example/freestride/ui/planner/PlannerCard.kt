@@ -33,11 +33,13 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Gesture
 import androidx.compose.material.icons.rounded.Loop
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.SyncAlt
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WrongLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -77,7 +79,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
@@ -90,6 +94,7 @@ import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.accentChipColors
 import com.example.freestride.ui.theme.glassTint
 import com.example.freestride.util.FormatUtils
+import com.example.freestride.util.LegKind
 import com.example.freestride.util.LoopPlanning
 import com.example.freestride.util.RoutePlanning
 import com.example.freestride.util.RoutePreferences
@@ -185,27 +190,11 @@ internal fun PlannerCard(
         LoopResults(state, useMiles, viewModel)
         if (isDrawing) Text(stringResource(R.string.route_draw_hint), style = MaterialTheme.typography.bodyMedium)
 
-        if (draft.hasOfflineLegs) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(onClick = viewModel::retryRouting)
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.CloudOff, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.route_straight_notice), style = MaterialTheme.typography.bodySmall)
-            }
-        }
-
-        if (draft.hasLegsWithoutPath) {
-            Text(
-                stringResource(R.string.route_no_path_notice),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        if (draft.has(LegKind.NO_PATH)) Notice(R.string.route_no_path_notice, Icons.Rounded.WrongLocation)
+        if (draft.has(LegKind.TOO_FAR)) Notice(R.string.route_too_far_notice, Icons.Rounded.WrongLocation)
+        if (draft.has(LegKind.UNAVAILABLE)) Notice(R.string.route_unavailable_notice, Icons.Rounded.CloudOff, viewModel::retryRouting)
+        if (draft.has(LegKind.OFFLINE)) Notice(R.string.route_straight_notice, Icons.Rounded.CloudOff, viewModel::retryRouting)
+        if (draft.legs.any { it.kind.isStraight }) Notice(R.string.route_straight_legend, Icons.Rounded.MoreHoriz)
 
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = viewModel::undo, enabled = state.undoStack.isNotEmpty()) {
@@ -234,18 +223,35 @@ internal fun PlannerCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(
                     onClick = onSave,
-                    enabled = state.hasUnsavedChanges && !draft.isRouting,
+                    enabled = state.hasUnsavedChanges && draft.isComplete,
                     modifier = Modifier.weight(1f).height(48.dp)
                 ) { Text(stringResource(R.string.action_save), maxLines = 1) }
                 Button(
                     onClick = onFollow,
-                    enabled = !draft.isRouting,
+                    enabled = draft.isComplete,
                     modifier = Modifier.weight(1.4f).height(48.dp)
                 ) {
                     Text(stringResource(R.string.action_follow_route), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
+    }
+}
+
+/** Why part of the route is missing or straight. */
+@Composable
+private fun Notice(@StringRes text: Int, icon: ImageVector, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Text(stringResource(text), style = MaterialTheme.typography.bodySmall)
     }
 }
 

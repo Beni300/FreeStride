@@ -162,7 +162,7 @@ fun SavedRoutesSheet(
                         onDismiss()
                     },
                     onFollow = {
-                        viewModel.follow(RoutePlanning.joinLegs(RouteCodec.decodeLegs(route.legs)), SportType.fromString(route.sportType))
+                        viewModel.follow(RouteCodec.decodeLegs(route.legs), SportType.fromString(route.sportType))
                         onFollowed()
                     },
                     onShare = { scope.launch { shareGpx(context, route.name, viewModel.buildGpx(route)) } },

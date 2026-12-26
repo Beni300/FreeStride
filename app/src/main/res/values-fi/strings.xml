@@ -73,11 +73,14 @@
   <string name="action_follow_route">Seuraa reittiä</string>
   <string name="action_stop_following">Lopeta reitin seuraaminen</string>
   <string name="label_snap_to_paths">Kohdista polkuihin</string>
-  <string name="route_straight_notice">Reititys ei ole käytettävissä, käytetään suoria viivoja. Yritä uudelleen napauttamalla.</string>
+  <string name="route_straight_notice">Ei yhteyttä, käytetään suoria viivoja. Yritä uudelleen napauttamalla.</string>
   <string name="route_privacy_note">Reittipisteet ja haut lähetetään näihin palveluihin:</string>
   <string name="routes_empty">Ei vielä tallennettuja reittejä.</string>
   <string name="route_import_failed">Tiedostosta ei löytynyt reittiä.</string>
-  <string name="route_no_path_notice">Osalle reitistä ei löytynyt polkua. Se näytetään suorana viivana.</string>
+  <string name="route_no_path_notice">Polkua ei ole saatavilla. Siirrä tai poista piste.</string>
+  <string name="route_too_far_notice">Nämä pisteet ovat liian kaukana toisistaan. Lisää piste niiden väliin.</string>
+  <string name="route_unavailable_notice">Reitityspalvelu ei vastaa. Yritä uudelleen napauttamalla.</string>
+  <string name="route_straight_legend">Pisteviiva: suora viiva, ei polku</string>
   <string name="route_search_hint">Hae paikkaa tai osoitetta</string>
   <string name="route_search_empty">Paikkoja ei löytynyt.</string>
   <string name="route_search_failed">Haku ei ole käytettävissä. Tarkista yhteytesi.</string>

@@ -12,9 +12,16 @@ enum class LegKind(val code: Char) {
     PENDING('P'), // straight for now, waiting for the routing service
     SNAPPED('S'),
     STRAIGHT('L'), // straight on purpose: snapping is off
-    NO_PATH('N'), // straight because this sport and these preferences have no path here
-    OFFLINE('O'), // straight because the routing service could not be reached; worth a retry
-    FIXED('F') // imported geometry, never re-routed
+    NO_PATH('N'), // a gap: this sport has no path here, or only a ferry
+    TOO_FAR('D'), // a gap: the stops are too far apart for the routing service
+    UNAVAILABLE('U'), // a gap: online, but the routing service gave no usable answer; worth a retry
+    OFFLINE('O'), // straight because there is no network; worth a retry
+    FIXED('F'); // imported geometry, never re-routed
+
+    /** Nothing leads from one end to the other, so nothing is drawn or measured there. */
+    val isGap: Boolean get() = this == NO_PATH || this == TOO_FAR || this == UNAVAILABLE
+    val isStraight: Boolean get() = this == STRAIGHT || this == OFFLINE
+    val isRetryable: Boolean get() = this == OFFLINE || this == UNAVAILABLE
 }
 
 data class RouteLeg(val points: List<LatLon>, val kind: LegKind) {
@@ -31,10 +38,38 @@ object RoutePlanning {
     /** Smaller rises are mostly buildings and trees in the terrain model, not climbing. */
     private const val ELEVATION_HYSTERESIS_METERS = 5.0
 
+    /** Without the gaps. */
     fun joinLegs(legs: List<RouteLeg>): List<LatLon> {
         val out = ArrayList<LatLon>()
-        legs.forEach { leg -> leg.points.forEach { if (out.lastOrNull() != it) out.add(it) } }
+        legs.forEach { leg -> if (!leg.kind.isGap) leg.points.forEach { if (out.lastOrNull() != it) out.add(it) } }
         return out
+    }
+
+    /** Without the gaps, which [joinLegs] would bridge. */
+    fun lengthMeters(legs: List<RouteLeg>): Double = runs(legs) { !it.isGap }.sumOf { cumulativeMeters(it).last() }
+
+    /** The lines of neighbouring legs whose kind is [wanted]. */
+    fun runs(legs: List<RouteLeg>, wanted: (LegKind) -> Boolean): List<List<LatLon>> {
+        val runs = ArrayList<List<RouteLeg>>()
+        var run = ArrayList<RouteLeg>()
+        for (leg in legs) {
+            if (wanted(leg.kind)) run.add(leg)
+            else if (run.isNotEmpty()) {
+                runs.add(run)
+                run = ArrayList()
+            }
+        }
+        if (run.isNotEmpty()) runs.add(run)
+        return runs.map(::joinLegs)
+    }
+
+    /**
+     * The order of several ways for someone who wants unpaved ground, best first: each percent of unpaved ground is
+     * worth a detour of two percent. [meters] and [unpavedMeters] belong together by index.
+     */
+    fun unpavedOrder(meters: List<Double>, unpavedMeters: List<Double>): List<Int> {
+        val shortest = meters.minOrNull() ?: return emptyList()
+        return meters.indices.sortedBy { (meters[it] / shortest - 1.0) / 2 - unpavedMeters[it] / meters[it] }
     }
 
     fun cumulativeMeters(points: List<LatLon>): DoubleArray {

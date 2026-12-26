@@ -73,11 +73,14 @@
   <string name="action_follow_route">Sledovat trasu</string>
   <string name="action_stop_following">Přestat sledovat trasu</string>
   <string name="label_snap_to_paths">Přichytit k cestám</string>
-  <string name="route_straight_notice">Plánování trasy není dostupné, použity jsou přímé čáry. Klepnutím to zkusíte znovu.</string>
+  <string name="route_straight_notice">Bez připojení, použity jsou přímé čáry. Klepnutím to zkusíte znovu.</string>
   <string name="route_privacy_note">Body trasy a vyhledávání se odesílají těmto službám:</string>
   <string name="routes_empty">Zatím žádné uložené trasy.</string>
   <string name="route_import_failed">V tomto souboru nebyla nalezena žádná trasa.</string>
-  <string name="route_no_path_notice">Pro část trasy nebyla nalezena cesta. Je zobrazena jako přímka.</string>
+  <string name="route_no_path_notice">Žádná cesta není k dispozici. Přesuňte nebo smažte bod.</string>
+  <string name="route_too_far_notice">Tyto body jsou příliš daleko od sebe. Přidejte bod mezi ně.</string>
+  <string name="route_unavailable_notice">Služba plánování tras neodpovídá. Klepnutím to zkusíte znovu.</string>
+  <string name="route_straight_legend">Tečkovaně: přímá čára, ne cesta</string>
   <string name="route_search_hint">Hledat místo nebo adresu</string>
   <string name="route_search_empty">Nenalezena žádná místa.</string>
   <string name="route_search_failed">Vyhledávání není dostupné. Zkontrolujte připojení.</string>

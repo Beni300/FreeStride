@@ -73,11 +73,14 @@
   <string name="action_follow_route">Ακολούθηση διαδρομής</string>
   <string name="action_stop_following">Διακοπή ακολούθησης</string>
   <string name="label_snap_to_paths">Ευθυγράμμιση με μονοπάτια</string>
-  <string name="route_straight_notice">Η δρομολόγηση δεν είναι διαθέσιμη, χρησιμοποιούνται ευθείες. Πατήστε για νέα προσπάθεια.</string>
+  <string name="route_straight_notice">Χωρίς σύνδεση, χρησιμοποιούνται ευθείες. Πατήστε για νέα προσπάθεια.</string>
   <string name="route_privacy_note">Τα σημεία διαδρομής και οι αναζητήσεις στέλνονται σε αυτές τις υπηρεσίες:</string>
   <string name="routes_empty">Δεν υπάρχουν ακόμη αποθηκευμένες διαδρομές.</string>
   <string name="route_import_failed">Δεν βρέθηκε διαδρομή σε αυτό το αρχείο.</string>
-  <string name="route_no_path_notice">Δεν βρέθηκε μονοπάτι για μέρος της διαδρομής. Εμφανίζεται ως ευθεία γραμμή.</string>
+  <string name="route_no_path_notice">Δεν υπάρχει διαθέσιμο μονοπάτι. Μετακινήστε ή διαγράψτε ένα σημείο.</string>
+  <string name="route_too_far_notice">Αυτά τα σημεία απέχουν πάρα πολύ. Προσθέστε ένα σημείο ενδιάμεσα.</string>
+  <string name="route_unavailable_notice">Η υπηρεσία δρομολόγησης δεν απαντά. Πατήστε για νέα προσπάθεια.</string>
+  <string name="route_straight_legend">Διάστικτη: ευθεία γραμμή, όχι μονοπάτι</string>
   <string name="route_search_hint">Αναζήτηση τόπου ή διεύθυνσης</string>
   <string name="route_search_empty">Δεν βρέθηκαν τόποι.</string>
   <string name="route_search_failed">Η αναζήτηση δεν είναι διαθέσιμη. Ελέγξτε τη σύνδεσή σας.</string>

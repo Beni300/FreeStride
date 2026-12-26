@@ -73,11 +73,14 @@
   <string name="action_follow_route">Dilyn Llwybr</string>
   <string name="action_stop_following">Stopio dilyn y llwybr</string>
   <string name="label_snap_to_paths">Glynu at lwybrau</string>
-  <string name="route_straight_notice">Llwybro ddim ar gael, yn defnyddio llinellau syth. Tapiwch i roi cynnig arall arni.</string>
+  <string name="route_straight_notice">Dim cysylltiad, yn defnyddio llinellau syth. Tapiwch i roi cynnig arall arni.</string>
   <string name="route_privacy_note">Anfonir pwyntiau\'r llwybr a chwiliadau i\'r gwasanaethau hyn:</string>
   <string name="routes_empty">Dim llwybrau wedi\'u cadw eto.</string>
   <string name="route_import_failed">Ni chafwyd llwybr yn y ffeil hon.</string>
-  <string name="route_no_path_notice">Ni chafwyd hyd i lwybr ar gyfer rhan o\'r daith. Fe\'i dangosir fel llinell syth.</string>
+  <string name="route_no_path_notice">Dim llwybr ar gael. Symudwch neu dilëwch bwynt.</string>
+  <string name="route_too_far_notice">Mae\'r pwyntiau hyn yn rhy bell oddi wrth ei gilydd. Ychwanegwch bwynt rhyngddynt.</string>
+  <string name="route_unavailable_notice">Nid yw\'r gwasanaeth llwybro yn ateb. Tapiwch i roi cynnig arall arni.</string>
+  <string name="route_straight_legend">Dotiau: llinell syth, nid llwybr</string>
   <string name="route_search_hint">Chwilio am le neu gyfeiriad</string>
   <string name="route_search_empty">Ni chafwyd hyd i leoedd.</string>
   <string name="route_search_failed">Nid yw chwilio ar gael. Gwiriwch eich cysylltiad.</string>

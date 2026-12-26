@@ -73,11 +73,14 @@
   <string name="action_follow_route">Följ rutt</string>
   <string name="action_stop_following">Sluta följa rutten</string>
   <string name="label_snap_to_paths">Följ stigar</string>
-  <string name="route_straight_notice">Ruttberäkning ej tillgänglig, raka linjer används. Tryck för att försöka igen.</string>
+  <string name="route_straight_notice">Ingen anslutning, raka linjer används. Tryck för att försöka igen.</string>
   <string name="route_privacy_note">Ruttpunkter och sökningar skickas till dessa tjänster:</string>
   <string name="routes_empty">Inga sparade rutter ännu.</string>
   <string name="route_import_failed">Ingen rutt hittades i filen.</string>
-  <string name="route_no_path_notice">Ingen väg hittades för en del av rutten. Den visas som en rak linje.</string>
+  <string name="route_no_path_notice">Ingen väg tillgänglig. Flytta eller ta bort en punkt.</string>
+  <string name="route_too_far_notice">Punkterna ligger för långt ifrån varandra. Lägg till en punkt emellan.</string>
+  <string name="route_unavailable_notice">Ruttjänsten svarar inte. Tryck för att försöka igen.</string>
+  <string name="route_straight_legend">Prickad: en rak linje, ingen väg</string>
   <string name="route_search_hint">Sök plats eller adress</string>
   <string name="route_search_empty">Inga platser hittades.</string>
   <string name="route_search_failed">Sökning är inte tillgänglig. Kontrollera anslutningen.</string>

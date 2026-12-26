@@ -64,11 +64,12 @@ data class RouteDraft(
 ) {
     val costing: Costing get() = RouteServices.costing(sport, preferences)
     val points: List<LatLon> = RoutePlanning.joinLegs(legs)
-    val distanceMeters: Double = RoutePlanning.cumulativeMeters(points).lastOrNull() ?: 0.0
+    val distanceMeters: Double = RoutePlanning.lengthMeters(legs)
     val isLoop: Boolean get() = waypoints.size > 2 && waypoints.first() == waypoints.last()
     val isRouting: Boolean get() = legs.any { it.kind == LegKind.PENDING }
-    val hasOfflineLegs: Boolean get() = legs.any { it.kind == LegKind.OFFLINE }
-    val hasLegsWithoutPath: Boolean get() = legs.any { it.kind == LegKind.NO_PATH }
+    /** A route with gaps can neither be saved nor followed. */
+    val isComplete: Boolean get() = legs.none { it.kind == LegKind.PENDING || it.kind.isGap }
+    fun has(kind: LegKind) = legs.any { it.kind == kind }
 }
 
 /** [failure] is a string resource, or null while no problem is known. */
@@ -99,7 +100,7 @@ data class PlannerUiState(
     /** Goes up each time the map should show the whole route. */
     val fitTrigger: Int = 0
 ) {
-    val currentElevations: List<Double> = if (elevationsFor == draft.points) elevations else emptyList()
+    val currentElevations: List<Double> = if (elevationsFor == draft.points && draft.isComplete) elevations else emptyList()
     private val climbing = currentElevations.takeIf { it.isNotEmpty() }?.let(RoutePlanning::climbing)
     val gainMeters: Double? = climbing?.gainMeters
     val lossMeters: Double? = climbing?.lossMeters
@@ -119,7 +120,7 @@ class RoutePlannerViewModel(
     private val placeSearch: PlaceSearch,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val trackingStateHolder: TrackingStateHolder,
-    private val guideRoute: MutableStateFlow<List<LatLon>>,
+    private val guideRoute: MutableStateFlow<List<RouteLeg>>,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 ) : ViewModel(scope) {
 
@@ -153,10 +154,10 @@ class RoutePlannerViewModel(
 
     init {
         viewModelScope.launch {
-            _state.map { Triple(it.draft.points, it.draft.isRouting, it.detailsOpen) }.distinctUntilChanged()
-                .collectLatest { (_, isRouting, detailsOpen) ->
+            _state.map { Triple(it.draft.points, it.draft.isComplete, it.detailsOpen) }.distinctUntilChanged()
+                .collectLatest { (_, isComplete, detailsOpen) ->
                     val draft = _state.value.draft
-                    if (isRouting || draft.points.size < 2) return@collectLatest
+                    if (!isComplete || draft.points.size < 2) return@collectLatest
                     loadElevations(draft)
                     if (detailsOpen) {
                         if (draft.loop == null) loadAlternatives(draft)
@@ -384,7 +385,7 @@ class RoutePlannerViewModel(
         if (changed.costing == draft.costing) return changed
         return changed.copy(
             legs = draft.legs.mapIndexed { i, leg ->
-                if (leg.kind == LegKind.SNAPPED || leg.kind == LegKind.NO_PATH) {
+                if (leg.kind == LegKind.SNAPPED || leg.kind.isGap) {
                     RouteLeg.straight(draft.waypoints[i], draft.waypoints[i + 1], LegKind.PENDING)
                 } else {
                     leg
@@ -428,7 +429,7 @@ class RoutePlannerViewModel(
     private fun newLeg(from: LatLon, to: LatLon) =
         RouteLeg.straight(from, to, if (_state.value.snapToPaths) LegKind.PENDING else LegKind.STRAIGHT)
 
-    /** Applies [change], shows the whole route if [fit], and gives legs that failed while offline another chance. */
+    /** Applies [change], shows the whole route if [fit], and gives legs without an answer another chance. */
     private fun edit(
         undoable: Boolean = true,
         fit: Boolean = false,
@@ -439,7 +440,7 @@ class RoutePlannerViewModel(
         _state.update { s ->
             val changed = change(s.draft).tidy()
             val draft = changed.copy(
-                legs = changed.legs.map { if (it.kind == LegKind.OFFLINE) it.copy(kind = LegKind.PENDING) else it }
+                legs = changed.legs.map { if (it.kind.isRetryable) it.copy(kind = LegKind.PENDING) else it }
             )
             s.copy(
                 draft = draft,
@@ -465,7 +466,7 @@ class RoutePlannerViewModel(
                 val count = draft.legs.drop(start).takeWhile { it.kind == LegKind.PENDING }.size
                 val stops = draft.waypoints.subList(start, start + count + 1)
                 val found = stops.zipWithNext().zip(services.route(draft.costing, stops)).toMap()
-                val offline = found.values.any { it.kind == LegKind.OFFLINE }
+                val failure = found.values.firstOrNull { it.kind.isRetryable }?.kind
                 _state.update { s ->
                     if (s.draft.costing != draft.costing) return@update s
                     s.copy(
@@ -474,7 +475,7 @@ class RoutePlannerViewModel(
                                 if (leg.kind != LegKind.PENDING) return@mapIndexed leg
                                 found[s.draft.waypoints[i] to s.draft.waypoints[i + 1]]
                                     // Do not make each remaining leg wait for its own time-out
-                                    ?: if (offline) leg.copy(kind = LegKind.OFFLINE) else leg
+                                    ?: if (failure != null) leg.copy(kind = failure) else leg
                             }
                         )
                     )
@@ -579,8 +580,8 @@ class RoutePlannerViewModel(
     }
 
     /** Shows the route on the Record map and turns on its off-course alerts. */
-    fun follow(points: List<LatLon>, sport: SportType) {
-        guideRoute.value = points
+    fun follow(legs: List<RouteLeg>, sport: SportType) {
+        guideRoute.value = legs
         trackingStateHolder.update { if (it.status == TrackingStatus.IDLE) it.copy(sportType = sport) else it }
     }
 

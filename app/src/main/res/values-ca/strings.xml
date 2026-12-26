@@ -73,11 +73,14 @@
   <string name="action_follow_route">Segueix la ruta</string>
   <string name="action_stop_following">Deixa de seguir la ruta</string>
   <string name="label_snap_to_paths">Ajusta als camins</string>
-  <string name="route_straight_notice">Encaminament no disponible, s\'usen línies rectes. Toca per tornar-ho a provar.</string>
+  <string name="route_straight_notice">Sense connexió, s\'usen línies rectes. Toca per tornar-ho a provar.</string>
   <string name="route_privacy_note">Els punts de la ruta i les cerques s\'envien a aquests serveis:</string>
   <string name="routes_empty">Encara no hi ha rutes desades.</string>
   <string name="route_import_failed">No s\'ha trobat cap ruta en aquest fitxer.</string>
-  <string name="route_no_path_notice">No s\'ha trobat cap camí per a una part de la ruta. Es mostra com una línia recta.</string>
+  <string name="route_no_path_notice">No hi ha cap camí disponible. Mou o suprimeix un punt.</string>
+  <string name="route_too_far_notice">Aquests punts són massa lluny l\'un de l\'altre. Afegeix un punt entremig.</string>
+  <string name="route_unavailable_notice">El servei de rutes no respon. Toca per tornar-ho a provar.</string>
+  <string name="route_straight_legend">Puntejat: una línia recta, no un camí</string>
   <string name="route_search_hint">Cerca un lloc o una adreça</string>
   <string name="route_search_empty">No s\'ha trobat cap lloc.</string>
   <string name="route_search_failed">La cerca no està disponible. Comprova la connexió.</string>

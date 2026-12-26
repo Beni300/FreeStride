@@ -13,7 +13,7 @@ final class WorkoutRecorder {
     private(set) var wasInterrupted = false
     private(set) var isSaving = false
     /// The planned route to follow, or empty. As on Android it is only in memory, and has no part in the recording.
-    private(set) var guide: [Coordinate] = []
+    private(set) var guide: [RouteLeg] = []
     /// Where the workout is relative to the guide.
     private(set) var course = RouteNavigator.Result()
     /// Goes up with each alert about leaving the guide.
@@ -26,6 +26,8 @@ final class WorkoutRecorder {
     @ObservationIgnored private let clock: () -> Int64
     @ObservationIgnored private let wallClock: () -> Int64
     @ObservationIgnored private var navigator = RouteNavigator()
+    /// The points of the guide.
+    @ObservationIgnored private var guideLine: [Coordinate] = []
     @ObservationIgnored private var updatesSince: Int64 = 0
 
     /// `clock` never jumps and also runs while the device sleeps; `wallClock` is the time of day.
@@ -93,8 +95,9 @@ final class WorkoutRecorder {
     }
 
     /// An empty route ends following.
-    func follow(_ route: [Coordinate]) {
+    func follow(_ route: [RouteLeg]) {
         guide = route
+        guideLine = RoutePlanning.join(route)
         navigator = RouteNavigator()
         course = RouteNavigator.Result()
     }
@@ -124,9 +127,9 @@ final class WorkoutRecorder {
 
     private func checkCourse(of fix: Fix) {
         // An inaccurate reading would raise false alarms
-        guard guide.count >= 2, let accuracy = fix.accuracyMeters, Double(accuracy) <= Double(LiveWorkout.maxAccuracyMeters)
+        guard guideLine.count >= 2, let accuracy = fix.accuracyMeters, Double(accuracy) <= Double(LiveWorkout.maxAccuracyMeters)
         else { return }
-        course = navigator.evaluate(fix.coordinate, route: guide, now: clock())
+        course = navigator.evaluate(fix.coordinate, route: guideLine, now: clock())
         if course.shouldAlert { courseAlerts += 1 }
     }
 

@@ -100,8 +100,11 @@ final class MapEditor: NSObject, UIGestureRecognizerDelegate {
     }
 
     /// Waits until the map has a size, and until the panels have theirs.
-    func fitIfNeeded(_ route: [Coordinate]) {
-        guard shownFit != editing.fit, route.count >= 2, let map, !map.bounds.isEmpty else { return }
+    func fitIfNeeded(_ guide: [RouteLeg]) {
+        guard shownFit != editing.fit, let map, !map.bounds.isEmpty else { return }
+        // Also the points that no path leads to
+        let route = RoutePlanning.join(guide) + editing.marks.waypoints
+        guard route.count >= 2 else { return }
         shownFit = editing.fit
         Task { [weak self, weak map] in
             try? await Task.sleep(for: .milliseconds(50))

@@ -73,11 +73,14 @@
   <string name="action_follow_route">Следовать маршруту</string>
   <string name="action_stop_following">Не следовать маршруту</string>
   <string name="label_snap_to_paths">Привязка к дорогам</string>
-  <string name="route_straight_notice">Маршрутизация недоступна, используются прямые линии. Нажмите, чтобы повторить.</string>
+  <string name="route_straight_notice">Нет соединения, используются прямые линии. Нажмите, чтобы повторить.</string>
   <string name="route_privacy_note">Точки маршрута и поисковые запросы отправляются в эти сервисы:</string>
   <string name="routes_empty">Сохранённых маршрутов пока нет.</string>
   <string name="route_import_failed">В этом файле нет маршрута.</string>
-  <string name="route_no_path_notice">Для части маршрута дорога не найдена. Она показана прямой линией.</string>
+  <string name="route_no_path_notice">Нет доступного пути. Переместите или удалите точку.</string>
+  <string name="route_too_far_notice">Эти точки слишком далеко друг от друга. Добавьте точку между ними.</string>
+  <string name="route_unavailable_notice">Служба маршрутов не отвечает. Нажмите, чтобы повторить.</string>
+  <string name="route_straight_legend">Точками: прямая линия, а не дорога</string>
   <string name="route_search_hint">Поиск места или адреса</string>
   <string name="route_search_empty">Ничего не найдено.</string>
   <string name="route_search_failed">Поиск недоступен. Проверьте подключение.</string>

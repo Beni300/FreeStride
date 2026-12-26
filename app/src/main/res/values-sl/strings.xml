@@ -73,11 +73,14 @@
   <string name="action_follow_route">Sledi poti</string>
   <string name="action_stop_following">Prenehaj slediti poti</string>
   <string name="label_snap_to_paths">Prilagodi potem</string>
-  <string name="route_straight_notice">Usmerjanje ni na voljo, uporabljene so ravne črte. Tapnite za nov poskus.</string>
+  <string name="route_straight_notice">Ni povezave, uporabljene so ravne črte. Tapnite za nov poskus.</string>
   <string name="route_privacy_note">Točke poti in iskanja se pošljejo tem storitvam:</string>
   <string name="routes_empty">Ni še shranjenih poti.</string>
   <string name="route_import_failed">V tej datoteki ni poti.</string>
-  <string name="route_no_path_notice">Za del poti ni bila najdena nobena pot. Prikazan je kot ravna črta.</string>
+  <string name="route_no_path_notice">Nobena pot ni na voljo. Premaknite ali izbrišite točko.</string>
+  <string name="route_too_far_notice">Te točke so preveč oddaljene druga od druge. Dodajte vmesno točko.</string>
+  <string name="route_unavailable_notice">Storitev za načrtovanje poti se ne odziva. Tapnite za nov poskus.</string>
+  <string name="route_straight_legend">Pikčasto: ravna črta, ne pot</string>
   <string name="route_search_hint">Iskanje kraja ali naslova</string>
   <string name="route_search_empty">Ni najdenih krajev.</string>
   <string name="route_search_failed">Iskanje ni na voljo. Preverite povezavo.</string>

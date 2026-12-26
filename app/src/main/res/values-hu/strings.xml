@@ -73,11 +73,14 @@
   <string name="action_follow_route">Útvonal követése</string>
   <string name="action_stop_following">Útvonal követésének leállítása</string>
   <string name="label_snap_to_paths">Igazítás az utakhoz</string>
-  <string name="route_straight_notice">Az útvonaltervezés nem érhető el, egyenes vonalak láthatók. Koppints az újrapróbáláshoz.</string>
+  <string name="route_straight_notice">Nincs kapcsolat, egyenes vonalak láthatók. Koppints az újrapróbáláshoz.</string>
   <string name="route_privacy_note">Az útvonalpontok és a keresések ezekhez a szolgáltatásokhoz kerülnek:</string>
   <string name="routes_empty">Még nincsenek mentett útvonalak.</string>
   <string name="route_import_failed">Nem található útvonal ebben a fájlban.</string>
-  <string name="route_no_path_notice">Az útvonal egy részéhez nem található út. Egyenes vonalként jelenik meg.</string>
+  <string name="route_no_path_notice">Nincs elérhető út. Helyezz át vagy törölj egy pontot.</string>
+  <string name="route_too_far_notice">Ezek a pontok túl messze vannak egymástól. Adj hozzá egy pontot közéjük.</string>
+  <string name="route_unavailable_notice">Az útvonaltervező szolgáltatás nem válaszol. Koppints az újrapróbáláshoz.</string>
+  <string name="route_straight_legend">Pontozott: egyenes vonal, nem út</string>
   <string name="route_search_hint">Hely vagy cím keresése</string>
   <string name="route_search_empty">Nincs találat.</string>
   <string name="route_search_failed">A keresés nem érhető el. Ellenőrizd a kapcsolatot.</string>

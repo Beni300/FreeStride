@@ -73,11 +73,14 @@
   <string name="action_follow_route">Volg roete</string>
   <string name="action_stop_following">Hou op om roete te volg</string>
   <string name="label_snap_to_paths">Volg paaie</string>
-  <string name="route_straight_notice">Roetebeplanning onbeskikbaar, reguit lyne word gebruik. Tik om weer te probeer.</string>
+  <string name="route_straight_notice">Geen verbinding nie, reguit lyne word gebruik. Tik om weer te probeer.</string>
   <string name="route_privacy_note">Roetepunte en soektogte word na hierdie dienste gestuur:</string>
   <string name="routes_empty">Nog geen gestoorde roetes nie.</string>
   <string name="route_import_failed">Geen roete in hierdie lêer gevind nie.</string>
-  <string name="route_no_path_notice">Geen pad gevind vir \'n deel van hierdie roete nie. Dit word as \'n reguit lyn gewys.</string>
+  <string name="route_no_path_notice">Geen pad beskikbaar nie. Skuif of vee \'n punt uit.</string>
+  <string name="route_too_far_notice">Hierdie punte is te ver uitmekaar. Voeg \'n punt tussenin by.</string>
+  <string name="route_unavailable_notice">Die roetediens antwoord nie. Tik om weer te probeer.</string>
+  <string name="route_straight_legend">Gestippel: \'n reguit lyn, nie \'n pad nie</string>
   <string name="route_search_hint">Soek plek of adres</string>
   <string name="route_search_empty">Geen plekke gevind nie.</string>
   <string name="route_search_failed">Soek is nie beskikbaar nie. Kontroleer jou verbinding.</string>

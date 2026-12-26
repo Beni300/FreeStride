@@ -73,11 +73,14 @@
   <string name="action_follow_route">ตามเส้นทาง</string>
   <string name="action_stop_following">หยุดตามเส้นทาง</string>
   <string name="label_snap_to_paths">ยึดตามทางเดิน</string>
-  <string name="route_straight_notice">คำนวณเส้นทางไม่ได้ จึงใช้เส้นตรง แตะเพื่อลองอีกครั้ง</string>
+  <string name="route_straight_notice">ไม่มีการเชื่อมต่อ จึงใช้เส้นตรง แตะเพื่อลองอีกครั้ง</string>
   <string name="route_privacy_note">จุดบนเส้นทางและคำค้นหาจะถูกส่งไปยังบริการเหล่านี้:</string>
   <string name="routes_empty">ยังไม่มีเส้นทางที่บันทึกไว้</string>
   <string name="route_import_failed">ไม่พบเส้นทางในไฟล์นี้</string>
-  <string name="route_no_path_notice">ไม่พบทางสำหรับบางส่วนของเส้นทางนี้ จึงแสดงเป็นเส้นตรง</string>
+  <string name="route_no_path_notice">ไม่มีทางที่ใช้ได้ ย้ายหรือลบจุด</string>
+  <string name="route_too_far_notice">จุดเหล่านี้อยู่ห่างกันเกินไป เพิ่มจุดระหว่างกลาง</string>
+  <string name="route_unavailable_notice">บริการคำนวณเส้นทางไม่ตอบสนอง แตะเพื่อลองอีกครั้ง</string>
+  <string name="route_straight_legend">เส้นจุด: เส้นตรง ไม่ใช่ทาง</string>
   <string name="route_search_hint">ค้นหาสถานที่หรือที่อยู่</string>
   <string name="route_search_empty">ไม่พบสถานที่</string>
   <string name="route_search_failed">ค้นหาไม่ได้ โปรดตรวจสอบการเชื่อมต่อ</string>

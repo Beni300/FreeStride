@@ -73,11 +73,14 @@
   <string name="action_follow_route">Прати руту</string>
   <string name="action_stop_following">Престани да пратиш руту</string>
   <string name="label_snap_to_paths">Поравнај са путевима</string>
-  <string name="route_straight_notice">Рутирање није доступно, користе се праве линије. Додирните за нови покушај.</string>
+  <string name="route_straight_notice">Нема везе, користе се праве линије. Додирните за нови покушај.</string>
   <string name="route_privacy_note">Тачке руте и претраге се шаљу овим услугама:</string>
   <string name="routes_empty">Још нема сачуваних рута.</string>
   <string name="route_import_failed">У овој датотеци нема руте.</string>
-  <string name="route_no_path_notice">За део руте није пронађен пут. Приказан је као права линија.</string>
+  <string name="route_no_path_notice">Нема доступног пута. Померите или избришите тачку.</string>
+  <string name="route_too_far_notice">Ове тачке су предалеко једна од друге. Додајте тачку између њих.</string>
+  <string name="route_unavailable_notice">Услуга рутирања не одговара. Додирните за нови покушај.</string>
+  <string name="route_straight_legend">Тачкасто: права линија, није пут</string>
   <string name="route_search_hint">Претражи место или адресу</string>
   <string name="route_search_empty">Нема пронађених места.</string>
   <string name="route_search_failed">Претрага није доступна. Проверите везу.</string>

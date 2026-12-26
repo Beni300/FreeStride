@@ -7,6 +7,7 @@ import com.example.freestride.util.LoopPlanning
 import com.example.freestride.util.LoopTarget
 import com.example.freestride.util.RouteCodec
 import com.example.freestride.util.RouteLeg
+import com.example.freestride.util.RoutePlanning
 import com.example.freestride.util.RoutePreferences
 import com.example.freestride.util.RouteServices
 import com.example.freestride.util.SurfacePreference
@@ -29,6 +30,8 @@ class PlannerFixtureTest {
             .put("settings", settings())
             .put("loops", loops())
             .put("trimSpurs", trimSpurs())
+            .put("legKinds", legKinds())
+            .put("unpavedOrders", unpavedOrders())
         if (System.getenv("FREESTRIDE_WRITE_FIXTURES") == "1") file.writeText(actual.toString(2) + "\n")
         assertSame(file.path, JSONObject(file.readText()), actual)
     }
@@ -89,6 +92,25 @@ class PlannerFixtureTest {
         assertEquals(3, trimmed.size)
         return JSONObject().put("legs", JSONArray(legs.map(::points))).put("trimmed", JSONArray(trimmed.map(::points)))
     }
+
+    private fun legKinds() = JSONArray(
+        LegKind.entries.map {
+            JSONObject().put("code", it.code.toString()).put("isGap", it.isGap).put("isStraight", it.isStraight).put("isRetryable", it.isRetryable)
+        }
+    )
+
+    /** The first three are ways the server really offered around Zurich. */
+    private fun unpavedOrders() = JSONArray(
+        listOf(
+            listOf(19_500.0, 19_800.0, 20_600.0) to listOf(2_730.0, 1_584.0, 4_944.0),
+            listOf(16_200.0, 16_700.0, 17_400.0) to listOf(0.0, 1_002.0, 2_784.0),
+            listOf(8_300.0, 8_100.0) to listOf(0.0, 0.0),
+            listOf(10_000.0, 30_000.0) to listOf(0.0, 20_000.0)
+        ).map { (meters, unpaved) ->
+            JSONObject().put("meters", JSONArray(meters)).put("unpavedMeters", JSONArray(unpaved))
+                .put("order", JSONArray(RoutePlanning.unpavedOrder(meters, unpaved)))
+        }
+    )
 
     /** Rounded to 7 decimals, about a centimetre, so both platforms agree. */
     private fun points(points: List<LatLon>) = JSONArray(points.map { JSONArray(listOf(round(it.first), round(it.second))) })

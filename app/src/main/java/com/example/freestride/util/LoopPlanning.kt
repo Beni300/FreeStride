@@ -19,7 +19,7 @@ data class RouteAlternative(
     val mix: SurfaceMix? = null
 ) {
     val points: List<LatLon> = RoutePlanning.joinLegs(legs)
-    val distanceMeters: Double = RoutePlanning.cumulativeMeters(points).lastOrNull() ?: 0.0
+    val distanceMeters: Double = RoutePlanning.lengthMeters(legs)
 }
 
 /**

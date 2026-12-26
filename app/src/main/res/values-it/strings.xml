@@ -73,11 +73,14 @@
   <string name="action_follow_route">Segui percorso</string>
   <string name="action_stop_following">Smetti di seguire il percorso</string>
   <string name="label_snap_to_paths">Aggancia ai sentieri</string>
-  <string name="route_straight_notice">Calcolo del percorso non disponibile, si usano linee rette. Tocca per riprovare.</string>
+  <string name="route_straight_notice">Nessuna connessione, si usano linee rette. Tocca per riprovare.</string>
   <string name="route_privacy_note">I punti del percorso e le ricerche vengono inviati a questi servizi:</string>
   <string name="routes_empty">Ancora nessun percorso salvato.</string>
   <string name="route_import_failed">Nessun percorso trovato in questo file.</string>
-  <string name="route_no_path_notice">Nessun sentiero trovato per una parte del percorso. È mostrata come linea retta.</string>
+  <string name="route_no_path_notice">Nessun sentiero disponibile. Sposta o elimina un punto.</string>
+  <string name="route_too_far_notice">Questi punti sono troppo lontani tra loro. Aggiungi un punto intermedio.</string>
+  <string name="route_unavailable_notice">Il servizio di calcolo dei percorsi non risponde. Tocca per riprovare.</string>
+  <string name="route_straight_legend">Punteggiato: linea retta, non un sentiero</string>
   <string name="route_search_hint">Cerca luogo o indirizzo</string>
   <string name="route_search_empty">Nessun luogo trovato.</string>
   <string name="route_search_failed">Ricerca non disponibile. Controlla la connessione.</string>

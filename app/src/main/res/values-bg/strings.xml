@@ -73,11 +73,14 @@
   <string name="action_follow_route">Следване на маршрута</string>
   <string name="action_stop_following">Спиране на следването</string>
   <string name="label_snap_to_paths">Следване на пътеките</string>
-  <string name="route_straight_notice">Маршрутизацията не е достъпна, използват се прави линии. Докоснете за нов опит.</string>
+  <string name="route_straight_notice">Няма връзка, използват се прави линии. Докоснете за нов опит.</string>
   <string name="route_privacy_note">Точките от маршрута и търсенията се изпращат до тези услуги:</string>
   <string name="routes_empty">Все още няма запазени маршрути.</string>
   <string name="route_import_failed">В този файл няма маршрут.</string>
-  <string name="route_no_path_notice">Няма намерен път за част от маршрута. Показана е като права линия.</string>
+  <string name="route_no_path_notice">Няма наличен път. Преместете или изтрийте точка.</string>
+  <string name="route_too_far_notice">Тези точки са твърде далеч една от друга. Добавете точка между тях.</string>
+  <string name="route_unavailable_notice">Услугата за маршрути не отговаря. Докоснете за нов опит.</string>
+  <string name="route_straight_legend">Пунктир: права линия, а не път</string>
   <string name="route_search_hint">Търсене на място или адрес</string>
   <string name="route_search_empty">Няма намерени места.</string>
   <string name="route_search_failed">Търсенето не е достъпно. Проверете връзката си.</string>

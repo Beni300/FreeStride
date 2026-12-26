@@ -73,11 +73,14 @@
   <string name="action_follow_route">Sledovať trasu</string>
   <string name="action_stop_following">Prestať sledovať trasu</string>
   <string name="label_snap_to_paths">Prichytiť k cestám</string>
-  <string name="route_straight_notice">Plánovanie trasy nie je dostupné, použité sú priame čiary. Ťuknutím to skúsite znova.</string>
+  <string name="route_straight_notice">Bez pripojenia, použité sú priame čiary. Ťuknutím to skúsite znova.</string>
   <string name="route_privacy_note">Body trasy a vyhľadávania sa odosielajú týmto službám:</string>
   <string name="routes_empty">Zatiaľ žiadne uložené trasy.</string>
   <string name="route_import_failed">V tomto súbore sa nenašla žiadna trasa.</string>
-  <string name="route_no_path_notice">Pre časť trasy sa nenašla cesta. Zobrazuje sa ako priamka.</string>
+  <string name="route_no_path_notice">Žiadna cesta nie je k dispozícii. Presuňte alebo odstráňte bod.</string>
+  <string name="route_too_far_notice">Tieto body sú príliš ďaleko od seba. Pridajte bod medzi ne.</string>
+  <string name="route_unavailable_notice">Služba plánovania trás neodpovedá. Ťuknutím to skúsite znova.</string>
+  <string name="route_straight_legend">Bodkovane: priama čiara, nie cesta</string>
   <string name="route_search_hint">Hľadať miesto alebo adresu</string>
   <string name="route_search_empty">Nenašli sa žiadne miesta.</string>
   <string name="route_search_failed">Vyhľadávanie nie je dostupné. Skontrolujte pripojenie.</string>

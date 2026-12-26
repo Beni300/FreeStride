@@ -17,7 +17,7 @@ final class RoutePlanner: Identifiable {
 
     private(set) var state: PlannerState {
         didSet {
-            if oldValue.draft.points != state.draft.points || oldValue.isRouting != state.isRouting
+            if oldValue.draft.points != state.draft.points || oldValue.isReady != state.isReady
                 || oldValue.showsDetails != state.showsDetails {
                 loadDetails()
             }
@@ -176,7 +176,7 @@ final class RoutePlanner: Identifiable {
         findPendingPaths()
     }
 
-    /// Gives legs that failed while offline another chance.
+    /// Gives legs without an answer another chance.
     func retryRouting() {
         edit(isUndoable: false) { _ in }
     }
@@ -220,8 +220,8 @@ final class RoutePlanner: Identifiable {
             var draft = state.draft
             change(&draft)
             draft = draft.tidied()
-            if draft.hasOfflineLegs {
-                draft.legs = draft.legs.map { RouteLeg($0.points, $0.kind == .offline ? .pending : $0.kind) }
+            if draft.legs.contains(where: \.kind.isRetryable) {
+                draft.legs = draft.legs.map { RouteLeg($0.points, $0.kind.isRetryable ? .pending : $0.kind) }
             }
             if isUndoable { state.remember(state.draft) }
             state.draft = draft
@@ -259,20 +259,16 @@ final class RoutePlanner: Identifiable {
         while !Task.isCancelled, state.draft.legs.contains(leg) {
             let costing = state.draft.costing
             let ways = DrawnWays()
-            guard let isAnswered = try? await services.ways(costing, along: leg.points, onFound: { way in
+            guard (try? await services.ways(costing, along: leg.points, onFound: { way in
                 await self.use(way, for: leg, costing, ways)
-            }) else { return }
+            })) != nil else { return }
             // Other preferences meanwhile lead to other paths
             guard costing == state.draft.costing else { continue }
             if ways.found.isEmpty {
+                // Each part on its own: with its path, as a gap, or as a straight line without a network
                 let stops = Freehand.stops(along: leg.points, maxCount: 10)
-                var straight = zip(stops, stops.dropFirst()).map { RouteLeg.straight(from: $0, to: $1, .offline) }
-                if isAnswered {
-                    // Stops without a path get straight lines, the others their paths
-                    guard let legs = try? await services.route(costing, stops) else { return }
-                    straight = legs
-                }
-                replace(leg, with: straight, costing)
+                guard let legs = try? await services.route(costing, stops) else { return }
+                replace(leg, with: legs, costing)
             }
             return
         }
@@ -342,7 +338,7 @@ final class RoutePlanner: Identifiable {
             draft = draft.tidied()
             guard draft.costing != before.costing else { return }
             draft.legs = draft.legs.enumerated().map { index, leg in
-                leg.kind == .snapped || leg.kind == .noPath
+                leg.kind == .snapped || leg.kind.isGap
                     ? .straight(from: draft.waypoints[index], to: draft.waypoints[index + 1], .pending) : leg
             }
         }
@@ -366,7 +362,7 @@ final class RoutePlanner: Identifiable {
                 let count = draft.legs[start...].prefix { $0.kind == .pending }.count
                 let stops = Array(draft.waypoints[start...(start + count)])
                 guard let legs = try? await services.route(draft.costing, stops) else { return }
-                let isOffline = legs.contains { $0.kind == .offline }
+                let failure = legs.first { $0.kind.isRetryable }?.kind
                 let stretches = zip(stops, stops.dropFirst()).map { Stretch(from: $0, to: $1) }
                 let found = Dictionary(zip(stretches, legs), uniquingKeysWith: { first, _ in first })
                 update { state in
@@ -376,7 +372,7 @@ final class RoutePlanner: Identifiable {
                         guard leg.kind == .pending else { return leg }
                         // Do not make each remaining leg wait for its own time-out
                         return found[Stretch(from: waypoints[index], to: waypoints[index + 1])]
-                            ?? (isOffline ? RouteLeg(leg.points, .offline) : leg)
+                            ?? failure.map { RouteLeg(leg.points, $0) } ?? leg
                     }
                 }
             }
@@ -505,7 +501,7 @@ final class RoutePlanner: Identifiable {
     private func loadDetails() {
         detailsTask?.cancel()
         let (draft, showsDetails) = (state.draft, state.showsDetails)
-        guard !state.isRouting, draft.points.count >= 2 else { return }
+        guard state.isReady, draft.points.count >= 2 else { return }
         detailsTask = Task {
             try? await loadElevations(for: draft)
             guard showsDetails, !Task.isCancelled else { return }

@@ -73,11 +73,14 @@
   <string name="action_follow_route">دنبال کردن مسیر</string>
   <string name="action_stop_following">توقف دنبال کردن مسیر</string>
   <string name="label_snap_to_paths">چسباندن به راه‌ها</string>
-  <string name="route_straight_notice">مسیریابی در دسترس نیست، از خط مستقیم استفاده می‌شود. برای تلاش دوباره بزنید.</string>
+  <string name="route_straight_notice">اتصال برقرار نیست، از خط مستقیم استفاده می‌شود. برای تلاش دوباره بزنید.</string>
   <string name="route_privacy_note">نقاط مسیر و جستجوها به این سرویس‌ها ارسال می‌شوند:</string>
   <string name="routes_empty">هنوز مسیری ذخیره نشده است.</string>
   <string name="route_import_failed">مسیری در این فایل پیدا نشد.</string>
-  <string name="route_no_path_notice">برای بخشی از این مسیر راهی پیدا نشد. آن بخش به‌صورت خط مستقیم نشان داده می‌شود.</string>
+  <string name="route_no_path_notice">راهی در دسترس نیست. نقطه‌ای را جابه‌جا یا حذف کنید.</string>
+  <string name="route_too_far_notice">این نقطه‌ها خیلی از هم دورند. نقطه‌ای بین آن‌ها اضافه کنید.</string>
+  <string name="route_unavailable_notice">سرویس مسیریابی پاسخ نمی‌دهد. برای تلاش دوباره بزنید.</string>
+  <string name="route_straight_legend">نقطه‌چین: خط مستقیم، نه راه</string>
   <string name="route_search_hint">جستجوی مکان یا نشانی</string>
   <string name="route_search_empty">مکانی پیدا نشد.</string>
   <string name="route_search_failed">جستجو در دسترس نیست. اتصال خود را بررسی کنید.</string>

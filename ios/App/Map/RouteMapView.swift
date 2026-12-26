@@ -14,7 +14,7 @@ struct RouteMapView: UIViewRepresentable {
     /// For a saved workout: marks the start and the finish, and shows the whole route after every new value.
     var overview: Int?
     /// A planned route, drawn below the recorded one and unlike it.
-    var guide: [Coordinate] = []
+    var guide: [RouteLeg] = []
     /// Only in the planner.
     var editing: MapEditing?
 
@@ -89,7 +89,7 @@ struct RouteMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MLNMapViewDelegate {
         var style = ""
         var points: [TrackPoint] = []
-        var guide: [Coordinate] = []
+        var guide: [RouteLeg] = []
         var overview: Int?
         var editor: MapEditor?
         weak var luminance: MapLuminance?
@@ -107,9 +107,11 @@ struct RouteMapView: UIViewRepresentable {
             let lines = TrackLines(points)
             style.draw(lines.runs, in: "runs")
             style.draw(lines.lifts, in: "lifts")
-            style.draw([guide], in: "guide")
+            // Nothing is drawn for gaps, nor for legs that still wait for their path
+            style.draw(RoutePlanning.runs(of: guide, where: \.isPath), in: "guide")
+            style.draw(RoutePlanning.runs(of: guide, where: \.isStraight), in: "straight")
             // The planner marks the ends with its waypoints
-            var ends = editor == nil ? guide : []
+            var ends = editor == nil ? RoutePlanning.join(guide) : []
             if overview != nil { ends = points.map(\.coordinate) }
             style.draw(ends.first, in: "start")
             style.draw(ends.first == ends.last ? nil : ends.last, in: "finish")
@@ -311,7 +313,7 @@ extension MapLayer {
         let obsidian = Theme.current.brand.obsidian
         func hex(_ token: Theme.ColorToken) -> String { String(format: "#%06X", token.light) }
         let sources = [
-            "guide", "runs", "lifts", "start", "finish", "waypoints", "pin", "cursor", "drawing",
+            "straight", "guide", "runs", "lifts", "start", "finish", "waypoints", "pin", "cursor", "drawing",
         ].map { #""\#($0)": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }"# }
             .joined(separator: ",\n")
         // Turns the light tiles dark: inverted, with the hues turned back and a blue tint. The values come closest
@@ -336,6 +338,16 @@ extension MapLayer {
             {
               "id": "tint", "type": "background",
               "paint": { "background-color": "#0080FF", "background-opacity": \(isFiltered ? 0.11 : 0) }
+            },
+            {
+              "id": "straight-string", "type": "line", "source": "straight",
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { "line-color": "\(hex(obsidian))", "line-opacity": 0.72, "line-width": 6 }
+            },
+            {
+              "id": "straight-dots", "type": "line", "source": "straight",
+              "layout": { "line-cap": "round" },
+              "paint": { "line-color": "\(accent.vivid.hex)", "line-width": 4, "line-dasharray": [0, 2.2] }
             },
             {
               "id": "guide-edges", "type": "line", "source": "guide",

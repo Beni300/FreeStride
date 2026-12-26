@@ -73,11 +73,14 @@
   <string name="action_follow_route">Ikuti Rute</string>
   <string name="action_stop_following">Berhenti mengikuti rute</string>
   <string name="label_snap_to_paths">Ikuti jalur</string>
-  <string name="route_straight_notice">Perutean tidak tersedia, memakai garis lurus. Ketuk untuk mencoba lagi.</string>
+  <string name="route_straight_notice">Tidak ada koneksi, memakai garis lurus. Ketuk untuk mencoba lagi.</string>
   <string name="route_privacy_note">Titik rute dan pencarian dikirim ke layanan ini:</string>
   <string name="routes_empty">Belum ada rute tersimpan.</string>
   <string name="route_import_failed">Tidak ada rute di file ini.</string>
-  <string name="route_no_path_notice">Jalur untuk sebagian rute ini tidak ditemukan. Bagian itu ditampilkan sebagai garis lurus.</string>
+  <string name="route_no_path_notice">Tidak ada jalur yang tersedia. Pindahkan atau hapus satu titik.</string>
+  <string name="route_too_far_notice">Titik-titik ini terlalu berjauhan. Tambahkan titik di antaranya.</string>
+  <string name="route_unavailable_notice">Layanan rute tidak merespons. Ketuk untuk mencoba lagi.</string>
+  <string name="route_straight_legend">Titik-titik: garis lurus, bukan jalur</string>
   <string name="route_search_hint">Cari tempat atau alamat</string>
   <string name="route_search_empty">Tempat tidak ditemukan.</string>
   <string name="route_search_failed">Pencarian tidak tersedia. Periksa koneksi Anda.</string>

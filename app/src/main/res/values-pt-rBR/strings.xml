@@ -73,11 +73,14 @@
   <string name="action_follow_route">Seguir rota</string>
   <string name="action_stop_following">Parar de seguir a rota</string>
   <string name="label_snap_to_paths">Ajustar aos caminhos</string>
-  <string name="route_straight_notice">Rotas indisponíveis, usando linhas retas. Toque para tentar de novo.</string>
+  <string name="route_straight_notice">Sem conexão, usando linhas retas. Toque para tentar de novo.</string>
   <string name="route_privacy_note">Os pontos da rota e as buscas são enviados a estes serviços:</string>
   <string name="routes_empty">Nenhuma rota salva ainda.</string>
   <string name="route_import_failed">Nenhuma rota encontrada neste arquivo.</string>
-  <string name="route_no_path_notice">Nenhum caminho encontrado para parte desta rota. Ela aparece como linha reta.</string>
+  <string name="route_no_path_notice">Nenhum caminho disponível. Mova ou exclua um ponto.</string>
+  <string name="route_too_far_notice">Estes pontos estão longe demais um do outro. Adicione um ponto entre eles.</string>
+  <string name="route_unavailable_notice">O serviço de rotas não responde. Toque para tentar de novo.</string>
+  <string name="route_straight_legend">Pontilhado: linha reta, não um caminho</string>
   <string name="route_search_hint">Buscar lugar ou endereço</string>
   <string name="route_search_empty">Nenhum lugar encontrado.</string>
   <string name="route_search_failed">Busca indisponível. Verifique sua conexão.</string>

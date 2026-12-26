@@ -73,11 +73,14 @@
   <string name="action_follow_route">मार्गाचे अनुसरण करा</string>
   <string name="action_stop_following">मार्गाचे अनुसरण थांबवा</string>
   <string name="label_snap_to_paths">रस्त्यांशी जुळवा</string>
-  <string name="route_straight_notice">राउटिंग उपलब्ध नाही, सरळ रेषा वापरल्या जात आहेत. पुन्हा प्रयत्नासाठी टॅप करा.</string>
+  <string name="route_straight_notice">कनेक्शन नाही, सरळ रेषा वापरल्या जात आहेत. पुन्हा प्रयत्नासाठी टॅप करा.</string>
   <string name="route_privacy_note">मार्गाचे पॉइंट आणि शोध या सेवांना पाठवले जातात:</string>
   <string name="routes_empty">अद्याप जतन केलेले मार्ग नाहीत.</string>
   <string name="route_import_failed">या फाइलमध्ये मार्ग सापडला नाही.</string>
-  <string name="route_no_path_notice">या मार्गाच्या एका भागासाठी रस्ता सापडला नाही. तो सरळ रेषेत दाखवला आहे.</string>
+  <string name="route_no_path_notice">कोणताही रस्ता उपलब्ध नाही. पॉइंट हलवा किंवा हटवा.</string>
+  <string name="route_too_far_notice">हे पॉइंट एकमेकांपासून खूप दूर आहेत. मध्ये एक पॉइंट जोडा.</string>
+  <string name="route_unavailable_notice">राउटिंग सेवा प्रतिसाद देत नाही. पुन्हा प्रयत्नासाठी टॅप करा.</string>
+  <string name="route_straight_legend">ठिपक्यांची: सरळ रेषा, रस्ता नाही</string>
   <string name="route_search_hint">ठिकाण किंवा पत्ता शोधा</string>
   <string name="route_search_empty">ठिकाणे सापडली नाहीत.</string>
   <string name="route_search_failed">शोध उपलब्ध नाही. तुमचे कनेक्शन तपासा.</string>

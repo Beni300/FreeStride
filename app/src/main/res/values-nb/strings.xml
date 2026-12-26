@@ -73,11 +73,14 @@
   <string name="action_follow_route">Følg rute</string>
   <string name="action_stop_following">Slutt å følge ruten</string>
   <string name="label_snap_to_paths">Følg stier</string>
-  <string name="route_straight_notice">Ruteberegning utilgjengelig, rette linjer brukes. Trykk for å prøve igjen.</string>
+  <string name="route_straight_notice">Ingen tilkobling, rette linjer brukes. Trykk for å prøve igjen.</string>
   <string name="route_privacy_note">Rutepunkter og søk sendes til disse tjenestene:</string>
   <string name="routes_empty">Ingen lagrede ruter ennå.</string>
   <string name="route_import_failed">Fant ingen rute i denne filen.</string>
-  <string name="route_no_path_notice">Fant ingen sti for en del av ruten. Den vises som en rett linje.</string>
+  <string name="route_no_path_notice">Ingen sti tilgjengelig. Flytt eller slett et punkt.</string>
+  <string name="route_too_far_notice">Punktene ligger for langt fra hverandre. Legg til et punkt imellom.</string>
+  <string name="route_unavailable_notice">Rutetjenesten svarer ikke. Trykk for å prøve igjen.</string>
+  <string name="route_straight_legend">Prikket: en rett linje, ikke en sti</string>
   <string name="route_search_hint">Søk etter sted eller adresse</string>
   <string name="route_search_empty">Fant ingen steder.</string>
   <string name="route_search_failed">Søk er ikke tilgjengelig. Sjekk tilkoblingen.</string>

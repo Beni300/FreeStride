@@ -73,11 +73,14 @@
   <string name="action_follow_route">Fuata Njia</string>
   <string name="action_stop_following">Acha kufuata njia</string>
   <string name="label_snap_to_paths">Fuata barabara</string>
-  <string name="route_straight_notice">Upangaji njia haupatikani, mistari iliyonyooka inatumika. Gusa ili ujaribu tena.</string>
+  <string name="route_straight_notice">Hakuna muunganisho, mistari iliyonyooka inatumika. Gusa ili ujaribu tena.</string>
   <string name="route_privacy_note">Vituo vya njia na utafutaji hutumwa kwa huduma hizi:</string>
   <string name="routes_empty">Bado hakuna njia zilizohifadhiwa.</string>
   <string name="route_import_failed">Hakuna njia iliyopatikana kwenye faili hii.</string>
-  <string name="route_no_path_notice">Hakuna njia iliyopatikana kwa sehemu ya njia hii. Inaonyeshwa kama mstari ulionyooka.</string>
+  <string name="route_no_path_notice">Hakuna njia inayopatikana. Sogeza au futa kituo.</string>
+  <string name="route_too_far_notice">Vituo hivi viko mbali sana. Ongeza kituo katikati.</string>
+  <string name="route_unavailable_notice">Huduma ya kupanga njia haijibu. Gusa ili ujaribu tena.</string>
+  <string name="route_straight_legend">Nukta: mstari ulionyooka, si njia</string>
   <string name="route_search_hint">Tafuta mahali au anwani</string>
   <string name="route_search_empty">Hakuna mahali palipopatikana.</string>
   <string name="route_search_failed">Utafutaji haupatikani. Angalia muunganisho wako.</string>

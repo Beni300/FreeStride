@@ -74,24 +74,38 @@ public struct RoutePreferences: Hashable, Sendable {
 
 /// What the router is asked for. Two equal costings give the same paths.
 public struct Costing: Hashable, Sendable {
-    public enum Value: Hashable, Encodable, Sendable, ExpressibleByFloatLiteral, ExpressibleByStringLiteral {
+    public enum Value: Hashable, Encodable, Sendable, ExpressibleByFloatLiteral, ExpressibleByStringLiteral,
+        ExpressibleByBooleanLiteral {
         case number(Double)
         case text(String)
+        case flag(Bool)
 
         public init(floatLiteral value: Double) { self = .number(value) }
         public init(stringLiteral value: String) { self = .text(value) }
+        public init(booleanLiteral value: Bool) { self = .flag(value) }
 
         public func encode(to encoder: any Encoder) throws {
             var container = encoder.singleValueContainer()
             switch self {
             case .number(let number): try container.encode(number)
             case .text(let text): try container.encode(text)
+            case .flag(let flag): try container.encode(flag)
             }
         }
     }
 
+    /// No ferries, boats and car trains, whatever the sport. `exclude_ferries` forbids them all; the others only make
+    /// them unattractive, and still count should the server ever switch off its strict exclusions. There is no
+    /// `use_rail`, which the server ignores without a word.
+    private static let noFerries: [String: Value] = [
+        "exclude_ferries": true, "use_ferry": 0.0, "use_rail_ferry": 0.0, "ferry_cost": 43200.0,
+        "rail_ferry_cost": 43200.0,
+    ]
+
     public let name: String
     public let options: [String: Value]
+    /// The server cannot prefer unpaved ground, so its ways are measured and the most unpaved one is taken.
+    let prefersUnpaved: Bool
 
     /// Android compared each value with the default on real routes in several cities.
     public init(sport: SportType, preferences: RoutePreferences) {
@@ -107,7 +121,10 @@ public struct Costing: Hashable, Sendable {
                 options = ["bicycle_type": "Road", "avoid_bad_surfaces": 0.9, "use_roads": 1.0]
             case .pavedPath:
                 options = ["bicycle_type": "Road", "avoid_bad_surfaces": 0.9, "use_roads": 0.0]
-            case .unpaved, .gravel, .trail:
+            case .unpaved:
+                // Trails are where the hills are
+                options = ["bicycle_type": "Mountain", "avoid_bad_surfaces": 0.0, "use_hills": 1.0, "use_roads": 0.1]
+            case .gravel, .trail:
                 options = ["bicycle_type": "Mountain", "avoid_bad_surfaces": 0.0]
             }
             if avoidsBusy { options["use_roads"] = 0.0 }
@@ -128,7 +145,8 @@ public struct Costing: Hashable, Sendable {
             options["max_hiking_difficulty"] = sport == .hike ? 3.0 : 2.0
             name = "pedestrian"
         }
-        self.options = options
+        self.options = options.merging(Self.noFerries) { own, _ in own }
+        prefersUnpaved = preferences.surface == .unpaved
     }
 }
 
@@ -140,6 +158,8 @@ public struct SurfaceMix: Equatable, Sendable {
         self.meters = meters
         self.busyMeters = busyMeters
     }
+
+    var unpavedMeters: Double { (meters[.gravel] ?? 0) + (meters[.trail] ?? 0) }
 
     public static func += (sum: inout SurfaceMix, other: SurfaceMix) {
         sum.meters.merge(other.meters, uniquingKeysWith: +)

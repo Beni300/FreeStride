@@ -36,6 +36,7 @@ import com.example.freestride.data.model.TrackingStatus
 import com.example.freestride.util.AudioCueManager
 import com.example.freestride.util.FormatUtils
 import com.example.freestride.util.RouteNavigator
+import com.example.freestride.util.RoutePlanning
 import com.example.freestride.util.WorkoutMetricsCalculator
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -609,7 +610,7 @@ class LocationTrackingService : LifecycleService(), SensorEventListener {
 
         // Breadcrumb off-course navigation check (if target route loaded)
         val app = application as FreeStrideApp
-        val targetRoute = app.container.targetBreadcrumbRoute.value
+        val targetRoute = RoutePlanning.joinLegs(app.container.targetBreadcrumbRoute.value)
         if (targetRoute.size >= 2) {
             val nav = routeNavigator.evaluate(location.latitude, location.longitude, targetRoute, sampleTime)
             updateWhileTracking { it.copy(offCourseMeters = nav.crossTrackMeters, isOffCourse = nav.isOffCourse) }

@@ -73,11 +73,14 @@
   <string name="action_follow_route">રૂટ અનુસરો</string>
   <string name="action_stop_following">રૂટ અનુસરવાનું બંધ કરો</string>
   <string name="label_snap_to_paths">રસ્તાઓ સાથે ગોઠવો</string>
-  <string name="route_straight_notice">રૂટિંગ ઉપલબ્ધ નથી, સીધી રેખાઓ વપરાય છે. ફરી પ્રયાસ કરવા ટૅપ કરો.</string>
+  <string name="route_straight_notice">કનેક્શન નથી, સીધી રેખાઓ વપરાય છે. ફરી પ્રયાસ કરવા ટૅપ કરો.</string>
   <string name="route_privacy_note">રૂટના પૉઇન્ટ અને શોધ આ સેવાઓને મોકલાય છે:</string>
   <string name="routes_empty">હજી કોઈ સાચવેલા રૂટ નથી.</string>
   <string name="route_import_failed">આ ફાઇલમાં કોઈ રૂટ મળ્યો નથી.</string>
-  <string name="route_no_path_notice">આ રૂટના એક ભાગ માટે કોઈ રસ્તો મળ્યો નથી. તે સીધી રેખા તરીકે બતાવ્યો છે.</string>
+  <string name="route_no_path_notice">કોઈ રસ્તો ઉપલબ્ધ નથી. પૉઇન્ટ ખસેડો અથવા ડિલીટ કરો.</string>
+  <string name="route_too_far_notice">આ પૉઇન્ટ એકબીજાથી ખૂબ દૂર છે. વચ્ચે એક પૉઇન્ટ ઉમેરો.</string>
+  <string name="route_unavailable_notice">રૂટિંગ સેવા જવાબ આપતી નથી. ફરી પ્રયાસ કરવા ટૅપ કરો.</string>
+  <string name="route_straight_legend">ટપકાંવાળી: સીધી રેખા, રસ્તો નહીં</string>
   <string name="route_search_hint">સ્થળ અથવા સરનામું શોધો</string>
   <string name="route_search_empty">કોઈ સ્થળ મળ્યું નથી.</string>
   <string name="route_search_failed">શોધ ઉપલબ્ધ નથી. તમારું કનેક્શન તપાસો.</string>

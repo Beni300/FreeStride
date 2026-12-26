@@ -73,11 +73,14 @@
   <string name="action_follow_route">Suivre l\'itinéraire</string>
   <string name="action_stop_following">Arrêter de suivre l\'itinéraire</string>
   <string name="label_snap_to_paths">Suivre les chemins</string>
-  <string name="route_straight_notice">Calcul d\'itinéraire indisponible, lignes droites utilisées. Touchez pour réessayer.</string>
+  <string name="route_straight_notice">Pas de connexion, lignes droites utilisées. Touchez pour réessayer.</string>
   <string name="route_privacy_note">Les points de l\'itinéraire et les recherches sont envoyés à ces services :</string>
   <string name="routes_empty">Aucun itinéraire enregistré.</string>
   <string name="route_import_failed">Aucun itinéraire trouvé dans ce fichier.</string>
-  <string name="route_no_path_notice">Aucun chemin trouvé pour une partie de cet itinéraire. Elle est affichée en ligne droite.</string>
+  <string name="route_no_path_notice">Aucun chemin disponible. Déplacez ou supprimez un point.</string>
+  <string name="route_too_far_notice">Ces points sont trop éloignés. Ajoutez un point entre les deux.</string>
+  <string name="route_unavailable_notice">Le service d\'itinéraires ne répond pas. Touchez pour réessayer.</string>
+  <string name="route_straight_legend">Pointillés : ligne droite, pas un chemin</string>
   <string name="route_search_hint">Rechercher un lieu ou une adresse</string>
   <string name="route_search_empty">Aucun lieu trouvé.</string>
   <string name="route_search_failed">Recherche indisponible. Vérifiez votre connexion.</string>

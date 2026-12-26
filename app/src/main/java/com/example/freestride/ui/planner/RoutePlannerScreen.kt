@@ -116,7 +116,7 @@ fun RoutePlannerScreen(viewModel: RoutePlannerViewModel, onBack: () -> Unit) {
         val maxCardHeight = maxHeight * 0.6f
         OsmMapView(
             routePoints = emptyList(),
-            targetRoutePoints = draft.points,
+            targetRoute = draft.legs,
             waypoints = draft.waypoints,
             currentLocation = location,
             mapLayer = prefs.mapLayer,
@@ -270,7 +270,7 @@ fun RoutePlannerScreen(viewModel: RoutePlannerViewModel, onBack: () -> Unit) {
                     scope.launch {
                         // Saved first, so a followed route is never lost when the guide is switched off
                         val route = if (state.hasUnsavedChanges) viewModel.save(suggestedName) else draft
-                        viewModel.follow(route.points, route.sport)
+                        viewModel.follow(route.legs, route.sport)
                         onBack()
                     }
                 }
@@ -326,7 +326,7 @@ fun RoutePlannerScreen(viewModel: RoutePlannerViewModel, onBack: () -> Unit) {
             title = { Text(suggestedName) },
             confirmButton = {
                 TextButton(
-                    enabled = !draft.isRouting,
+                    enabled = draft.isComplete,
                     onClick = {
                         showLeaveDialog = false
                         scope.launch {

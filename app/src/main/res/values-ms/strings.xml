@@ -73,11 +73,14 @@
   <string name="action_follow_route">Ikut Laluan</string>
   <string name="action_stop_following">Berhenti mengikut laluan</string>
   <string name="label_snap_to_paths">Ikut jalan</string>
-  <string name="route_straight_notice">Penghalaan tidak tersedia, garis lurus digunakan. Ketik untuk cuba lagi.</string>
+  <string name="route_straight_notice">Tiada sambungan, garis lurus digunakan. Ketik untuk cuba lagi.</string>
   <string name="route_privacy_note">Titik laluan dan carian dihantar ke perkhidmatan ini:</string>
   <string name="routes_empty">Belum ada laluan disimpan.</string>
   <string name="route_import_failed">Tiada laluan ditemui dalam fail ini.</string>
-  <string name="route_no_path_notice">Tiada laluan ditemui untuk sebahagian laluan ini. Ia ditunjukkan sebagai garis lurus.</string>
+  <string name="route_no_path_notice">Tiada laluan tersedia. Alihkan atau padam satu titik.</string>
+  <string name="route_too_far_notice">Titik-titik ini terlalu jauh antara satu sama lain. Tambah titik di antaranya.</string>
+  <string name="route_unavailable_notice">Perkhidmatan penghalaan tidak menjawab. Ketik untuk cuba lagi.</string>
+  <string name="route_straight_legend">Bertitik: garis lurus, bukan laluan</string>
   <string name="route_search_hint">Cari tempat atau alamat</string>
   <string name="route_search_empty">Tiada tempat ditemui.</string>
   <string name="route_search_failed">Carian tidak tersedia. Semak sambungan anda.</string>

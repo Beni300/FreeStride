@@ -73,11 +73,14 @@
   <string name="action_follow_route">Sundan ang Ruta</string>
   <string name="action_stop_following">Ihinto ang pagsunod sa ruta</string>
   <string name="label_snap_to_paths">Itugma sa mga daan</string>
-  <string name="route_straight_notice">Hindi available ang routing, tuwid na linya ang gamit. I-tap para subukan ulit.</string>
+  <string name="route_straight_notice">Walang koneksyon, tuwid na linya ang gamit. I-tap para subukan ulit.</string>
   <string name="route_privacy_note">Ipinapadala ang mga punto ng ruta at mga paghahanap sa mga serbisyong ito:</string>
   <string name="routes_empty">Wala pang naka-save na ruta.</string>
   <string name="route_import_failed">Walang nakitang ruta sa file na ito.</string>
-  <string name="route_no_path_notice">Walang nakitang daan para sa bahagi ng rutang ito. Ipinapakita ito bilang tuwid na linya.</string>
+  <string name="route_no_path_notice">Walang available na daan. Ilipat o burahin ang isang punto.</string>
+  <string name="route_too_far_notice">Masyadong magkalayo ang mga puntong ito. Magdagdag ng punto sa pagitan.</string>
+  <string name="route_unavailable_notice">Hindi sumasagot ang serbisyo ng routing. I-tap para subukan ulit.</string>
+  <string name="route_straight_legend">Tuldok-tuldok: tuwid na linya, hindi daan</string>
   <string name="route_search_hint">Maghanap ng lugar o address</string>
   <string name="route_search_empty">Walang nakitang lugar.</string>
   <string name="route_search_failed">Hindi available ang paghahanap. Suriin ang koneksyon mo.</string>

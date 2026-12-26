@@ -1,7 +1,8 @@
 import Foundation
 
 /// Keyless routing (Valhalla, run by FOSSGIS) and terrain heights.
-/// Both fail soft: straight lines, no elevation profile, no path details. The methods only throw when cancelled.
+/// Both fail soft: straight lines without a network, gaps without a path, no elevation profile, no path details.
+/// The methods only throw when cancelled.
 public actor RouteServices {
     static let routerURL = "https://valhalla1.openstreetmap.de"
     private static let routerFactor = 1e6
@@ -13,8 +14,17 @@ public actor RouteServices {
     private static let goodLoopDistance = 0.08
     private static let terrainZoom = 13 // about 10-20 m per pixel
     private static let maxTerrainTiles = 12
-    /// Too far, unconnected, no road near a stop, no path between stops.
-    private static let noPathErrors: Set<Int> = [154, 170, 171, 442]
+    /// The server allows 100 km on foot and 150 km by bike, as the crow flies.
+    private static let tooFarError = 154
+    /// Unconnected, no road near a stop, no path between stops.
+    private static let noPathErrors: Set<Int> = [170, 171, 442]
+    /// The server's numbers for getting on and off a ferry or a car train.
+    private static let ferryManeuvers: Set<Int> = [28, 29]
+    /// Without these there is no way to the server. A time-out or a refusal is a problem of the server itself.
+    private static let offlineErrors: Set<URLError.Code> = [
+        .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .dataNotAllowed,
+        .internationalRoamingOff, .callIsActive,
+    ]
     private static let busyRoads: Set<String> = ["motorway", "trunk", "primary", "secondary"]
 
     private struct LegKey: Hashable {
@@ -64,41 +74,50 @@ public actor RouteServices {
         let cached = keys.compactMap { legCache[$0] }
         if cached.count == keys.count { return cached }
 
-        let reply = try await ask("route", RouteRequest(costing, stops))
-        var legs: [RouteLeg]?
-        if reply?.code == 200, let body = reply?.body {
-            legs = try? Self.legs(of: body, stops: stops) { ways in
-                if stops.count == 2 { alternativesCache[keys[0]] = ways }
-            }
-        } else if reply?.code == 400, let body = reply?.body, Self.saysNoPath(body) {
+        guard let reply = try await ask("route", RouteRequest(costing, stops)) else {
+            return pairs.map { .straight(from: $0, to: $1, .offline) }
+        }
+        var legs: [RouteLeg]
+        if reply.code == 400, let refusal = Self.refusal(reply.body) {
             // The server rejects the whole request when one stop has no path nearby, so look for that one
             if stops.count > 2 {
                 let middle = stops.count / 2
                 let first = try await routeChunk(costing, Array(stops[...middle]))
                 return first + (try await routeChunk(costing, Array(stops[middle...])))
             }
-            legs = [.straight(from: stops[0], to: stops[1], .noPath)]
+            legs = [.straight(from: stops[0], to: stops[1], refusal)]
+        } else if reply.code == 200, let trips = try? Self.trips(of: reply.body, stops: stops) {
+            legs = trips[0]
+            if stops.count == 2 {
+                var ways: [RouteLeg] = []
+                for way in trips.joined() where way.kind == .snapped && !ways.contains(way) { ways.append(way) }
+                ways = try await ranked(costing, ways)
+                if ways.count > 1 { alternativesCache[keys[0]] = ways }
+                if let best = ways.first { legs = [best] }
+            }
+        } else {
+            return pairs.map { .straight(from: $0, to: $1, .unavailable) }
         }
-        guard let legs else { return pairs.map { .straight(from: $0, to: $1, .offline) } }
         for (key, leg) in zip(keys, legs) { legCache[key] = leg }
         return legs
     }
 
-    /// The legs of the best way. `choices` gets the single legs of all ways if there are several.
-    private static func legs(
-        of body: Data, stops: [Coordinate], choices: ([RouteLeg]) -> Void
-    ) throws -> [RouteLeg] {
-        let reply = try JSONDecoder().decode(RouteReply.self, from: body)
-        let best = try legs(of: reply.trip, stops: stops)
-        if stops.count == 2 {
-            var ways: [RouteLeg] = []
-            for way in try best + (reply.alternates ?? []).flatMap({ try legs(of: $0.trip, stops: stops) })
-            where !ways.contains(way) {
-                ways.append(way)
-            }
-            if ways.count > 1 { choices(ways) }
+    /// In the order of the server, unless unpaved ground is wanted and all ways could be measured.
+    private func ranked(_ costing: Costing, _ ways: [RouteLeg]) async throws -> [RouteLeg] {
+        guard costing.prefersUnpaved, ways.count > 1 else { return ways }
+        var unpaved: [Double] = []
+        for way in ways {
+            guard let mix = try await surfaceMix(costing, way.points) else { return ways }
+            unpaved.append(mix.unpavedMeters)
         }
-        return best
+        let lengths = ways.map { RoutePlanning.meters($0.points) }
+        return RoutePlanning.unpavedOrder(meters: lengths, unpavedMeters: unpaved).map { ways[$0] }
+    }
+
+    /// The legs of the best way and of its alternatives, which only two stops have.
+    private static func trips(of body: Data, stops: [Coordinate]) throws -> [[RouteLeg]] {
+        let reply = try JSONDecoder().decode(RouteReply.self, from: body)
+        return try ([reply.trip] + (reply.alternates ?? []).map(\.trip)).map { try legs(of: $0, stops: stops) }
     }
 
     /// A loop of about `meters` towards `heading`: empty when there is none, nil when the service did not answer.
@@ -120,10 +139,9 @@ public actor RouteServices {
     }
 
     /// Up to three ways along a line drawn by hand, the closest one first. `onFound` gets them one by one.
-    /// False when the service did not answer.
     public func ways(
         _ costing: Costing, along line: [Coordinate], onFound: @Sendable ([RouteLeg]) async -> Void
-    ) async throws -> Bool {
+    ) async throws {
         var asked: [[Coordinate]] = []
         var found: [[RouteLeg]] = []
         // Only the two ends if nothing else leads to a way, which is none for a loop
@@ -135,13 +153,11 @@ public actor RouteServices {
             var ways: [[RouteLeg]] = []
             if stops.count == 2 {
                 let legs = try await routeChunk(costing, stops)
-                if legs[0].kind == .offline { return !found.isEmpty }
+                if legs[0].kind.isRetryable { return }
                 let others = alternatives(costing, from: stops[0], to: stops[1])
                 ways = legs[0].kind == .snapped ? (others.isEmpty ? legs : others).map { [$0] } : []
             } else {
-                guard let legs = try await askLoose(costing, stops, endRadius: Self.looseSnapRadiusMeters) else {
-                    return !found.isEmpty
-                }
+                guard let legs = try await askLoose(costing, stops, endRadius: Self.looseSnapRadiusMeters) else { return }
                 ways = legs.isEmpty ? [] : [legs]
             }
             for way in ways where found.count < Freehand.maxWays && !found.contains(where: {
@@ -151,7 +167,6 @@ public actor RouteServices {
                 await onFound(way)
             }
         }
-        return true
     }
 
     /// A way through points nobody insists on, without its dead ends.
@@ -162,9 +177,8 @@ public actor RouteServices {
         let reply = try await ask("route", RouteRequest(costing, stops, isLoose: true, endRadius: endRadius))
         switch reply?.code {
         case 200:
-            guard let body = reply?.body, let legs = try? Self.legs(of: body, stops: stops, choices: { _ in }) else {
-                return nil
-            }
+            guard let body = reply?.body, let legs = try? Self.trips(of: body, stops: stops)[0] else { return nil }
+            if legs.contains(where: \.kind.isGap) { return [] } // over a ferry
             return LoopPlanning.trimSpurs(legs.filter { $0.kind == .snapped })
         case 400: return []
         default: return nil
@@ -182,7 +196,8 @@ public actor RouteServices {
         return mix
     }
 
-    /// One request after the other, with a gap between them. Nil when there is no answer.
+    /// One request after the other, with a pause between them. Nil without a network. When the server cannot be used
+    /// although there is one, the code is not 200.
     private func ask(_ action: String, _ request: some Encodable) async throws -> HttpReply? {
         guard let body = try? JSONEncoder().encode(request) else { return nil }
         while isAsking { try await Task.sleep(for: .milliseconds(20)) }
@@ -196,6 +211,9 @@ public actor RouteServices {
             return try await fetch("\(Self.routerURL)/\(action)", body)
         } catch {
             try Task.checkCancellation()
+            guard let code = (error as? URLError)?.code, Self.offlineErrors.contains(code) else {
+                return HttpReply(code: 0, body: Data())
+            }
             return nil
         }
     }
@@ -260,9 +278,11 @@ public actor RouteServices {
         return tiles
     }
 
-    private static func saysNoPath(_ body: Data) -> Bool {
-        guard let error = try? JSONDecoder().decode(RouterError.self, from: body) else { return false }
-        return noPathErrors.contains(error.code)
+    /// Why there is no way, or nil when the server means something else.
+    private static func refusal(_ body: Data) -> LegKind? {
+        guard let error = try? JSONDecoder().decode(RouterError.self, from: body) else { return nil }
+        if error.code == tooFarError { return .tooFar }
+        return noPathErrors.contains(error.code) ? .noPath : nil
     }
 
     private struct Unexpected: Error {}
@@ -270,6 +290,10 @@ public actor RouteServices {
     private static func legs(of trip: RouteReply.Trip, stops: [Coordinate]) throws -> [RouteLeg] {
         guard trip.legs.count == stops.count - 1 else { throw Unexpected() }
         return trip.legs.enumerated().map { index, leg in
+            // `has_ferry` knows no car trains
+            if leg.summary?.hasFerry == true || leg.maneuvers?.contains(where: { ferryManeuvers.contains($0.type) }) == true {
+                return .straight(from: stops[index], to: stops[index + 1], .noPath)
+            }
             let points = RoutePlanning.join([RouteLeg(Polyline.decode(leg.shape, factor: routerFactor), .snapped)])
             return points.count >= 2
                 ? RouteLeg(points, .snapped) : .straight(from: stops[index], to: stops[index + 1], .straight)
@@ -299,10 +323,13 @@ extension RouteServices {
             let lon: Double
             let searchCutoff: Int
             let type: String?
+            /// A stop on a lake must not snap to its ferry.
+            let searchFilter = ["exclude_ferry": true]
 
             enum CodingKeys: String, CodingKey {
                 case lat, lon, type
                 case searchCutoff = "search_cutoff"
+                case searchFilter = "search_filter"
             }
         }
 
@@ -332,7 +359,7 @@ extension RouteServices {
                     type: isVia ? "break_through" : nil // no turning back there
                 )
             }
-            directionsType = "none"
+            directionsType = "maneuvers" // tells about ferries
             alternates = stops.count == 2 ? 2 : nil
         }
     }
@@ -368,7 +395,19 @@ extension RouteServices {
 
     private struct RouteReply: Decodable {
         struct Trip: Decodable {
-            struct Leg: Decodable { let shape: String }
+            struct Leg: Decodable {
+                struct Summary: Decodable {
+                    let hasFerry: Bool?
+                    enum CodingKeys: String, CodingKey { case hasFerry = "has_ferry" }
+                }
+
+                struct Maneuver: Decodable { let type: Int }
+
+                let shape: String
+                let summary: Summary?
+                let maneuvers: [Maneuver]?
+            }
+
             let legs: [Leg]
         }
 

@@ -5,12 +5,23 @@ public enum LegKind: Character, CaseIterable, Sendable {
     case snapped = "S"
     /// Straight on purpose: snapping is off.
     case straight = "L"
-    /// Straight because this sport and these preferences have no path here.
+    /// A gap: this sport has no path here, or only a ferry.
     case noPath = "N"
-    /// Straight because the routing service could not be reached; worth a retry.
+    /// A gap: the stops are too far apart for the routing service.
+    case tooFar = "D"
+    /// A gap: online, but the routing service gave no usable answer; worth a retry.
+    case unavailable = "U"
+    /// Straight because there is no network; worth a retry.
     case offline = "O"
     /// Drawn or imported, never re-routed.
     case fixed = "F"
+
+    /// Nothing leads from one end to the other, so nothing is drawn or measured there.
+    public var isGap: Bool { self == .noPath || self == .tooFar || self == .unavailable }
+    public var isStraight: Bool { self == .straight || self == .offline }
+    public var isRetryable: Bool { self == .offline || self == .unavailable }
+    /// Follows paths, or was drawn or imported.
+    public var isPath: Bool { self == .snapped || self == .fixed }
 }
 
 /// The way between two stops of a planned route.
@@ -54,6 +65,6 @@ public struct RouteAlternative: Equatable, Sendable {
         self.climb = climb
         self.mix = mix
         points = RoutePlanning.join(legs)
-        distanceMeters = RoutePlanning.meters(points)
+        distanceMeters = RoutePlanning.meters(of: legs)
     }
 }

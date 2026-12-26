@@ -74933,307 +74933,307 @@
     "af" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Geen pad gevind vir 'n deel van hierdie roete nie. Dit word as 'n reguit lyn gewys."
+      "value" : "Geen pad beskikbaar nie. Skuif of vee 'n punt uit."
      }
     },
     "ar" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "لم يُعثر على طريق لجزء من هذا المسار، لذا يظهر كخط مستقيم."
+      "value" : "لا يوجد طريق متاح. انقل نقطة أو احذفها."
      }
     },
     "bg" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Няма намерен път за част от маршрута. Показана е като права линия."
+      "value" : "Няма наличен път. Преместете или изтрийте точка."
      }
     },
     "bn" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "এই রুটের একটি অংশের জন্য কোনো পথ পাওয়া যায়নি। এটি সরলরেখা হিসেবে দেখানো হয়েছে।"
+      "value" : "কোনো পথ নেই। একটি পয়েন্ট সরান বা মুছুন।"
      }
     },
     "ca" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "No s'ha trobat cap camí per a una part de la ruta. Es mostra com una línia recta."
+      "value" : "No hi ha cap camí disponible. Mou o suprimeix un punt."
      }
     },
     "cs" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Pro část trasy nebyla nalezena cesta. Je zobrazena jako přímka."
+      "value" : "Žádná cesta není k dispozici. Přesuňte nebo smažte bod."
      }
     },
     "cy" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Ni chafwyd hyd i lwybr ar gyfer rhan o'r daith. Fe'i dangosir fel llinell syth."
+      "value" : "Dim llwybr ar gael. Symudwch neu dilëwch bwynt."
      }
     },
     "da" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Der blev ikke fundet en sti for en del af ruten. Den vises som en lige linje."
+      "value" : "Ingen sti tilgængelig. Flyt eller slet et punkt."
      }
     },
     "de" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Für einen Teil der Route wurde kein Weg gefunden. Er wird als gerade Linie angezeigt."
+      "value" : "Kein Weg verfügbar. Verschiebe oder lösche einen Punkt."
      }
     },
     "el" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Δεν βρέθηκε μονοπάτι για μέρος της διαδρομής. Εμφανίζεται ως ευθεία γραμμή."
+      "value" : "Δεν υπάρχει διαθέσιμο μονοπάτι. Μετακινήστε ή διαγράψτε ένα σημείο."
      }
     },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "No path found for part of this route. It is shown as a straight line."
+      "value" : "No path available. Move or delete a point."
      }
     },
     "es" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "No se encontró un camino para parte de esta ruta. Se muestra como una línea recta."
+      "value" : "No hay ningún camino disponible. Mueve o elimina un punto."
      }
     },
     "eu" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Ez da biderik aurkitu ibilbidearen zati baterako. Lerro zuzen gisa erakusten da."
+      "value" : "Ez dago biderik erabilgarri. Mugitu edo ezabatu puntu bat."
      }
     },
     "fa" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "برای بخشی از این مسیر راهی پیدا نشد. آن بخش به‌صورت خط مستقیم نشان داده می‌شود."
+      "value" : "راهی در دسترس نیست. نقطه‌ای را جابه‌جا یا حذف کنید."
      }
     },
     "fi" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Osalle reitistä ei löytynyt polkua. Se näytetään suorana viivana."
+      "value" : "Polkua ei ole saatavilla. Siirrä tai poista piste."
      }
     },
     "fil" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Walang nakitang daan para sa bahagi ng rutang ito. Ipinapakita ito bilang tuwid na linya."
+      "value" : "Walang available na daan. Ilipat o burahin ang isang punto."
      }
     },
     "fr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Aucun chemin trouvé pour une partie de cet itinéraire. Elle est affichée en ligne droite."
+      "value" : "Aucun chemin disponible. Déplacez ou supprimez un point."
      }
     },
     "gu" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "આ રૂટના એક ભાગ માટે કોઈ રસ્તો મળ્યો નથી. તે સીધી રેખા તરીકે બતાવ્યો છે."
+      "value" : "કોઈ રસ્તો ઉપલબ્ધ નથી. પૉઇન્ટ ખસેડો અથવા ડિલીટ કરો."
      }
     },
     "he" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "לא נמצא שביל לחלק מהמסלול. הוא מוצג כקו ישר."
+      "value" : "אין שביל זמין. יש להזיז או למחוק נקודה."
      }
     },
     "hi" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "इस रूट के एक हिस्से के लिए कोई रास्ता नहीं मिला। इसे सीधी रेखा के रूप में दिखाया गया है।"
+      "value" : "कोई रास्ता उपलब्ध नहीं है। पॉइंट को खिसकाएँ या हटाएँ।"
      }
     },
     "hr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Za dio rute nije pronađen put. Prikazan je kao ravna crta."
+      "value" : "Nema dostupnog puta. Pomaknite ili izbrišite točku."
      }
     },
     "hu" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Az útvonal egy részéhez nem található út. Egyenes vonalként jelenik meg."
+      "value" : "Nincs elérhető út. Helyezz át vagy törölj egy pontot."
      }
     },
     "id" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Jalur untuk sebagian rute ini tidak ditemukan. Bagian itu ditampilkan sebagai garis lurus."
+      "value" : "Tidak ada jalur yang tersedia. Pindahkan atau hapus satu titik."
      }
     },
     "is" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Enginn stígur fannst fyrir hluta leiðarinnar. Hann er sýndur sem bein lína."
+      "value" : "Enginn stígur í boði. Færðu eða eyddu punkti."
      }
     },
     "it" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Nessun sentiero trovato per una parte del percorso. È mostrata come linea retta."
+      "value" : "Nessun sentiero disponibile. Sposta o elimina un punto."
      }
     },
     "ja" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "ルートの一部で道が見つからないため、直線で表示しています。"
+      "value" : "通れる道がありません。地点を移動または削除してください。"
      }
     },
     "ko" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "이 경로의 일부에서 길을 찾지 못해 직선으로 표시합니다."
+      "value" : "이용할 수 있는 길이 없습니다. 지점을 옮기거나 삭제하세요."
      }
     },
     "mr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "या मार्गाच्या एका भागासाठी रस्ता सापडला नाही. तो सरळ रेषेत दाखवला आहे."
+      "value" : "कोणताही रस्ता उपलब्ध नाही. पॉइंट हलवा किंवा हटवा."
      }
     },
     "ms" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Tiada laluan ditemui untuk sebahagian laluan ini. Ia ditunjukkan sebagai garis lurus."
+      "value" : "Tiada laluan tersedia. Alihkan atau padam satu titik."
      }
     },
     "nb" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Fant ingen sti for en del av ruten. Den vises som en rett linje."
+      "value" : "Ingen sti tilgjengelig. Flytt eller slett et punkt."
      }
     },
     "nl" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Voor een deel van deze route is geen pad gevonden. Het wordt als rechte lijn getoond."
+      "value" : "Geen pad beschikbaar. Verplaats of verwijder een punt."
      }
     },
     "pa" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "ਇਸ ਰੂਟ ਦੇ ਇੱਕ ਹਿੱਸੇ ਲਈ ਕੋਈ ਰਸਤਾ ਨਹੀਂ ਮਿਲਿਆ। ਇਹ ਸਿੱਧੀ ਲਾਈਨ ਵਜੋਂ ਦਿਖਾਇਆ ਗਿਆ ਹੈ।"
+      "value" : "ਕੋਈ ਰਸਤਾ ਉਪਲਬਧ ਨਹੀਂ। ਪੁਆਇੰਟ ਨੂੰ ਹਿਲਾਓ ਜਾਂ ਮਿਟਾਓ।"
      }
     },
     "pl" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Dla części trasy nie znaleziono drogi. Pokazano ją jako linię prostą."
+      "value" : "Brak dostępnej drogi. Przesuń lub usuń punkt."
      }
     },
     "pt-BR" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Nenhum caminho encontrado para parte desta rota. Ela aparece como linha reta."
+      "value" : "Nenhum caminho disponível. Mova ou exclua um ponto."
      }
     },
     "pt-PT" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Não foi encontrado caminho para parte deste percurso. É mostrada como linha reta."
+      "value" : "Nenhum caminho disponível. Mova ou elimine um ponto."
      }
     },
     "ro" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Nu s-a găsit drum pentru o parte a traseului. Este afișată ca linie dreaptă."
+      "value" : "Niciun drum disponibil. Mută sau șterge un punct."
      }
     },
     "ru" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Для части маршрута дорога не найдена. Она показана прямой линией."
+      "value" : "Нет доступного пути. Переместите или удалите точку."
      }
     },
     "sk" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Pre časť trasy sa nenašla cesta. Zobrazuje sa ako priamka."
+      "value" : "Žiadna cesta nie je k dispozícii. Presuňte alebo odstráňte bod."
      }
     },
     "sl" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Za del poti ni bila najdena nobena pot. Prikazan je kot ravna črta."
+      "value" : "Nobena pot ni na voljo. Premaknite ali izbrišite točko."
      }
     },
     "sr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "За део руте није пронађен пут. Приказан је као права линија."
+      "value" : "Нема доступног пута. Померите или избришите тачку."
      }
     },
     "sv" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Ingen väg hittades för en del av rutten. Den visas som en rak linje."
+      "value" : "Ingen väg tillgänglig. Flytta eller ta bort en punkt."
      }
     },
     "sw" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Hakuna njia iliyopatikana kwa sehemu ya njia hii. Inaonyeshwa kama mstari ulionyooka."
+      "value" : "Hakuna njia inayopatikana. Sogeza au futa kituo."
      }
     },
     "ta" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "இந்த வழியின் ஒரு பகுதிக்குப் பாதை கிடைக்கவில்லை. அது நேர்கோடாகக் காட்டப்படுகிறது."
+      "value" : "பாதை எதுவும் கிடைக்கவில்லை. ஒரு புள்ளியை நகர்த்தவும் அல்லது நீக்கவும்."
      }
     },
     "te" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "ఈ రూట్‌లో కొంత భాగానికి దారి దొరకలేదు. అది సరళ రేఖగా చూపబడింది."
+      "value" : "దారి అందుబాటులో లేదు. పాయింట్‌ను జరపండి లేదా తొలగించండి."
      }
     },
     "th" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "ไม่พบทางสำหรับบางส่วนของเส้นทางนี้ จึงแสดงเป็นเส้นตรง"
+      "value" : "ไม่มีทางที่ใช้ได้ ย้ายหรือลบจุด"
      }
     },
     "tr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Bu rotanın bir bölümü için yol bulunamadı. Düz çizgi olarak gösteriliyor."
+      "value" : "Kullanılabilir yol yok. Bir noktayı taşıyın veya silin."
      }
     },
     "uk" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Для частини маршруту шлях не знайдено. Її показано прямою лінією."
+      "value" : "Немає доступного шляху. Перемістіть або видаліть точку."
      }
     },
     "ur" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "اس راستے کے ایک حصے کے لیے کوئی راہ نہیں ملی۔ اسے سیدھی لکیر کے طور پر دکھایا گیا ہے۔"
+      "value" : "کوئی راہ دستیاب نہیں۔ کسی پوائنٹ کو منتقل یا حذف کریں۔"
      }
     },
     "vi" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Không tìm thấy đường cho một phần lộ trình. Phần đó được hiển thị bằng đường thẳng."
+      "value" : "Không có đường đi nào. Hãy di chuyển hoặc xóa một điểm."
      }
     },
     "zh-Hans" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "此路线有一部分找不到道路，已显示为直线。"
+      "value" : "没有可用的道路。请移动或删除一个点。"
      }
     },
     "zh-Hant" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "此路線有一部分找不到道路，已顯示為直線。"
+      "value" : "沒有可用的道路。請移動或刪除一個點。"
      }
     }
    }
@@ -77104,313 +77104,624 @@
     }
    }
   },
+  "route_straight_legend" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Gestippel: 'n reguit lyn, nie 'n pad nie"
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "الخط المنقّط: خط مستقيم وليس طريقًا"
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Пунктир: права линия, а не път"
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ফোঁটা রেখা: সরলরেখা, কোনো পথ নয়"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Puntejat: una línia recta, no un camí"
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Tečkovaně: přímá čára, ne cesta"
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Dotiau: llinell syth, nid llwybr"
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Prikket: en lige linje, ikke en sti"
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Gepunktet: gerade Linie, kein Weg"
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Διάστικτη: ευθεία γραμμή, όχι μονοπάτι"
+     }
+    },
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Dotted: a straight line, not a path"
+     }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punteado: línea recta, no un camino"
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Puntukatua: lerro zuzena, ez bidea"
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "نقطه‌چین: خط مستقیم، نه راه"
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Pisteviiva: suora viiva, ei polku"
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Tuldok-tuldok: tuwid na linya, hindi daan"
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Pointillés : ligne droite, pas un chemin"
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ટપકાંવાળી: સીધી રેખા, રસ્તો નહીં"
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "מנוקד: קו ישר, לא שביל"
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "बिंदीदार: सीधी रेखा, रास्ता नहीं"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Točkasto: ravna crta, nije put"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Pontozott: egyenes vonal, nem út"
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Titik-titik: garis lurus, bukan jalur"
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punktalína: bein lína, ekki stígur"
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punteggiato: linea retta, non un sentiero"
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "点線：直線です。道ではありません"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "점선: 길이 아닌 직선"
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ठिपक्यांची: सरळ रेषा, रस्ता नाही"
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Bertitik: garis lurus, bukan laluan"
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Prikket: en rett linje, ikke en sti"
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Gestippeld: een rechte lijn, geen pad"
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ਬਿੰਦੀਆਂ ਵਾਲੀ: ਸਿੱਧੀ ਲਾਈਨ, ਰਸਤਾ ਨਹੀਂ"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Kropki: linia prosta, nie droga"
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Pontilhado: linha reta, não um caminho"
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ponteado: linha reta, não um caminho"
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punctat: linie dreaptă, nu un drum"
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Точками: прямая линия, а не дорога"
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Bodkovane: priama čiara, nie cesta"
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Pikčasto: ravna črta, ne pot"
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Тачкасто: права линија, није пут"
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Prickad: en rak linje, ingen väg"
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Nukta: mstari ulionyooka, si njia"
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "புள்ளிக்கோடு: நேர்கோடு, பாதை அல்ல"
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "చుక్కల గీత: సరళ రేఖ, దారి కాదు"
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "เส้นจุด: เส้นตรง ไม่ใช่ทาง"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Noktalı: düz çizgi, yol değil"
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Крапками: пряма лінія, а не шлях"
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "نقطے دار: سیدھی لکیر، راہ نہیں"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Chấm chấm: đường thẳng, không phải đường đi"
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "点状线：直线，并非道路"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "點狀線：直線，並非道路"
+     }
+    }
+   }
+  },
   "route_straight_notice" : {
    "extractionState" : "manual",
    "localizations" : {
     "af" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Roetebeplanning onbeskikbaar, reguit lyne word gebruik. Tik om weer te probeer."
+      "value" : "Geen verbinding nie, reguit lyne word gebruik. Tik om weer te probeer."
      }
     },
     "ar" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "تعذّر حساب المسار، تُستخدم خطوط مستقيمة. انقر لإعادة المحاولة."
+      "value" : "لا يوجد اتصال، تُستخدم خطوط مستقيمة. انقر لإعادة المحاولة."
      }
     },
     "bg" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Маршрутизацията не е достъпна, използват се прави линии. Докоснете за нов опит."
+      "value" : "Няма връзка, използват се прави линии. Докоснете за нов опит."
      }
     },
     "bn" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "রাউটিং উপলব্ধ নয়, সরলরেখা ব্যবহার হচ্ছে। আবার চেষ্টা করতে ট্যাপ করুন।"
+      "value" : "সংযোগ নেই, সরলরেখা ব্যবহার হচ্ছে। আবার চেষ্টা করতে ট্যাপ করুন।"
      }
     },
     "ca" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Encaminament no disponible, s'usen línies rectes. Toca per tornar-ho a provar."
+      "value" : "Sense connexió, s'usen línies rectes. Toca per tornar-ho a provar."
      }
     },
     "cs" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Plánování trasy není dostupné, použity jsou přímé čáry. Klepnutím to zkusíte znovu."
+      "value" : "Bez připojení, použity jsou přímé čáry. Klepnutím to zkusíte znovu."
      }
     },
     "cy" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Llwybro ddim ar gael, yn defnyddio llinellau syth. Tapiwch i roi cynnig arall arni."
+      "value" : "Dim cysylltiad, yn defnyddio llinellau syth. Tapiwch i roi cynnig arall arni."
      }
     },
     "da" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Ruteberegning utilgængelig, lige linjer bruges. Tryk for at prøve igen."
+      "value" : "Ingen forbindelse, lige linjer bruges. Tryk for at prøve igen."
      }
     },
     "de" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Routing nicht verfügbar, gerade Linien werden verwendet. Zum Wiederholen tippen."
+      "value" : "Keine Verbindung, gerade Linien werden verwendet. Zum Wiederholen tippen."
      }
     },
     "el" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Η δρομολόγηση δεν είναι διαθέσιμη, χρησιμοποιούνται ευθείες. Πατήστε για νέα προσπάθεια."
+      "value" : "Χωρίς σύνδεση, χρησιμοποιούνται ευθείες. Πατήστε για νέα προσπάθεια."
      }
     },
     "en" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Routing unavailable, using straight lines. Tap to retry."
+      "value" : "No connection, using straight lines. Tap to retry."
      }
     },
     "es" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Rutas no disponibles, se usan líneas rectas. Toca para reintentar."
+      "value" : "Sin conexión, se usan líneas rectas. Toca para reintentar."
      }
     },
     "eu" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Bideratzea ez dago erabilgarri, lerro zuzenak erabiltzen dira. Sakatu berriro saiatzeko."
+      "value" : "Konexiorik ez, lerro zuzenak erabiltzen dira. Sakatu berriro saiatzeko."
      }
     },
     "fa" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "مسیریابی در دسترس نیست، از خط مستقیم استفاده می‌شود. برای تلاش دوباره بزنید."
+      "value" : "اتصال برقرار نیست، از خط مستقیم استفاده می‌شود. برای تلاش دوباره بزنید."
      }
     },
     "fi" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Reititys ei ole käytettävissä, käytetään suoria viivoja. Yritä uudelleen napauttamalla."
+      "value" : "Ei yhteyttä, käytetään suoria viivoja. Yritä uudelleen napauttamalla."
      }
     },
     "fil" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Hindi available ang routing, tuwid na linya ang gamit. I-tap para subukan ulit."
+      "value" : "Walang koneksyon, tuwid na linya ang gamit. I-tap para subukan ulit."
      }
     },
     "fr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Calcul d'itinéraire indisponible, lignes droites utilisées. Touchez pour réessayer."
+      "value" : "Pas de connexion, lignes droites utilisées. Touchez pour réessayer."
      }
     },
     "gu" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "રૂટિંગ ઉપલબ્ધ નથી, સીધી રેખાઓ વપરાય છે. ફરી પ્રયાસ કરવા ટૅપ કરો."
+      "value" : "કનેક્શન નથી, સીધી રેખાઓ વપરાય છે. ફરી પ્રયાસ કરવા ટૅપ કરો."
      }
     },
     "he" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "הניווט אינו זמין, נעשה שימוש בקווים ישרים. יש להקיש כדי לנסות שוב."
+      "value" : "אין חיבור, נעשה שימוש בקווים ישרים. יש להקיש כדי לנסות שוב."
      }
     },
     "hi" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "रूटिंग उपलब्ध नहीं है, सीधी रेखाएं इस्तेमाल हो रही हैं. फिर कोशिश करने के लिए टैप करें."
+      "value" : "कनेक्शन नहीं है, सीधी रेखाएँ इस्तेमाल हो रही हैं। फिर कोशिश करने के लिए टैप करें।"
      }
     },
     "hr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Izračun rute nije dostupan, koriste se ravne linije. Dodirnite za ponovni pokušaj."
+      "value" : "Nema veze, koriste se ravne linije. Dodirnite za ponovni pokušaj."
      }
     },
     "hu" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Az útvonaltervezés nem érhető el, egyenes vonalak láthatók. Koppints az újrapróbáláshoz."
+      "value" : "Nincs kapcsolat, egyenes vonalak láthatók. Koppints az újrapróbáláshoz."
      }
     },
     "id" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Perutean tidak tersedia, memakai garis lurus. Ketuk untuk mencoba lagi."
+      "value" : "Tidak ada koneksi, memakai garis lurus. Ketuk untuk mencoba lagi."
      }
     },
     "is" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Leiðarval ekki tiltækt, beinar línur notaðar. Ýttu til að reyna aftur."
+      "value" : "Engin tenging, beinar línur notaðar. Ýttu til að reyna aftur."
      }
     },
     "it" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Calcolo del percorso non disponibile, si usano linee rette. Tocca per riprovare."
+      "value" : "Nessuna connessione, si usano linee rette. Tocca per riprovare."
      }
     },
     "ja" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "ルート検索を利用できないため直線で表示しています。タップして再試行。"
+      "value" : "接続がないため直線で表示しています。タップして再試行。"
      }
     },
     "ko" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "경로 탐색을 사용할 수 없어 직선으로 표시합니다. 탭하여 다시 시도하세요."
+      "value" : "연결이 없어 직선으로 표시합니다. 탭하여 다시 시도하세요."
      }
     },
     "mr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "राउटिंग उपलब्ध नाही, सरळ रेषा वापरल्या जात आहेत. पुन्हा प्रयत्नासाठी टॅप करा."
+      "value" : "कनेक्शन नाही, सरळ रेषा वापरल्या जात आहेत. पुन्हा प्रयत्नासाठी टॅप करा."
      }
     },
     "ms" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Penghalaan tidak tersedia, garis lurus digunakan. Ketik untuk cuba lagi."
+      "value" : "Tiada sambungan, garis lurus digunakan. Ketik untuk cuba lagi."
      }
     },
     "nb" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Ruteberegning utilgjengelig, rette linjer brukes. Trykk for å prøve igjen."
+      "value" : "Ingen tilkobling, rette linjer brukes. Trykk for å prøve igjen."
      }
     },
     "nl" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Routeplanning niet beschikbaar, rechte lijnen gebruikt. Tik om opnieuw te proberen."
+      "value" : "Geen verbinding, rechte lijnen gebruikt. Tik om opnieuw te proberen."
      }
     },
     "pa" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "ਰੂਟਿੰਗ ਉਪਲਬਧ ਨਹੀਂ, ਸਿੱਧੀਆਂ ਲਾਈਨਾਂ ਵਰਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਟੈਪ ਕਰੋ।"
+      "value" : "ਕਨੈਕਸ਼ਨ ਨਹੀਂ, ਸਿੱਧੀਆਂ ਲਾਈਨਾਂ ਵਰਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਟੈਪ ਕਰੋ।"
      }
     },
     "pl" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Wyznaczanie trasy niedostępne, użyto linii prostych. Dotknij, aby ponowić."
+      "value" : "Brak połączenia, użyto linii prostych. Dotknij, aby ponowić."
      }
     },
     "pt-BR" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Rotas indisponíveis, usando linhas retas. Toque para tentar de novo."
+      "value" : "Sem conexão, usando linhas retas. Toque para tentar de novo."
      }
     },
     "pt-PT" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Cálculo de percurso indisponível, a usar linhas retas. Toque para tentar novamente."
+      "value" : "Sem ligação, a usar linhas retas. Toque para tentar novamente."
      }
     },
     "ro" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Rutarea nu este disponibilă, se folosesc linii drepte. Atinge pentru a reîncerca."
+      "value" : "Fără conexiune, se folosesc linii drepte. Atinge pentru a reîncerca."
      }
     },
     "ru" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Маршрутизация недоступна, используются прямые линии. Нажмите, чтобы повторить."
+      "value" : "Нет соединения, используются прямые линии. Нажмите, чтобы повторить."
      }
     },
     "sk" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Plánovanie trasy nie je dostupné, použité sú priame čiary. Ťuknutím to skúsite znova."
+      "value" : "Bez pripojenia, použité sú priame čiary. Ťuknutím to skúsite znova."
      }
     },
     "sl" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Usmerjanje ni na voljo, uporabljene so ravne črte. Tapnite za nov poskus."
+      "value" : "Ni povezave, uporabljene so ravne črte. Tapnite za nov poskus."
      }
     },
     "sr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Рутирање није доступно, користе се праве линије. Додирните за нови покушај."
+      "value" : "Нема везе, користе се праве линије. Додирните за нови покушај."
      }
     },
     "sv" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Ruttberäkning ej tillgänglig, raka linjer används. Tryck för att försöka igen."
+      "value" : "Ingen anslutning, raka linjer används. Tryck för att försöka igen."
      }
     },
     "sw" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Upangaji njia haupatikani, mistari iliyonyooka inatumika. Gusa ili ujaribu tena."
+      "value" : "Hakuna muunganisho, mistari iliyonyooka inatumika. Gusa ili ujaribu tena."
      }
     },
     "ta" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "வழித்தடம் கிடைக்கவில்லை, நேர்கோடுகள் பயன்படுத்தப்படுகின்றன. மீண்டும் முயல தட்டவும்."
+      "value" : "இணைப்பு இல்லை, நேர்கோடுகள் பயன்படுத்தப்படுகின்றன. மீண்டும் முயல தட்டவும்."
      }
     },
     "te" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "రూటింగ్ అందుబాటులో లేదు, సరళ రేఖలు వాడుతున్నాం. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి."
+      "value" : "కనెక్షన్ లేదు, సరళ రేఖలు వాడుతున్నాం. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి."
      }
     },
     "th" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "คำนวณเส้นทางไม่ได้ จึงใช้เส้นตรง แตะเพื่อลองอีกครั้ง"
+      "value" : "ไม่มีการเชื่อมต่อ จึงใช้เส้นตรง แตะเพื่อลองอีกครั้ง"
      }
     },
     "tr" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Rota hesaplanamıyor, düz çizgiler kullanılıyor. Yeniden denemek için dokunun."
+      "value" : "Bağlantı yok, düz çizgiler kullanılıyor. Yeniden denemek için dokunun."
      }
     },
     "uk" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Маршрутизація недоступна, використовуються прямі лінії. Торкніться, щоб повторити."
+      "value" : "Немає з'єднання, використовуються прямі лінії. Торкніться, щоб повторити."
      }
     },
     "ur" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "روٹنگ دستیاب نہیں، سیدھی لکیریں استعمال ہو رہی ہیں۔ دوبارہ کوشش کے لیے ٹیپ کریں۔"
+      "value" : "کنکشن نہیں، سیدھی لکیریں استعمال ہو رہی ہیں۔ دوبارہ کوشش کے لیے ٹیپ کریں۔"
      }
     },
     "vi" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "Không tính được lộ trình, đang dùng đường thẳng. Nhấn để thử lại."
+      "value" : "Không có kết nối, đang dùng đường thẳng. Nhấn để thử lại."
      }
     },
     "zh-Hans" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "无法规划路线，已改用直线。点按重试。"
+      "value" : "没有网络连接，已改用直线。点按重试。"
      }
     },
     "zh-Hant" : {
      "stringUnit" : {
       "state" : "translated",
-      "value" : "無法規劃路線，已改用直線。輕觸即可重試。"
+      "value" : "沒有網路連線，已改用直線。輕觸即可重試。"
      }
     }
    }
@@ -77722,6 +78033,628 @@
      "stringUnit" : {
       "state" : "translated",
       "value" : "輕觸地圖新增途經點，長按途經點可移動。"
+     }
+    }
+   }
+  },
+  "route_too_far_notice" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Hierdie punte is te ver uitmekaar. Voeg 'n punt tussenin by."
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "هذه النقاط متباعدة جدًا. أضف نقطة بينها."
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Тези точки са твърде далеч една от друга. Добавете точка между тях."
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "এই পয়েন্টগুলো একে অপরের থেকে খুব দূরে। মাঝখানে একটি পয়েন্ট যোগ করুন।"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Aquests punts són massa lluny l'un de l'altre. Afegeix un punt entremig."
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Tyto body jsou příliš daleko od sebe. Přidejte bod mezi ně."
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Mae'r pwyntiau hyn yn rhy bell oddi wrth ei gilydd. Ychwanegwch bwynt rhyngddynt."
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punkterne ligger for langt fra hinanden. Tilføj et punkt imellem."
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Diese Punkte liegen zu weit auseinander. Füge einen Punkt dazwischen ein."
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Αυτά τα σημεία απέχουν πάρα πολύ. Προσθέστε ένα σημείο ενδιάμεσα."
+     }
+    },
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "These points are too far apart. Add a point in between."
+     }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Estos puntos están demasiado lejos entre sí. Añade un punto intermedio."
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Puntu hauek urrunegi daude elkarrengandik. Gehitu puntu bat tartean."
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "این نقطه‌ها خیلی از هم دورند. نقطه‌ای بین آن‌ها اضافه کنید."
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Nämä pisteet ovat liian kaukana toisistaan. Lisää piste niiden väliin."
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Masyadong magkalayo ang mga puntong ito. Magdagdag ng punto sa pagitan."
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ces points sont trop éloignés. Ajoutez un point entre les deux."
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "આ પૉઇન્ટ એકબીજાથી ખૂબ દૂર છે. વચ્ચે એક પૉઇન્ટ ઉમેરો."
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "הנקודות רחוקות מדי זו מזו. יש להוסיף נקודה ביניהן."
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ये पॉइंट एक-दूसरे से बहुत दूर हैं। बीच में एक पॉइंट जोड़ें।"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ove su točke predaleko jedna od druge. Dodajte točku između njih."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ezek a pontok túl messze vannak egymástól. Adj hozzá egy pontot közéjük."
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Titik-titik ini terlalu berjauhan. Tambahkan titik di antaranya."
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Þessir punktar eru of langt hvor frá öðrum. Bættu við punkti á milli."
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Questi punti sono troppo lontani tra loro. Aggiungi un punto intermedio."
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "地点間の距離が長すぎます。間に地点を追加してください。"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "지점 사이가 너무 멉니다. 중간에 지점을 추가하세요."
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "हे पॉइंट एकमेकांपासून खूप दूर आहेत. मध्ये एक पॉइंट जोडा."
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Titik-titik ini terlalu jauh antara satu sama lain. Tambah titik di antaranya."
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punktene ligger for langt fra hverandre. Legg til et punkt imellom."
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Deze punten liggen te ver uit elkaar. Voeg er een punt tussen toe."
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ਇਹ ਪੁਆਇੰਟ ਇੱਕ-ਦੂਜੇ ਤੋਂ ਬਹੁਤ ਦੂਰ ਹਨ। ਵਿਚਕਾਰ ਇੱਕ ਪੁਆਇੰਟ ਜੋੜੋ।"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Te punkty są zbyt daleko od siebie. Dodaj punkt pomiędzy nimi."
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Estes pontos estão longe demais um do outro. Adicione um ponto entre eles."
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Estes pontos estão demasiado longe um do outro. Adicione um ponto entre eles."
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Aceste puncte sunt prea departe unul de altul. Adaugă un punct între ele."
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Эти точки слишком далеко друг от друга. Добавьте точку между ними."
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Tieto body sú príliš ďaleko od seba. Pridajte bod medzi ne."
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Te točke so preveč oddaljene druga od druge. Dodajte vmesno točko."
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ове тачке су предалеко једна од друге. Додајте тачку између њих."
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Punkterna ligger för långt ifrån varandra. Lägg till en punkt emellan."
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Vituo hivi viko mbali sana. Ongeza kituo katikati."
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "இந்தப் புள்ளிகள் ஒன்றுக்கொன்று மிகத் தொலைவில் உள்ளன. இடையில் ஒரு புள்ளியைச் சேர்க்கவும்."
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ఈ పాయింట్లు ఒకదానికొకటి చాలా దూరంగా ఉన్నాయి. మధ్యలో ఒక పాయింట్ జోడించండి."
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "จุดเหล่านี้อยู่ห่างกันเกินไป เพิ่มจุดระหว่างกลาง"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Bu noktalar birbirinden çok uzak. Araya bir nokta ekleyin."
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ці точки надто далеко одна від одної. Додайте точку між ними."
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "یہ پوائنٹ ایک دوسرے سے بہت دور ہیں۔ درمیان میں ایک پوائنٹ شامل کریں۔"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Các điểm này cách nhau quá xa. Hãy thêm một điểm ở giữa."
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "这些点相距太远。请在中间添加一个点。"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "這些點相距太遠。請在中間新增一個點。"
+     }
+    }
+   }
+  },
+  "route_unavailable_notice" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "af" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Die roetediens antwoord nie. Tik om weer te probeer."
+     }
+    },
+    "ar" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "خدمة حساب المسار لا تستجيب. انقر لإعادة المحاولة."
+     }
+    },
+    "bg" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Услугата за маршрути не отговаря. Докоснете за нов опит."
+     }
+    },
+    "bn" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "রাউটিং পরিষেবা সাড়া দিচ্ছে না। আবার চেষ্টা করতে ট্যাপ করুন।"
+     }
+    },
+    "ca" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "El servei de rutes no respon. Toca per tornar-ho a provar."
+     }
+    },
+    "cs" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Služba plánování tras neodpovídá. Klepnutím to zkusíte znovu."
+     }
+    },
+    "cy" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Nid yw'r gwasanaeth llwybro yn ateb. Tapiwch i roi cynnig arall arni."
+     }
+    },
+    "da" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Rutetjenesten svarer ikke. Tryk for at prøve igen."
+     }
+    },
+    "de" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Der Routendienst antwortet nicht. Zum Wiederholen tippen."
+     }
+    },
+    "el" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Η υπηρεσία δρομολόγησης δεν απαντά. Πατήστε για νέα προσπάθεια."
+     }
+    },
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "The routing service is not answering. Tap to retry."
+     }
+    },
+    "es" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "El servicio de rutas no responde. Toca para reintentar."
+     }
+    },
+    "eu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Bideratze-zerbitzuak ez du erantzuten. Sakatu berriro saiatzeko."
+     }
+    },
+    "fa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "سرویس مسیریابی پاسخ نمی‌دهد. برای تلاش دوباره بزنید."
+     }
+    },
+    "fi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Reitityspalvelu ei vastaa. Yritä uudelleen napauttamalla."
+     }
+    },
+    "fil" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Hindi sumasagot ang serbisyo ng routing. I-tap para subukan ulit."
+     }
+    },
+    "fr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Le service d'itinéraires ne répond pas. Touchez pour réessayer."
+     }
+    },
+    "gu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "રૂટિંગ સેવા જવાબ આપતી નથી. ફરી પ્રયાસ કરવા ટૅપ કરો."
+     }
+    },
+    "he" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "שירות הניווט אינו מגיב. יש להקיש כדי לנסות שוב."
+     }
+    },
+    "hi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "रूटिंग सेवा जवाब नहीं दे रही है। फिर कोशिश करने के लिए टैप करें।"
+     }
+    },
+    "hr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Usluga za izračun rute ne odgovara. Dodirnite za ponovni pokušaj."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Az útvonaltervező szolgáltatás nem válaszol. Koppints az újrapróbáláshoz."
+     }
+    },
+    "id" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Layanan rute tidak merespons. Ketuk untuk mencoba lagi."
+     }
+    },
+    "is" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Leiðaþjónustan svarar ekki. Ýttu til að reyna aftur."
+     }
+    },
+    "it" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Il servizio di calcolo dei percorsi non risponde. Tocca per riprovare."
+     }
+    },
+    "ja" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ルート検索サービスが応答しません。タップして再試行。"
+     }
+    },
+    "ko" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "경로 탐색 서비스가 응답하지 않습니다. 탭하여 다시 시도하세요."
+     }
+    },
+    "mr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "राउटिंग सेवा प्रतिसाद देत नाही. पुन्हा प्रयत्नासाठी टॅप करा."
+     }
+    },
+    "ms" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Perkhidmatan penghalaan tidak menjawab. Ketik untuk cuba lagi."
+     }
+    },
+    "nb" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Rutetjenesten svarer ikke. Trykk for å prøve igjen."
+     }
+    },
+    "nl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "De routeservice antwoordt niet. Tik om opnieuw te proberen."
+     }
+    },
+    "pa" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "ਰੂਟਿੰਗ ਸੇਵਾ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਟੈਪ ਕਰੋ।"
+     }
+    },
+    "pl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Usługa wyznaczania tras nie odpowiada. Dotknij, aby ponowić."
+     }
+    },
+    "pt-BR" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "O serviço de rotas não responde. Toque para tentar de novo."
+     }
+    },
+    "pt-PT" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "O serviço de percursos não responde. Toque para tentar novamente."
+     }
+    },
+    "ro" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Serviciul de rutare nu răspunde. Atinge pentru a reîncerca."
+     }
+    },
+    "ru" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Служба маршрутов не отвечает. Нажмите, чтобы повторить."
+     }
+    },
+    "sk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Služba plánovania trás neodpovedá. Ťuknutím to skúsite znova."
+     }
+    },
+    "sl" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Storitev za načrtovanje poti se ne odziva. Tapnite za nov poskus."
+     }
+    },
+    "sr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Услуга рутирања не одговара. Додирните за нови покушај."
+     }
+    },
+    "sv" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Ruttjänsten svarar inte. Tryck för att försöka igen."
+     }
+    },
+    "sw" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Huduma ya kupanga njia haijibu. Gusa ili ujaribu tena."
+     }
+    },
+    "ta" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "வழித்தடச் சேவை பதிலளிக்கவில்லை. மீண்டும் முயல தட்டவும்."
+     }
+    },
+    "te" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "రూటింగ్ సేవ స్పందించడం లేదు. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి."
+     }
+    },
+    "th" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "บริการคำนวณเส้นทางไม่ตอบสนอง แตะเพื่อลองอีกครั้ง"
+     }
+    },
+    "tr" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Rota hizmeti yanıt vermiyor. Yeniden denemek için dokunun."
+     }
+    },
+    "uk" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Служба маршрутів не відповідає. Торкніться, щоб повторити."
+     }
+    },
+    "ur" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "روٹنگ سروس جواب نہیں دے رہی۔ دوبارہ کوشش کے لیے ٹیپ کریں۔"
+     }
+    },
+    "vi" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Dịch vụ tính lộ trình không phản hồi. Nhấn để thử lại."
+     }
+    },
+    "zh-Hans" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "路线规划服务没有响应。点按重试。"
+     }
+    },
+    "zh-Hant" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "路線規劃服務沒有回應。輕觸即可重試。"
      }
     }
    }

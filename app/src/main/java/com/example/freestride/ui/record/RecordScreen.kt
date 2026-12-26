@@ -261,7 +261,7 @@ fun RecordScreen(
         OsmMapView(
             routePoints = routePoints,
             mapLayer = prefs.mapLayer,
-            targetRoutePoints = targetRoute,
+            targetRoute = targetRoute,
             liftSegments = liftSegments,
             currentLocation = currentLoc,
             followUser = trackingState.status == TrackingStatus.RECORDING,

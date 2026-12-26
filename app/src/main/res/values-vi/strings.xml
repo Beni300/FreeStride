@@ -73,11 +73,14 @@
   <string name="action_follow_route">Đi theo lộ trình</string>
   <string name="action_stop_following">Ngừng theo lộ trình</string>
   <string name="label_snap_to_paths">Bám theo đường</string>
-  <string name="route_straight_notice">Không tính được lộ trình, đang dùng đường thẳng. Nhấn để thử lại.</string>
+  <string name="route_straight_notice">Không có kết nối, đang dùng đường thẳng. Nhấn để thử lại.</string>
   <string name="route_privacy_note">Các điểm trên lộ trình và nội dung tìm kiếm được gửi đến các dịch vụ này:</string>
   <string name="routes_empty">Chưa có lộ trình nào được lưu.</string>
   <string name="route_import_failed">Không tìm thấy lộ trình trong tệp này.</string>
-  <string name="route_no_path_notice">Không tìm thấy đường cho một phần lộ trình. Phần đó được hiển thị bằng đường thẳng.</string>
+  <string name="route_no_path_notice">Không có đường đi nào. Hãy di chuyển hoặc xóa một điểm.</string>
+  <string name="route_too_far_notice">Các điểm này cách nhau quá xa. Hãy thêm một điểm ở giữa.</string>
+  <string name="route_unavailable_notice">Dịch vụ tính lộ trình không phản hồi. Nhấn để thử lại.</string>
+  <string name="route_straight_legend">Chấm chấm: đường thẳng, không phải đường đi</string>
   <string name="route_search_hint">Tìm địa điểm hoặc địa chỉ</string>
   <string name="route_search_empty">Không tìm thấy địa điểm.</string>
   <string name="route_search_failed">Không thể tìm kiếm. Hãy kiểm tra kết nối.</string>

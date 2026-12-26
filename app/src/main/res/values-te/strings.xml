@@ -73,11 +73,14 @@
   <string name="action_follow_route">రూట్‌ను అనుసరించండి</string>
   <string name="action_stop_following">రూట్‌ను అనుసరించడం ఆపండి</string>
   <string name="label_snap_to_paths">దారులకు సరిపోల్చు</string>
-  <string name="route_straight_notice">రూటింగ్ అందుబాటులో లేదు, సరళ రేఖలు వాడుతున్నాం. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి.</string>
+  <string name="route_straight_notice">కనెక్షన్ లేదు, సరళ రేఖలు వాడుతున్నాం. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి.</string>
   <string name="route_privacy_note">రూట్ పాయింట్లు మరియు శోధనలు ఈ సేవలకు పంపబడతాయి:</string>
   <string name="routes_empty">ఇంకా సేవ్ చేసిన రూట్‌లు లేవు.</string>
   <string name="route_import_failed">ఈ ఫైల్‌లో రూట్ కనబడలేదు.</string>
-  <string name="route_no_path_notice">ఈ రూట్‌లో కొంత భాగానికి దారి దొరకలేదు. అది సరళ రేఖగా చూపబడింది.</string>
+  <string name="route_no_path_notice">దారి అందుబాటులో లేదు. పాయింట్‌ను జరపండి లేదా తొలగించండి.</string>
+  <string name="route_too_far_notice">ఈ పాయింట్లు ఒకదానికొకటి చాలా దూరంగా ఉన్నాయి. మధ్యలో ఒక పాయింట్ జోడించండి.</string>
+  <string name="route_unavailable_notice">రూటింగ్ సేవ స్పందించడం లేదు. మళ్లీ ప్రయత్నించడానికి ట్యాప్ చేయండి.</string>
+  <string name="route_straight_legend">చుక్కల గీత: సరళ రేఖ, దారి కాదు</string>
   <string name="route_search_hint">స్థలం లేదా చిరునామా వెతకండి</string>
   <string name="route_search_empty">స్థలాలు ఏవీ దొరకలేదు.</string>
   <string name="route_search_failed">శోధన అందుబాటులో లేదు. మీ కనెక్షన్‌ను తనిఖీ చేయండి.</string>

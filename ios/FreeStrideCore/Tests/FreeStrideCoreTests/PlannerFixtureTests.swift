@@ -12,12 +12,15 @@ final class PlannerFixtureTests: XCTestCase {
 
         enum Option: Decodable, Equatable {
             case number(Double)
+            case flag(Bool)
             case text(String)
 
             init(from decoder: any Decoder) throws {
                 let container = try decoder.singleValueContainer()
                 if let number = try? container.decode(Double.self) {
                     self = .number(number)
+                } else if let flag = try? container.decode(Bool.self) {
+                    self = .flag(flag)
                 } else {
                     self = .text(try container.decode(String.self))
                 }
@@ -53,11 +56,26 @@ final class PlannerFixtureTests: XCTestCase {
             let trimmed: [[[Double]]]
         }
 
+        struct Kind: Decodable {
+            let code: String
+            let isGap: Bool
+            let isStraight: Bool
+            let isRetryable: Bool
+        }
+
+        struct Order: Decodable {
+            let meters: [Double]
+            let unpavedMeters: [Double]
+            let order: [Int]
+        }
+
         let surfaceTypes: [Surface]
         let choices: [Choice]
         let settings: [Settings]
         let loops: [Loop]
         let trimSpurs: Spurs
+        let legKinds: [Kind]
+        let unpavedOrders: [Order]
     }
 
     private func load() throws -> Planner {
@@ -130,6 +148,27 @@ final class PlannerFixtureTests: XCTestCase {
                 XCTAssertEqual(stop.latitude, other.latitude, accuracy: 1e-7)
                 XCTAssertEqual(stop.longitude, other.longitude, accuracy: 1e-7)
             }
+        }
+    }
+
+    func testLegKinds() throws {
+        let kinds = try load().legKinds
+        XCTAssertEqual(Set(kinds.map(\.code)), Set(LegKind.allCases.map { String($0.rawValue) }))
+        for entry in kinds {
+            let kind = try XCTUnwrap(entry.code.first.flatMap(LegKind.init(rawValue:)))
+            XCTAssertEqual(kind.isGap, entry.isGap, entry.code)
+            XCTAssertEqual(kind.isStraight, entry.isStraight, entry.code)
+            XCTAssertEqual(kind.isRetryable, entry.isRetryable, entry.code)
+        }
+    }
+
+    func testUnpavedWaysAreRankedAlike() throws {
+        let orders = try load().unpavedOrders
+        XCTAssertFalse(orders.isEmpty)
+        for entry in orders {
+            XCTAssertEqual(
+                RoutePlanning.unpavedOrder(meters: entry.meters, unpavedMeters: entry.unpavedMeters), entry.order
+            )
         }
     }
 

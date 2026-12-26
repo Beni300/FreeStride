@@ -73,11 +73,14 @@
   <string name="action_follow_route">रूट फ़ॉलो करें</string>
   <string name="action_stop_following">रूट फ़ॉलो करना बंद करें</string>
   <string name="label_snap_to_paths">रास्तों से मिलाएं</string>
-  <string name="route_straight_notice">रूटिंग उपलब्ध नहीं है, सीधी रेखाएं इस्तेमाल हो रही हैं. फिर कोशिश करने के लिए टैप करें.</string>
+  <string name="route_straight_notice">कनेक्शन नहीं है, सीधी रेखाएँ इस्तेमाल हो रही हैं। फिर कोशिश करने के लिए टैप करें।</string>
   <string name="route_privacy_note">रूट के पॉइंट और खोजें इन सेवाओं को भेजी जाती हैं:</string>
   <string name="routes_empty">अभी कोई सेव किया गया रूट नहीं है.</string>
   <string name="route_import_failed">इस फ़ाइल में कोई रूट नहीं मिला.</string>
-  <string name="route_no_path_notice">इस रूट के एक हिस्से के लिए कोई रास्ता नहीं मिला। इसे सीधी रेखा के रूप में दिखाया गया है।</string>
+  <string name="route_no_path_notice">कोई रास्ता उपलब्ध नहीं है। पॉइंट को खिसकाएँ या हटाएँ।</string>
+  <string name="route_too_far_notice">ये पॉइंट एक-दूसरे से बहुत दूर हैं। बीच में एक पॉइंट जोड़ें।</string>
+  <string name="route_unavailable_notice">रूटिंग सेवा जवाब नहीं दे रही है। फिर कोशिश करने के लिए टैप करें।</string>
+  <string name="route_straight_legend">बिंदीदार: सीधी रेखा, रास्ता नहीं</string>
   <string name="route_search_hint">जगह या पता खोजें</string>
   <string name="route_search_empty">कोई जगह नहीं मिली।</string>
   <string name="route_search_failed">खोज उपलब्ध नहीं है। अपना कनेक्शन जाँचें।</string>

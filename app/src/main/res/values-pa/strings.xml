@@ -73,11 +73,14 @@
   <string name="action_follow_route">ਰੂਟ ਦੀ ਪਾਲਣਾ ਕਰੋ</string>
   <string name="action_stop_following">ਰੂਟ ਦੀ ਪਾਲਣਾ ਬੰਦ ਕਰੋ</string>
   <string name="label_snap_to_paths">ਰਸਤਿਆਂ ਨਾਲ ਮਿਲਾਓ</string>
-  <string name="route_straight_notice">ਰੂਟਿੰਗ ਉਪਲਬਧ ਨਹੀਂ, ਸਿੱਧੀਆਂ ਲਾਈਨਾਂ ਵਰਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਟੈਪ ਕਰੋ।</string>
+  <string name="route_straight_notice">ਕਨੈਕਸ਼ਨ ਨਹੀਂ, ਸਿੱਧੀਆਂ ਲਾਈਨਾਂ ਵਰਤੀਆਂ ਜਾ ਰਹੀਆਂ ਹਨ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਟੈਪ ਕਰੋ।</string>
   <string name="route_privacy_note">ਰੂਟ ਦੇ ਪੁਆਇੰਟ ਅਤੇ ਖੋਜਾਂ ਇਹਨਾਂ ਸੇਵਾਵਾਂ ਨੂੰ ਭੇਜੀਆਂ ਜਾਂਦੀਆਂ ਹਨ:</string>
   <string name="routes_empty">ਅਜੇ ਕੋਈ ਰੱਖਿਅਤ ਰੂਟ ਨਹੀਂ।</string>
   <string name="route_import_failed">ਇਸ ਫ਼ਾਈਲ ਵਿੱਚ ਕੋਈ ਰੂਟ ਨਹੀਂ ਮਿਲਿਆ।</string>
-  <string name="route_no_path_notice">ਇਸ ਰੂਟ ਦੇ ਇੱਕ ਹਿੱਸੇ ਲਈ ਕੋਈ ਰਸਤਾ ਨਹੀਂ ਮਿਲਿਆ। ਇਹ ਸਿੱਧੀ ਲਾਈਨ ਵਜੋਂ ਦਿਖਾਇਆ ਗਿਆ ਹੈ।</string>
+  <string name="route_no_path_notice">ਕੋਈ ਰਸਤਾ ਉਪਲਬਧ ਨਹੀਂ। ਪੁਆਇੰਟ ਨੂੰ ਹਿਲਾਓ ਜਾਂ ਮਿਟਾਓ।</string>
+  <string name="route_too_far_notice">ਇਹ ਪੁਆਇੰਟ ਇੱਕ-ਦੂਜੇ ਤੋਂ ਬਹੁਤ ਦੂਰ ਹਨ। ਵਿਚਕਾਰ ਇੱਕ ਪੁਆਇੰਟ ਜੋੜੋ।</string>
+  <string name="route_unavailable_notice">ਰੂਟਿੰਗ ਸੇਵਾ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਮੁੜ ਕੋਸ਼ਿਸ਼ ਲਈ ਟੈਪ ਕਰੋ।</string>
+  <string name="route_straight_legend">ਬਿੰਦੀਆਂ ਵਾਲੀ: ਸਿੱਧੀ ਲਾਈਨ, ਰਸਤਾ ਨਹੀਂ</string>
   <string name="route_search_hint">ਥਾਂ ਜਾਂ ਪਤਾ ਖੋਜੋ</string>
   <string name="route_search_empty">ਕੋਈ ਥਾਂ ਨਹੀਂ ਮਿਲੀ।</string>
   <string name="route_search_failed">ਖੋਜ ਉਪਲਬਧ ਨਹੀਂ ਹੈ। ਆਪਣਾ ਕਨੈਕਸ਼ਨ ਜਾਂਚੋ।</string>

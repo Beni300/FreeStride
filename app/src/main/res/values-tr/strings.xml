@@ -73,11 +73,14 @@
   <string name="action_follow_route">Rotayı Takip Et</string>
   <string name="action_stop_following">Rota takibini durdur</string>
   <string name="label_snap_to_paths">Yollara hizala</string>
-  <string name="route_straight_notice">Rota hesaplanamıyor, düz çizgiler kullanılıyor. Yeniden denemek için dokunun.</string>
+  <string name="route_straight_notice">Bağlantı yok, düz çizgiler kullanılıyor. Yeniden denemek için dokunun.</string>
   <string name="route_privacy_note">Rota noktaları ve aramalar bu hizmetlere gönderilir:</string>
   <string name="routes_empty">Henüz kayıtlı rota yok.</string>
   <string name="route_import_failed">Bu dosyada rota bulunamadı.</string>
-  <string name="route_no_path_notice">Bu rotanın bir bölümü için yol bulunamadı. Düz çizgi olarak gösteriliyor.</string>
+  <string name="route_no_path_notice">Kullanılabilir yol yok. Bir noktayı taşıyın veya silin.</string>
+  <string name="route_too_far_notice">Bu noktalar birbirinden çok uzak. Araya bir nokta ekleyin.</string>
+  <string name="route_unavailable_notice">Rota hizmeti yanıt vermiyor. Yeniden denemek için dokunun.</string>
+  <string name="route_straight_legend">Noktalı: düz çizgi, yol değil</string>
   <string name="route_search_hint">Yer veya adres ara</string>
   <string name="route_search_empty">Yer bulunamadı.</string>
   <string name="route_search_failed">Arama kullanılamıyor. Bağlantınızı kontrol edin.</string>

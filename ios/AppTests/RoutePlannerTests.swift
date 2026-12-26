@@ -98,7 +98,7 @@ final class RoutePlannerTests: XCTestCase {
         let planner = makePlanner(server)
         planner.addWaypoint(a)
         planner.addWaypoint(b)
-        try await wait(planner) { $0.state.draft.hasOfflineLegs }
+        try await wait(planner) { $0.state.draft.has(.offline) }
         XCTAssertEqual(planner.state.draft.points, [a, b])
         XCTAssertGreaterThan(planner.state.draft.distanceMeters, 1000)
         XCTAssertGreaterThan(planner.state.estimatedMillis, 0)
@@ -202,12 +202,63 @@ final class RoutePlannerTests: XCTestCase {
         XCTAssertEqual(planner.state.draft.distanceMeters - known, 1112, accuracy: 5, "the straight part is unknown")
     }
 
-    func testASportWithAPathReplacesTheStraightLineOfOneWithout() async throws {
+    func testOnlineAMissingPathIsAGapAndNeverAStraightLine() async throws {
+        let planner = makePlanner(FakeRouter(water: c.latitude))
+        planner.addWaypoint(a)
+        planner.addWaypoint(b)
+        try await waitForPaths(planner)
+        let before = planner.state.draft
+        planner.addWaypoint(c)
+        try await waitForPaths(planner)
+        let draft = planner.state.draft
+        XCTAssertEqual(draft.legs.map(\.kind), [.snapped, .noPath], "the path so far stays")
+        XCTAssertEqual(draft.points, before.points)
+        XCTAssertEqual(draft.distanceMeters, before.distanceMeters, accuracy: 1e-6)
+        XCTAssertFalse(planner.state.isReady, "neither saved nor followed")
+        planner.deleteWaypoint(2)
+        XCTAssertTrue(planner.state.isReady)
+    }
+
+    func testAnUnusableAnswerIsAGapThatCanBeRetried() async throws {
+        let server = FakeRouter(isBusy: true)
+        let planner = makePlanner(server)
+        planner.addWaypoint(a)
+        planner.addWaypoint(b)
+        try await waitForPaths(planner)
+        XCTAssertEqual(planner.state.draft.legs.map(\.kind), [.unavailable])
+        XCTAssertEqual(planner.state.draft.points, [])
+        await server.set(isBusy: false)
+        planner.retryRouting()
+        try await waitForPaths(planner)
+        XCTAssertEqual(planner.state.draft.legs.map(\.kind), [.snapped])
+    }
+
+    func testWithSnappingOffLinesAreStraightOnPurpose() {
+        let planner = makePlanner()
+        planner.setSnapsToPaths(false)
+        planner.addWaypoint(a)
+        planner.addWaypoint(b)
+        XCTAssertEqual(planner.state.draft.legs.map(\.kind), [.straight])
+        XCTAssertEqual(planner.state.draft.points, [a, b])
+        XCTAssertTrue(planner.state.isReady)
+    }
+
+    func testADrawingOnWaterLeavesNoLine() async throws {
+        let planner = makePlanner(FakeRouter(refused: "pedestrian"))
+        planner.addDrawing(ring)
+        try await waitForPaths(planner)
+        XCTAssertTrue(planner.state.draft.legs.allSatisfy { $0.kind == .noPath })
+        XCTAssertEqual(planner.state.draft.points, [])
+        planner.undo()
+        XCTAssertEqual(planner.state.draft.waypoints, [])
+    }
+
+    func testASportWithAPathFillsTheGapOfOneWithout() async throws {
         let planner = makePlanner(FakeRouter(refused: "pedestrian"))
         planner.addWaypoint(a)
         planner.addWaypoint(b)
         try await waitForPaths(planner)
-        XCTAssertTrue(planner.state.draft.hasLegsWithoutPath)
+        XCTAssertTrue(planner.state.draft.has(.noPath))
         planner.setSport(.ride)
         try await waitForPaths(planner)
         XCTAssertEqual(planner.state.draft.legs.map(\.kind), [.snapped])

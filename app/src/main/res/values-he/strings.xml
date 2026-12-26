@@ -73,11 +73,14 @@
   <string name="action_follow_route">מעקב אחר המסלול</string>
   <string name="action_stop_following">הפסקת מעקב אחר המסלול</string>
   <string name="label_snap_to_paths">הצמדה לשבילים</string>
-  <string name="route_straight_notice">הניווט אינו זמין, נעשה שימוש בקווים ישרים. יש להקיש כדי לנסות שוב.</string>
+  <string name="route_straight_notice">אין חיבור, נעשה שימוש בקווים ישרים. יש להקיש כדי לנסות שוב.</string>
   <string name="route_privacy_note">נקודות המסלול והחיפושים נשלחים לשירותים האלה:</string>
   <string name="routes_empty">אין עדיין מסלולים שמורים.</string>
   <string name="route_import_failed">לא נמצא מסלול בקובץ הזה.</string>
-  <string name="route_no_path_notice">לא נמצא שביל לחלק מהמסלול. הוא מוצג כקו ישר.</string>
+  <string name="route_no_path_notice">אין שביל זמין. יש להזיז או למחוק נקודה.</string>
+  <string name="route_too_far_notice">הנקודות רחוקות מדי זו מזו. יש להוסיף נקודה ביניהן.</string>
+  <string name="route_unavailable_notice">שירות הניווט אינו מגיב. יש להקיש כדי לנסות שוב.</string>
+  <string name="route_straight_legend">מנוקד: קו ישר, לא שביל</string>
   <string name="route_search_hint">חיפוש מקום או כתובת</string>
   <string name="route_search_empty">לא נמצאו מקומות.</string>
   <string name="route_search_failed">החיפוש אינו זמין. יש לבדוק את החיבור.</string>

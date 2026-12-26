@@ -73,11 +73,14 @@
   <string name="action_follow_route">跟随路线</string>
   <string name="action_stop_following">停止跟随路线</string>
   <string name="label_snap_to_paths">贴合道路</string>
-  <string name="route_straight_notice">无法规划路线，已改用直线。点按重试。</string>
+  <string name="route_straight_notice">没有网络连接，已改用直线。点按重试。</string>
   <string name="route_privacy_note">路线点和搜索内容会发送给以下服务：</string>
   <string name="routes_empty">还没有已保存的路线。</string>
   <string name="route_import_failed">此文件中没有路线。</string>
-  <string name="route_no_path_notice">此路线有一部分找不到道路，已显示为直线。</string>
+  <string name="route_no_path_notice">没有可用的道路。请移动或删除一个点。</string>
+  <string name="route_too_far_notice">这些点相距太远。请在中间添加一个点。</string>
+  <string name="route_unavailable_notice">路线规划服务没有响应。点按重试。</string>
+  <string name="route_straight_legend">点状线：直线，并非道路</string>
   <string name="route_search_hint">搜索地点或地址</string>
   <string name="route_search_empty">未找到地点。</string>
   <string name="route_search_failed">无法搜索。请检查网络连接。</string>

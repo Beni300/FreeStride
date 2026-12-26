@@ -65,6 +65,9 @@ import com.example.freestride.ui.theme.LiquidGlassSurface
 import com.example.freestride.ui.theme.LocalAccent
 import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.ui.theme.StartGreen
+import com.example.freestride.util.LegKind
+import com.example.freestride.util.RouteLeg
+import com.example.freestride.util.RoutePlanning
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.events.MapListener
@@ -286,7 +289,7 @@ fun OsmMapView(
     routePoints: List<Pair<Double, Double>>,
     modifier: Modifier = Modifier,
     mapLayer: MapLayer = MapLayer.STANDARD,
-    targetRoutePoints: List<Pair<Double, Double>> = emptyList(),
+    targetRoute: List<RouteLeg> = emptyList(),
     liftSegments: List<List<Pair<Double, Double>>> = emptyList(),
     currentLocation: Pair<Double, Double>? = null,
     showStartFinishMarkers: Boolean = false,
@@ -364,17 +367,34 @@ fun OsmMapView(
             )
         }
 
+        val targetGeoPoints = remember(targetRoute) { RoutePlanning.joinLegs(targetRoute).map { GeoPoint(it.first, it.second) } }
+        val targetPaths = remember(targetRoute) { RoutePlanning.runs(targetRoute) { it == LegKind.SNAPPED || it == LegKind.FIXED } }
+        // Nothing is drawn for gaps, nor for legs that still wait for their path
+        val targetStraights = remember(targetRoute) { RoutePlanning.runs(targetRoute) { it.isStraight } }
+
+        // Straight lines that follow no path: dots on a dark string, without arrows, never mistaken for the guide route
+        val straightPolylines = remember(mapView, accent, targetStraights) {
+            targetStraights.flatMap { line ->
+                listOf(
+                    routeLine(mapView, BrandObsidian.copy(alpha = 0.72f), 14f),
+                    routeLine(mapView, accent.vivid, 9f).apply { outlinePaint.pathEffect = DashPathEffect(floatArrayOf(0.1f, 22f), 0f) }
+                ).onEach { drawn -> drawn.setPoints(line.map { GeoPoint(it.first, it.second) }) }
+            }
+        }
+
         // Guide route: a pale ribbon with accent dashes, never mistaken for the recorded track
-        val guidePolylines = remember(mapView, accent) {
-            listOf(
-                routeLine(mapView, BrandObsidian.copy(alpha = 0.55f), 16f),
-                routeLine(mapView, Color.White.copy(alpha = 0.92f), 12f),
-                routeLine(mapView, accent.onLight, 6f).apply {
-                    outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 16f), 0f)
-                    // Mutable: the map empties this list when it closes
-                    setMilestoneManagers(mutableListOf(directionArrows(Color.White, 17f), directionArrows(BrandObsidian, 12f)))
-                }
-            )
+        val guidePolylines = remember(mapView, accent, targetPaths) {
+            targetPaths.flatMap { path ->
+                listOf(
+                    routeLine(mapView, BrandObsidian.copy(alpha = 0.55f), 16f),
+                    routeLine(mapView, Color.White.copy(alpha = 0.92f), 12f),
+                    routeLine(mapView, accent.onLight, 6f).apply {
+                        outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 16f), 0f)
+                        // Mutable: the map empties this list when it closes
+                        setMilestoneManagers(mutableListOf(directionArrows(Color.White, 17f), directionArrows(BrandObsidian, 12f)))
+                    }
+                ).onEach { drawn -> drawn.setPoints(path.map { GeoPoint(it.first, it.second) }) }
+            }
         }
 
         val tapOverlay = remember(mapView) {
@@ -528,12 +548,9 @@ fun OsmMapView(
 
                 map.overlays.clear()
 
-                val targetGeoPoints = targetRoutePoints.map { GeoPoint(it.first, it.second) }
+                map.overlays.addAll(straightPolylines)
+                map.overlays.addAll(guidePolylines)
                 if (targetGeoPoints.size >= 2) {
-                    guidePolylines.forEach {
-                        it.setPoints(targetGeoPoints)
-                        map.overlays.add(it)
-                    }
                     // The planner's own points already mark the ends
                     if (waypoints.isEmpty()) {
                         guideStartMarker.position = targetGeoPoints.first()
@@ -600,10 +617,12 @@ fun OsmMapView(
                     }
                 }
 
-                if (fitTargetTrigger != lastState.lastFitTargetTrigger && targetGeoPoints.size >= 2) {
+                // Also the points that no path leads to
+                val toFit = targetGeoPoints + waypoints.map { GeoPoint(it.first, it.second) }
+                if (fitTargetTrigger != lastState.lastFitTargetTrigger && toFit.size >= 2) {
                     lastState.lastFitTargetTrigger = fitTargetTrigger
                     hasCenteredOnce[0] = true
-                    val bounds = BoundingBox.fromGeoPointsSafe(targetGeoPoints)
+                    val bounds = BoundingBox.fromGeoPointsSafe(toFit)
                     map.post { // after layout, when the panels have their size
                         val (top, bottom) = fitCovered()
                         val margin = 60
@@ -644,7 +663,7 @@ fun OsmMapView(
                     }
                 }
 
-                val lines = listOf(routePoints, targetRoutePoints, waypoints, accent, selectedWaypoint ?: -1, pin ?: 0)
+                val lines = listOf(routePoints, targetRoute, waypoints, accent, selectedWaypoint ?: -1, pin ?: 0)
                 if (lines != lastState.lastLines) {
                     lastState.lastLines = lines
                     LiquidGlassBackdropCache.refreshBehind(map)

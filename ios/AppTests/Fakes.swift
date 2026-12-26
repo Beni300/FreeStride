@@ -112,15 +112,21 @@ actor MemoryRoutes: RouteStore {
 actor FakeRouter {
     private var isOnline: Bool
     private var isHeld = false
+    private var isBusy: Bool
     /// The costing for which there are no paths.
     private let refused: String?
+    /// The latitude to which no path leads.
+    private let water: Double?
 
-    init(isOnline: Bool = true, refused: String? = nil) {
+    init(isOnline: Bool = true, isBusy: Bool = false, refused: String? = nil, water: Double? = nil) {
         self.isOnline = isOnline
+        self.isBusy = isBusy
         self.refused = refused
+        self.water = water
     }
 
     func set(isOnline: Bool) { self.isOnline = isOnline }
+    func set(isBusy: Bool) { self.isBusy = isBusy }
     /// Lets all requests wait.
     func hold() { isHeld = true }
     func release() { isHeld = false }
@@ -137,9 +143,12 @@ actor FakeRouter {
         }
         while isHeld { try await Task.sleep(for: .milliseconds(10)) }
         guard isOnline else { throw URLError(.notConnectedToInternet) }
+        if isBusy { return HttpReply(code: 503, body: Data()) }
         let request = try JSONDecoder().decode(Request.self, from: body ?? Data())
         guard let locations = request.locations else { return try surfaces(along: request.encoded_polyline ?? "") }
-        if request.costing == refused { return HttpReply(code: 400, body: Data(#"{"error_code":442}"#.utf8)) }
+        if request.costing == refused || locations.contains(where: { $0.lat == water }) {
+            return HttpReply(code: 400, body: Data(#"{"error_code":442}"#.utf8))
+        }
         let stops = locations.map { Coordinate(latitude: $0.lat, longitude: $0.lon) }
         func trip(_ side: Double) -> [String: Any] {
             ["legs": zip(stops, stops.dropFirst()).map { from, to in

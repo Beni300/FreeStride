@@ -44,7 +44,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.IOException
+import java.net.UnknownHostException
 
 class RoutePlannerViewModelTest {
     private val a = 48.0 to 2.0
@@ -96,10 +96,10 @@ class RoutePlannerViewModelTest {
     private fun planner(
         routes: PlannedRouteDao = FakeRoutes(),
         zones: PrivacyZoneDao = FakeZones(),
-        guide: MutableStateFlow<List<LatLon>> = MutableStateFlow(emptyList()),
+        guide: MutableStateFlow<List<RouteLeg>> = MutableStateFlow(emptyList()),
         tiles: suspend (String) -> IntArray = { IntArray(256 * 256) { 0x800000 } },
         fetch: HttpFetch = { _, body -> answer(body) },
-        search: HttpFetch = { _, _ -> throw IOException("offline") },
+        search: HttpFetch = { _, _ -> throw UnknownHostException("offline") },
         tracking: TrackingStateHolder = TrackingStateHolder(),
         test: suspend (RoutePlannerViewModel) -> Unit
     ) = runBlocking {
@@ -168,10 +168,10 @@ class RoutePlannerViewModelTest {
     @Test
     fun offlineLegsAreStraightAndRetryable() {
         var online = false
-        planner(fetch = { _, body -> if (online) answer(body) else throw IOException("offline") }) { vm ->
+        planner(fetch = { _, body -> if (online) answer(body) else throw UnknownHostException("offline") }) { vm ->
             vm.addWaypoint(a)
             vm.addWaypoint(b)
-            val offline = vm.await { it.draft.hasOfflineLegs }
+            val offline = vm.await { it.draft.has(LegKind.OFFLINE) }
             assertEquals(listOf(a, b), offline.draft.points)
             assertTrue("distance and time still work", offline.draft.distanceMeters > 1_000 && offline.durationMillis > 0)
             online = true
@@ -196,7 +196,7 @@ class RoutePlannerViewModelTest {
             vm.save("Shorter")
             assertEquals(listOf("Shorter"), routes.stored.value.map { it.name })
         }
-        planner(routes = routes, fetch = { _, _ -> throw IOException("offline") }) { vm ->
+        planner(routes = routes, fetch = { _, _ -> throw UnknownHostException("offline") }) { vm ->
             vm.open(routes.stored.value.single())
             val draft = vm.state.value.draft
             assertEquals(LegKind.SNAPPED, draft.legs.single().kind)
@@ -226,10 +226,11 @@ class RoutePlannerViewModelTest {
 
     @Test
     fun followLoadsTheGuideAndItsSport() {
-        val guide = MutableStateFlow(emptyList<LatLon>())
+        val guide = MutableStateFlow(emptyList<RouteLeg>())
+        val legs = listOf(RouteLeg.straight(a, b, LegKind.STRAIGHT))
         planner(guide = guide) { vm ->
-            vm.follow(listOf(a, b), SportType.HIKE)
-            assertEquals(listOf(a, b), guide.value)
+            vm.follow(legs, SportType.HIKE)
+            assertEquals("the map can tell straight lines from paths", legs, guide.value)
         }
     }
 
@@ -238,7 +239,7 @@ class RoutePlannerViewModelTest {
         val asked = mutableListOf<String>()
         var online = true
         val place = """{"features":[{"geometry":{"coordinates":[2.0,48.0]},"properties":{"name":"Lyon","country":"France"}}]}"""
-        planner(search = { url, _ -> asked += url; if (online) HttpReply(200, place) else throw IOException("offline") }) { vm ->
+        planner(search = { url, _ -> asked += url; if (online) HttpReply(200, place) else throw UnknownHostException("offline") }) { vm ->
             vm.search("ly", null, "fr")
             vm.search("lyon", null, "fr")
             val found = withTimeout(5_000) { vm.search.first { it.status == SearchStatus.DONE } }
@@ -345,12 +346,57 @@ class RoutePlannerViewModelTest {
     }
 
     @Test
-    fun aSportWithAPathReplacesTheStraightLineOfOneWithout() {
+    fun onlineAMissingPathIsAGapAndNeverAStraightLine() {
+        // Beyond b there is only water
+        val fetch: HttpFetch = { _, body -> if ("48.02" in body!!) HttpReply(400, """{"error_code":442}""") else answer(body) }
+        planner(fetch = fetch) { vm ->
+            vm.addWaypoint(a)
+            vm.addWaypoint(b)
+            val before = vm.await { !it.draft.isRouting }.draft
+            vm.addWaypoint(c)
+            val draft = vm.await { !it.draft.isRouting }.draft
+            assertEquals("the path so far stays", listOf(LegKind.SNAPPED, LegKind.NO_PATH), draft.legs.map { it.kind })
+            assertEquals(before.points, draft.points)
+            assertEquals(before.distanceMeters, draft.distanceMeters, 1e-6)
+            assertFalse("neither saved nor followed", draft.isComplete)
+            vm.deleteWaypoint(2)
+            assertTrue(vm.state.value.draft.isComplete)
+        }
+    }
+
+    @Test
+    fun anUnusableAnswerIsAGapThatCanBeRetried() {
+        var isBusy = true
+        planner(fetch = { _, body -> if (isBusy) HttpReply(503, "") else answer(body) }) { vm ->
+            vm.addWaypoint(a)
+            vm.addWaypoint(b)
+            val draft = vm.await { !it.draft.isRouting }.draft
+            assertEquals(listOf(LegKind.UNAVAILABLE), draft.legs.map { it.kind })
+            assertEquals(emptyList<LatLon>(), draft.points)
+            isBusy = false
+            vm.retryRouting()
+            assertEquals(LegKind.SNAPPED, vm.await { !it.draft.isRouting }.draft.legs.single().kind)
+        }
+    }
+
+    @Test
+    fun withSnappingOffLinesAreStraightOnPurpose() = planner(fetch = { _, _ -> error("nobody asked for a path") }) { vm ->
+        vm.toggleSnap()
+        vm.addWaypoint(a)
+        vm.addWaypoint(b)
+        val draft = vm.state.value.draft
+        assertEquals(listOf(LegKind.STRAIGHT), draft.legs.map { it.kind })
+        assertEquals(listOf(a, b), draft.points)
+        assertTrue(draft.isComplete)
+    }
+
+    @Test
+    fun aSportWithAPathFillsTheGapOfOneWithout() {
         val fetch: HttpFetch = { _, body -> if ("pedestrian" in body!!) HttpReply(400, """{"error_code":442}""") else answer(body) }
         planner(fetch = fetch) { vm ->
             vm.addWaypoint(a)
             vm.addWaypoint(b)
-            assertTrue(vm.await { !it.draft.isRouting }.draft.hasLegsWithoutPath)
+            assertTrue(vm.await { !it.draft.isRouting }.draft.has(LegKind.NO_PATH))
             vm.setSport(SportType.RIDE)
             assertEquals(LegKind.SNAPPED, vm.await { !it.draft.isRouting }.draft.legs.single().kind)
         }
@@ -421,7 +467,7 @@ class RoutePlannerViewModelTest {
     @Test
     fun aFailedLoopSearchSaysWhyAndCanBeRetried() {
         var online = false
-        planner(fetch = { _, body -> if (online) answer(body) else throw IOException("offline") }) { vm ->
+        planner(fetch = { _, body -> if (online) answer(body) else throw UnknownHostException("offline") }) { vm ->
             vm.addWaypoint(a)
             vm.createLoops(LoopTarget(5_000.0), RoutePreferences())
             assertEquals(R.string.loop_failed, vm.await { it.loopSearch?.isRunning == false }.loopSearch!!.failure)
@@ -455,7 +501,7 @@ class RoutePlannerViewModelTest {
             vm.await { !it.draft.isRouting }
             assertTrue("settings are part of the route", vm.state.value.hasUnsavedChanges)
         }
-        planner(routes = routes, fetch = { _, _ -> throw IOException("offline") }) { vm ->
+        planner(routes = routes, fetch = { _, _ -> throw UnknownHostException("offline") }) { vm ->
             fun open(name: String): PlannerUiState {
                 vm.open(routes.stored.value.single { it.name == name })
                 return vm.state.value

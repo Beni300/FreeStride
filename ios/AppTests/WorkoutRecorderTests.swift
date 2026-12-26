@@ -122,7 +122,8 @@ final class WorkoutRecorderTests: XCTestCase {
 
     func testTheGuideWarnsWithoutChangingTheRecording() throws {
         let recorder = try makeRecorder()
-        recorder.follow([Coordinate(latitude: 47, longitude: 8), Coordinate(latitude: 47.001, longitude: 8)])
+        let line = [Coordinate(latitude: 47, longitude: 8), Coordinate(latitude: 47.001, longitude: 8)]
+        recorder.follow([RouteLeg(line, .snapped)])
         recorder.start(sport: .run)
         moveNorth(seconds: 40) // 120 m, and the guide ends after 111 m
         XCTAssertFalse(recorder.course.isOffCourse)

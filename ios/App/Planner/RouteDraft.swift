@@ -32,14 +32,15 @@ struct RouteDraft: Equatable {
 
     private mutating func measure() {
         points = RoutePlanning.join(legs)
-        distanceMeters = RoutePlanning.meters(points)
+        distanceMeters = RoutePlanning.meters(of: legs)
     }
 
     var costing: Costing { Costing(sport: sport, preferences: preferences) }
     var isLoop: Bool { waypoints.count > 2 && waypoints.first == waypoints.last }
     var isRouting: Bool { legs.contains { $0.kind == .pending } }
-    var hasOfflineLegs: Bool { legs.contains { $0.kind == .offline } }
-    var hasLegsWithoutPath: Bool { legs.contains { $0.kind == .noPath } }
+    /// A route with gaps can neither be saved nor followed.
+    var isComplete: Bool { !legs.contains { $0.kind == .pending || $0.kind.isGap } }
+    func has(_ kind: LegKind) -> Bool { legs.contains { $0.kind == kind } }
 
     /// A loop that was opened up is an ordinary route, which has other surfaces to choose from.
     func tidied() -> RouteDraft {
@@ -102,7 +103,7 @@ struct PlannerState: Equatable {
     /// Goes up each time the map should show the whole route.
     var fit = 0
 
-    var currentElevations: [Double] { elevationsFor == draft.points ? elevations : [] }
+    var currentElevations: [Double] { elevationsFor == draft.points && draft.isComplete ? elevations : [] }
     /// Nil while unknown.
     var climbing: ElevationSummary? {
         let elevations = currentElevations
@@ -118,6 +119,7 @@ struct PlannerState: Equatable {
         )
     }
     var isRouting: Bool { draft.isRouting || !snapping.isEmpty }
+    var isReady: Bool { !isRouting && draft.isComplete }
     var hasRoute: Bool { draft.waypoints.count >= 2 }
     var hasUnsavedChanges: Bool { hasRoute && draft != saved }
 

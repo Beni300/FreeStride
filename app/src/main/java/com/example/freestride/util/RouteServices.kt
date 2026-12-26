@@ -18,7 +18,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.net.SocketException
 import java.net.URL
+import java.net.UnknownHostException
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -63,9 +65,16 @@ data class RoutePreferences(
 )
 
 /** What the router is asked for. Two equal costings give the same paths. */
-data class Costing(val name: String, val options: Map<String, Any>)
+data class Costing(
+    val name: String,
+    val options: Map<String, Any>,
+    /** The server cannot prefer unpaved ground, so its ways are measured and the most unpaved one is taken. */
+    val prefersUnpaved: Boolean = false
+)
 
 data class SurfaceMix(val meters: Map<SurfaceType, Double> = emptyMap(), val busyMeters: Double = 0.0) {
+    val unpavedMeters: Double get() = (meters[SurfaceType.GRAVEL] ?: 0.0) + (meters[SurfaceType.TRAIL] ?: 0.0)
+
     operator fun plus(other: SurfaceMix) = SurfaceMix(
         (meters.keys + other.meters.keys).associateWith { (meters[it] ?: 0.0) + (other.meters[it] ?: 0.0) },
         busyMeters + other.busyMeters
@@ -74,7 +83,7 @@ data class SurfaceMix(val meters: Map<SurfaceType, Double> = emptyMap(), val bus
 
 /**
  * Keyless routing (Valhalla, run by FOSSGIS) and terrain heights (the same tiles as the 3D flyover).
- * Both fail soft: straight lines, no elevation profile, no path details.
+ * Both fail soft: straight lines without a network, gaps without a path, no elevation profile, no path details.
  */
 class RouteServices(
     private val minRoutingGapMillis: Long = 1_100L, // the server allows one request per second
@@ -107,29 +116,32 @@ class RouteServices(
         if (cached.all { it != null }) return cached.filterNotNull()
 
         val reply = askRouter("route", routeRequest(costing, stops))
-        val legs = when {
-            reply?.code == 200 -> runCatching {
-                val json = JSONObject(reply.body)
-                if (stops.size == 2) {
-                    val others = json.optJSONArray("alternates") ?: JSONArray()
-                    val ways = listOf(json) + List(others.length()) { others.getJSONObject(it) }
-                    val choices = ways.map { parseLegs(it.getJSONObject("trip"), stops).single() }.distinct()
-                    if (choices.size > 1) synchronized(alternativesCache) { alternativesCache[keys[0]] = choices }
-                }
-                parseLegs(json.getJSONObject("trip"), stops)
-            }.getOrNull()
-            // The server rejects the whole request when one stop has no path nearby, so look for that one
-            reply?.code == 400 && hasNoPath(reply.body) -> {
-                if (stops.size > 2) {
-                    val mid = stops.size / 2
-                    return routeChunk(costing, stops.subList(0, mid + 1)) + routeChunk(costing, stops.subList(mid, stops.size))
-                }
-                listOf(RouteLeg.straight(stops[0], stops[1], LegKind.NO_PATH))
-            }
+            ?: return stops.zipWithNext { a, b -> RouteLeg.straight(a, b, LegKind.OFFLINE) }
+        val refusal = if (reply.code == 400) refusal(reply.body) else null
+        // The server rejects the whole request when one stop has no path nearby, so look for that one
+        if (refusal != null && stops.size > 2) {
+            val mid = stops.size / 2
+            return routeChunk(costing, stops.subList(0, mid + 1)) + routeChunk(costing, stops.subList(mid, stops.size))
+        }
+        var legs = when {
+            refusal != null -> listOf(RouteLeg.straight(stops[0], stops[1], refusal))
+            reply.code == 200 -> runCatching { parseLegs(JSONObject(reply.body).getJSONObject("trip"), stops) }.getOrNull()
             else -> null
-        } ?: return stops.zipWithNext { a, b -> RouteLeg.straight(a, b, LegKind.OFFLINE) }
+        } ?: return stops.zipWithNext { a, b -> RouteLeg.straight(a, b, LegKind.UNAVAILABLE) }
+        if (refusal == null && stops.size == 2) {
+            val ways = ranked(costing, parseWays(reply.body, stops))
+            if (ways.size > 1) synchronized(alternativesCache) { alternativesCache[keys[0]] = ways }
+            if (ways.isNotEmpty()) legs = ways.take(1)
+        }
         synchronized(legCache) { keys.zip(legs).forEach { (key, leg) -> legCache[key] = leg } }
         return legs
+    }
+
+    /** In the order of the server, unless unpaved ground is wanted and all [ways] could be measured. */
+    private suspend fun ranked(costing: Costing, ways: List<RouteLeg>): List<RouteLeg> {
+        if (!costing.prefersUnpaved || ways.size < 2) return ways
+        val unpaved = ways.map { surfaceMix(costing, it.points)?.unpavedMeters ?: return ways }
+        return RoutePlanning.unpavedOrder(ways.map { RoutePlanning.lengthMeters(listOf(it)) }, unpaved).map { ways[it] }
     }
 
     /**
@@ -150,6 +162,7 @@ class RouteServices(
         return when (reply?.code) {
             200 -> runCatching {
                 val legs = parseLegs(JSONObject(reply.body).getJSONObject("trip"), stops)
+                if (legs.any { it.kind.isGap }) return emptyList() // over a ferry
                 LoopPlanning.trimSpurs(legs.filter { it.kind == LegKind.SNAPPED }).takeIf { it.size >= 2 }.orEmpty()
             }.getOrNull()
             400 -> emptyList()
@@ -166,6 +179,7 @@ class RouteServices(
             ?.also { synchronized(mixCache) { mixCache[line] = it } }
     }
 
+    /** Null without a network. When the server cannot be used although there is one, the code is not 200. */
     private suspend fun askRouter(action: String, body: JSONObject): HttpReply? = try {
         routingLock.withLock {
             delay(lastRoutingMillis + minRoutingGapMillis - System.currentTimeMillis())
@@ -177,8 +191,12 @@ class RouteServices(
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (_: UnknownHostException) {
         null
+    } catch (_: SocketException) {
+        null // no way to the server, or the connection broke off
+    } catch (_: Exception) {
+        HttpReply(0, "") // a time-out, for example
     }
 
     /** Evenly spaced heights along [route] in metres above sea level, or null when unavailable. */
@@ -246,8 +264,23 @@ class RouteServices(
         private const val MAX_TERRAIN_TILES = 12
         private const val TILE_SIZE = 256
 
-        /** Too far, unconnected, no road near a stop, no path between stops. */
-        private val NO_PATH_ERRORS = setOf(154, 170, 171, 442)
+        /** The server allows 100 km on foot and 150 km by bike, as the crow flies (December 2026). */
+        private const val TOO_FAR_ERROR = 154
+
+        /** Unconnected, no road near a stop, no path between stops. */
+        private val NO_PATH_ERRORS = setOf(170, 171, 442)
+
+        /** The server's numbers for getting on and off a ferry or a car train. */
+        private val FERRY_MANEUVERS = setOf(28, 29)
+
+        /**
+         * No ferries, boats and car trains, whatever the sport. `exclude_ferries` forbids them all; the others only make
+         * them unattractive, and still count should the server ever switch off its strict exclusions. Tried on Lake
+         * Zurich, Foehr and the Loetschberg. There is no `use_rail`, which the server ignores without a word.
+         */
+        private val NO_FERRIES = mapOf(
+            "exclude_ferries" to true, "use_ferry" to 0.0, "use_rail_ferry" to 0.0, "ferry_cost" to 43_200.0, "rail_ferry_cost" to 43_200.0
+        )
         private val BUSY_ROADS = setOf("motorway", "trunk", "primary", "secondary")
 
         /**
@@ -277,9 +310,15 @@ class RouteServices(
 
         /**
          * Each value was compared with the default on real routes in several cities (December 2026).
-         * Left out because they changed nothing or made it worse: `use_hills`, `use_roads` on a hybrid bike.
+         * Left out because they changed nothing or made it worse: `use_roads` on a hybrid bike, and for unpaved rides
+         * the bicycle type "Cross", `use_tracks`, `shortest` and `use_living_streets`.
          */
         fun costing(sport: SportType, preferences: RoutePreferences): Costing {
+            val (name, options) = surfaceCosting(sport, preferences)
+            return Costing(name, NO_FERRIES + options, prefersUnpaved = preferences.surface == SurfacePreference.UNPAVED)
+        }
+
+        private fun surfaceCosting(sport: SportType, preferences: RoutePreferences): Pair<String, Map<String, Any>> {
             val avoidBusy = preferences.avoidBusyRoads && canAvoidBusyRoads(sport, preferences.surface)
             if (sport == SportType.RIDE) {
                 val surface = when (preferences.surface) {
@@ -288,14 +327,16 @@ class RouteServices(
                     // Not 1.0 for bad surfaces, which finds no route at all in some places
                     SurfacePreference.PAVED_ROAD -> mapOf("bicycle_type" to "Road", "avoid_bad_surfaces" to 0.9, "use_roads" to 1.0)
                     SurfacePreference.PAVED_PATH -> mapOf("bicycle_type" to "Road", "avoid_bad_surfaces" to 0.9, "use_roads" to 0.0)
-                    SurfacePreference.UNPAVED, SurfacePreference.GRAVEL, SurfacePreference.TRAIL ->
-                        mapOf("bicycle_type" to "Mountain", "avoid_bad_surfaces" to 0.0)
+                    // Trails are where the hills are: together with the ranking, 13 to 29 % instead of 0 to 9 % unpaved around Zurich
+                    SurfacePreference.UNPAVED ->
+                        mapOf("bicycle_type" to "Mountain", "avoid_bad_surfaces" to 0.0, "use_hills" to 1.0, "use_roads" to 0.1)
+                    SurfacePreference.GRAVEL, SurfacePreference.TRAIL -> mapOf("bicycle_type" to "Mountain", "avoid_bad_surfaces" to 0.0)
                 }
-                return Costing("bicycle", if (avoidBusy) surface + ("use_roads" to 0.0) else surface)
+                return Pair("bicycle", if (avoidBusy) surface + ("use_roads" to 0.0) else surface)
             }
             // Mountain trails (SAC scale T2, for hikes T3); the server's default finds no way up many mountains
             val trails = mapOf("max_hiking_difficulty" to if (sport == SportType.HIKE) 3 else 2)
-            return Costing(
+            return Pair(
                 "pedestrian",
                 trails + when (preferences.surface) {
                     SurfacePreference.MIXED ->
@@ -322,10 +363,11 @@ class RouteServices(
                     val isVia = isLoop && i != 0 && i != stops.lastIndex
                     JSONObject().put("lat", stop.first).put("lon", stop.second)
                         .put("search_cutoff", if (isVia) LOOP_SNAP_RADIUS_METERS else SNAP_RADIUS_METERS)
+                        .put("search_filter", JSONObject().put("exclude_ferry", true)) // a stop on a lake must not snap to its ferry
                         .apply { if (isVia) put("type", "break_through") } // no turning back there
                 })
             )
-            .put("directions_type", "none")
+            .put("directions_type", "maneuvers") // tells about ferries
             .apply { if (stops.size == 2) put("alternates", 2) }
 
         private fun traceRequest(costing: Costing, points: List<LatLon>): JSONObject = costing.asJson()
@@ -339,14 +381,36 @@ class RouteServices(
                 )
             )
 
-        private fun hasNoPath(body: String) =
-            runCatching { JSONObject(body).getInt("error_code") in NO_PATH_ERRORS }.getOrDefault(false)
+        /** Why there is no way, or null when the server means something else. */
+        private fun refusal(body: String): LegKind? = when (runCatching { JSONObject(body).getInt("error_code") }.getOrNull()) {
+            TOO_FAR_ERROR -> LegKind.TOO_FAR
+            in NO_PATH_ERRORS -> LegKind.NO_PATH
+            else -> null
+        }
+
+        /** The different ways between two stops, without those over a ferry. */
+        private fun parseWays(body: String, stops: List<LatLon>): List<RouteLeg> = runCatching {
+            val json = JSONObject(body)
+            val others = json.optJSONArray("alternates") ?: JSONArray()
+            (listOf(json) + List(others.length()) { others.getJSONObject(it) })
+                .map { parseLegs(it.getJSONObject("trip"), stops).single() }
+                .filter { it.kind == LegKind.SNAPPED }.distinct()
+        }.getOrDefault(emptyList())
+
+        /** `has_ferry` knows no car trains. */
+        private fun usesFerry(leg: JSONObject): Boolean {
+            val maneuvers = leg.optJSONArray("maneuvers") ?: JSONArray()
+            return leg.optJSONObject("summary")?.optBoolean("has_ferry") == true ||
+                (0 until maneuvers.length()).any { maneuvers.getJSONObject(it).optInt("type") in FERRY_MANEUVERS }
+        }
 
         private fun parseLegs(trip: JSONObject, stops: List<LatLon>): List<RouteLeg> {
             val legs = trip.getJSONArray("legs")
             check(legs.length() == stops.size - 1)
             return List(legs.length()) { i ->
-                val points = PolylineEncoder.decode(legs.getJSONObject(i).getString("shape"), ROUTER_PRECISION).distinctNeighbours()
+                val leg = legs.getJSONObject(i)
+                if (usesFerry(leg)) return@List RouteLeg.straight(stops[i], stops[i + 1], LegKind.NO_PATH)
+                val points = PolylineEncoder.decode(leg.getString("shape"), ROUTER_PRECISION).distinctNeighbours()
                 if (points.size >= 2) RouteLeg(points, LegKind.SNAPPED)
                 else RouteLeg.straight(stops[i], stops[i + 1], LegKind.STRAIGHT)
             }

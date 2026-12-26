@@ -73,11 +73,14 @@
   <string name="action_follow_route">রুট অনুসরণ করুন</string>
   <string name="action_stop_following">রুট অনুসরণ বন্ধ করুন</string>
   <string name="label_snap_to_paths">পথ বরাবর মেলান</string>
-  <string name="route_straight_notice">রাউটিং উপলব্ধ নয়, সরলরেখা ব্যবহার হচ্ছে। আবার চেষ্টা করতে ট্যাপ করুন।</string>
+  <string name="route_straight_notice">সংযোগ নেই, সরলরেখা ব্যবহার হচ্ছে। আবার চেষ্টা করতে ট্যাপ করুন।</string>
   <string name="route_privacy_note">রুটের পয়েন্ট ও অনুসন্ধান এই পরিষেবাগুলিতে পাঠানো হয়:</string>
   <string name="routes_empty">এখনও কোনো সংরক্ষিত রুট নেই।</string>
   <string name="route_import_failed">এই ফাইলে কোনো রুট পাওয়া যায়নি।</string>
-  <string name="route_no_path_notice">এই রুটের একটি অংশের জন্য কোনো পথ পাওয়া যায়নি। এটি সরলরেখা হিসেবে দেখানো হয়েছে।</string>
+  <string name="route_no_path_notice">কোনো পথ নেই। একটি পয়েন্ট সরান বা মুছুন।</string>
+  <string name="route_too_far_notice">এই পয়েন্টগুলো একে অপরের থেকে খুব দূরে। মাঝখানে একটি পয়েন্ট যোগ করুন।</string>
+  <string name="route_unavailable_notice">রাউটিং পরিষেবা সাড়া দিচ্ছে না। আবার চেষ্টা করতে ট্যাপ করুন।</string>
+  <string name="route_straight_legend">ফোঁটা রেখা: সরলরেখা, কোনো পথ নয়</string>
   <string name="route_search_hint">স্থান বা ঠিকানা খুঁজুন</string>
   <string name="route_search_empty">কোনো স্থান পাওয়া যায়নি।</string>
   <string name="route_search_failed">অনুসন্ধান উপলভ্য নয়। আপনার সংযোগ দেখুন।</string>

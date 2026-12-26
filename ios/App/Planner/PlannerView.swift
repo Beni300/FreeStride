@@ -5,7 +5,7 @@ import SwiftUI
 struct PlannerView: View {
     let planner: RoutePlanner
     @Bindable var preferences: Preferences
-    let follow: @MainActor ([Coordinate], SportType) -> Void
+    let follow: @MainActor ([RouteLeg], SportType) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var height
@@ -64,7 +64,7 @@ struct PlannerView: View {
         }
         .sheet(isPresented: $showsRoutes) {
             SavedRoutesView(planner: planner, useMiles: preferences.useMiles) { route in
-                follow(route.points, route.sport)
+                follow(RouteCodec.decodeLegs(route.legs), route.sport)
                 dismiss()
             }
         }
@@ -80,7 +80,7 @@ struct PlannerView: View {
             Button("action_cancel", role: .cancel) {}
         }
         .confirmationDialog(Text(verbatim: suggestedName), isPresented: $isLeaving, titleVisibility: .visible) {
-            if !state.isRouting {
+            if state.isReady {
                 Button("action_save") {
                     Task {
                         if await planner.save(name: suggestedName) { dismiss() }
@@ -116,7 +116,7 @@ struct PlannerView: View {
     private var map: some View {
         RouteMapView(
             layer: preferences.mapLayer, points: [], showsLocation: true, isFollowing: $isFollowing,
-            guide: state.draft.points,
+            guide: state.draft.legs,
             editing: MapEditing(
                 marks: MapEditing.Marks(
                     waypoints: state.draft.waypoints, selected: selected, pin: place?.coordinate,
@@ -283,7 +283,7 @@ struct PlannerView: View {
             if state.hasUnsavedChanges {
                 guard await planner.save(name: suggestedName) else { return }
             }
-            follow(state.draft.points, state.draft.sport)
+            follow(state.draft.legs, state.draft.sport)
             dismiss()
         }
     }

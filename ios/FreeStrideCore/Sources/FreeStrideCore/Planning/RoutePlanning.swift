@@ -8,12 +8,44 @@ public enum RoutePlanning {
     /// Smaller rises are mostly buildings and trees in the terrain model, not climbing.
     private static let elevationHysteresisMeters = 5.0
 
+    /// Without the gaps.
     public static func join(_ legs: [RouteLeg]) -> [Coordinate] {
         var route: [Coordinate] = []
-        for point in legs.lazy.flatMap(\.points) where route.last != point {
-            route.append(point)
+        for leg in legs where !leg.kind.isGap {
+            for point in leg.points where route.last != point { route.append(point) }
         }
         return route
+    }
+
+    /// The length without the gaps, which `join` would bridge.
+    public static func meters(of legs: [RouteLeg]) -> Double {
+        runs(of: legs) { !$0.isGap }.reduce(0) { $0 + meters($1) }
+    }
+
+    /// The lines of neighbouring legs whose kind is wanted.
+    public static func runs(of legs: [RouteLeg], where isWanted: (LegKind) -> Bool) -> [[Coordinate]] {
+        var runs: [[RouteLeg]] = []
+        var isOpen = false
+        for leg in legs {
+            let continues = isWanted(leg.kind)
+            if continues, isOpen {
+                runs[runs.count - 1].append(leg)
+            } else if continues {
+                runs.append([leg])
+            }
+            isOpen = continues
+        }
+        return runs.map(join)
+    }
+
+    /// The order of several ways for someone who wants unpaved ground, best first: each percent of unpaved ground
+    /// is worth a detour of two percent. `meters` and `unpavedMeters` belong together by index.
+    static func unpavedOrder(meters: [Double], unpavedMeters: [Double]) -> [Int] {
+        guard let shortest = meters.min() else { return [] }
+        let misses = zip(meters, unpavedMeters).map { length, unpaved -> Double in
+            (length / shortest - 1) / 2 - unpaved / length
+        }
+        return misses.indices.sorted { misses[$0] != misses[$1] ? misses[$0] < misses[$1] : $0 < $1 }
     }
 
     public static func meters(_ route: [Coordinate]) -> Double {

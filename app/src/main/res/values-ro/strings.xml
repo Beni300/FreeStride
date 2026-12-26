@@ -73,11 +73,14 @@
   <string name="action_follow_route">Urmează traseul</string>
   <string name="action_stop_following">Nu mai urma traseul</string>
   <string name="label_snap_to_paths">Aliniază la drumuri</string>
-  <string name="route_straight_notice">Rutarea nu este disponibilă, se folosesc linii drepte. Atinge pentru a reîncerca.</string>
+  <string name="route_straight_notice">Fără conexiune, se folosesc linii drepte. Atinge pentru a reîncerca.</string>
   <string name="route_privacy_note">Punctele traseului și căutările sunt trimise acestor servicii:</string>
   <string name="routes_empty">Încă nu există trasee salvate.</string>
   <string name="route_import_failed">Niciun traseu găsit în acest fișier.</string>
-  <string name="route_no_path_notice">Nu s-a găsit drum pentru o parte a traseului. Este afișată ca linie dreaptă.</string>
+  <string name="route_no_path_notice">Niciun drum disponibil. Mută sau șterge un punct.</string>
+  <string name="route_too_far_notice">Aceste puncte sunt prea departe unul de altul. Adaugă un punct între ele.</string>
+  <string name="route_unavailable_notice">Serviciul de rutare nu răspunde. Atinge pentru a reîncerca.</string>
+  <string name="route_straight_legend">Punctat: linie dreaptă, nu un drum</string>
   <string name="route_search_hint">Caută un loc sau o adresă</string>
   <string name="route_search_empty">Nu s-au găsit locuri.</string>
   <string name="route_search_failed">Căutarea nu este disponibilă. Verifică conexiunea.</string>

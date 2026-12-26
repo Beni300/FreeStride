@@ -367,6 +367,56 @@
       "type": null
     }
   ],
+  "legKinds": [
+    {
+      "isGap": false,
+      "code": "P",
+      "isStraight": false,
+      "isRetryable": false
+    },
+    {
+      "isGap": false,
+      "code": "S",
+      "isStraight": false,
+      "isRetryable": false
+    },
+    {
+      "isGap": false,
+      "code": "L",
+      "isStraight": true,
+      "isRetryable": false
+    },
+    {
+      "isGap": true,
+      "code": "N",
+      "isStraight": false,
+      "isRetryable": false
+    },
+    {
+      "isGap": true,
+      "code": "D",
+      "isStraight": false,
+      "isRetryable": false
+    },
+    {
+      "isGap": true,
+      "code": "U",
+      "isStraight": false,
+      "isRetryable": true
+    },
+    {
+      "isGap": false,
+      "code": "O",
+      "isStraight": true,
+      "isRetryable": true
+    },
+    {
+      "isGap": false,
+      "code": "F",
+      "isStraight": false,
+      "isRetryable": false
+    }
+  ],
   "loops": [
     {
       "circleMeters": 10000,
@@ -577,7 +627,14 @@
     {
       "surface": "MIXED",
       "costing": "pedestrian",
-      "options": {"max_hiking_difficulty": 2},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "max_hiking_difficulty": 2,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": false,
       "sport": "RUN"
@@ -586,8 +643,13 @@
       "surface": "MIXED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "use_living_streets": 1
       },
       "avoidBusyRoads": true,
@@ -598,9 +660,14 @@
       "surface": "PAVED_ROAD",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 2,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": false,
@@ -610,9 +677,14 @@
       "surface": "UNPAVED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": false,
@@ -621,7 +693,14 @@
     {
       "surface": "MIXED",
       "costing": "pedestrian",
-      "options": {"max_hiking_difficulty": 2},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "max_hiking_difficulty": 2,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": true,
       "sport": "RUN"
@@ -630,8 +709,13 @@
       "surface": "MIXED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "use_living_streets": 1
       },
       "avoidBusyRoads": true,
@@ -642,9 +726,14 @@
       "surface": "PAVED_ROAD",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 2,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -654,9 +743,14 @@
       "surface": "PAVED_PATH",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -666,9 +760,14 @@
       "surface": "GRAVEL",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -678,9 +777,14 @@
       "surface": "TRAIL",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -689,7 +793,13 @@
     {
       "surface": "MIXED",
       "costing": "bicycle",
-      "options": {},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": false,
       "sport": "RIDE"
@@ -698,8 +808,13 @@
       "surface": "MIXED",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 0,
-        "bicycle_type": "Mountain"
+        "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0
       },
       "avoidBusyRoads": true,
       "isLoop": false,
@@ -709,8 +824,13 @@
       "surface": "PAVED_ROAD",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 1,
         "bicycle_type": "Road",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0.9
       },
       "avoidBusyRoads": false,
@@ -721,8 +841,13 @@
       "surface": "PAVED_PATH",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 0,
         "bicycle_type": "Road",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0.9
       },
       "avoidBusyRoads": false,
@@ -733,7 +858,14 @@
       "surface": "UNPAVED",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "use_hills": 1,
+        "ferry_cost": 43200,
+        "use_roads": 0.1,
         "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0
       },
       "avoidBusyRoads": false,
@@ -744,8 +876,14 @@
       "surface": "UNPAVED",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "use_hills": 1,
+        "ferry_cost": 43200,
         "use_roads": 0,
         "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0
       },
       "avoidBusyRoads": true,
@@ -755,7 +893,13 @@
     {
       "surface": "MIXED",
       "costing": "bicycle",
-      "options": {},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": true,
       "sport": "RIDE"
@@ -764,8 +908,13 @@
       "surface": "MIXED",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 0,
-        "bicycle_type": "Mountain"
+        "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0
       },
       "avoidBusyRoads": true,
       "isLoop": true,
@@ -775,8 +924,13 @@
       "surface": "PAVED_ROAD",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 1,
         "bicycle_type": "Road",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0.9
       },
       "avoidBusyRoads": false,
@@ -787,8 +941,13 @@
       "surface": "PAVED_PATH",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 0,
         "bicycle_type": "Road",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0.9
       },
       "avoidBusyRoads": false,
@@ -799,7 +958,12 @@
       "surface": "GRAVEL",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0
       },
       "avoidBusyRoads": false,
@@ -810,8 +974,13 @@
       "surface": "GRAVEL",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 0,
         "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0
       },
       "avoidBusyRoads": true,
@@ -822,7 +991,12 @@
       "surface": "TRAIL",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0
       },
       "avoidBusyRoads": false,
@@ -833,8 +1007,13 @@
       "surface": "TRAIL",
       "costing": "bicycle",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "ferry_cost": 43200,
         "use_roads": 0,
         "bicycle_type": "Mountain",
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "avoid_bad_surfaces": 0
       },
       "avoidBusyRoads": true,
@@ -844,7 +1023,14 @@
     {
       "surface": "MIXED",
       "costing": "pedestrian",
-      "options": {"max_hiking_difficulty": 2},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "max_hiking_difficulty": 2,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": false,
       "sport": "WALK"
@@ -853,8 +1039,13 @@
       "surface": "MIXED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "use_living_streets": 1
       },
       "avoidBusyRoads": true,
@@ -865,9 +1056,14 @@
       "surface": "PAVED_ROAD",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 2,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": false,
@@ -877,9 +1073,14 @@
       "surface": "UNPAVED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": false,
@@ -888,7 +1089,14 @@
     {
       "surface": "MIXED",
       "costing": "pedestrian",
-      "options": {"max_hiking_difficulty": 2},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "max_hiking_difficulty": 2,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": true,
       "sport": "WALK"
@@ -897,8 +1105,13 @@
       "surface": "MIXED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "use_living_streets": 1
       },
       "avoidBusyRoads": true,
@@ -909,9 +1122,14 @@
       "surface": "PAVED_ROAD",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 2,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -921,9 +1139,14 @@
       "surface": "PAVED_PATH",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -933,9 +1156,14 @@
       "surface": "GRAVEL",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -945,9 +1173,14 @@
       "surface": "TRAIL",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 2,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -956,7 +1189,14 @@
     {
       "surface": "MIXED",
       "costing": "pedestrian",
-      "options": {"max_hiking_difficulty": 3},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "max_hiking_difficulty": 3,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": false,
       "sport": "HIKE"
@@ -965,8 +1205,13 @@
       "surface": "MIXED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "use_living_streets": 1
       },
       "avoidBusyRoads": true,
@@ -977,9 +1222,14 @@
       "surface": "PAVED_ROAD",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 2,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": false,
@@ -989,9 +1239,14 @@
       "surface": "UNPAVED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": false,
@@ -1000,7 +1255,14 @@
     {
       "surface": "MIXED",
       "costing": "pedestrian",
-      "options": {"max_hiking_difficulty": 3},
+      "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
+        "max_hiking_difficulty": 3,
+        "exclude_ferries": true,
+        "ferry_cost": 43200,
+        "use_ferry": 0
+      },
       "avoidBusyRoads": false,
       "isLoop": true,
       "sport": "HIKE"
@@ -1009,8 +1271,13 @@
       "surface": "MIXED",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
+        "exclude_ferries": true,
+        "use_ferry": 0,
         "use_living_streets": 1
       },
       "avoidBusyRoads": true,
@@ -1021,9 +1288,14 @@
       "surface": "PAVED_ROAD",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 2,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -1033,9 +1305,14 @@
       "surface": "PAVED_PATH",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 0
+        "exclude_ferries": true,
+        "use_tracks": 0,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -1045,9 +1322,14 @@
       "surface": "GRAVEL",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
@@ -1057,13 +1339,82 @@
       "surface": "TRAIL",
       "costing": "pedestrian",
       "options": {
+        "use_rail_ferry": 0,
+        "rail_ferry_cost": 43200,
         "max_hiking_difficulty": 3,
+        "ferry_cost": 43200,
         "walkway_factor": 0.3,
-        "use_tracks": 1
+        "exclude_ferries": true,
+        "use_tracks": 1,
+        "use_ferry": 0
       },
       "avoidBusyRoads": false,
       "isLoop": true,
       "sport": "HIKE"
+    }
+  ],
+  "unpavedOrders": [
+    {
+      "unpavedMeters": [
+        2730,
+        1584,
+        4944
+      ],
+      "meters": [
+        19500,
+        19800,
+        20600
+      ],
+      "order": [
+        2,
+        0,
+        1
+      ]
+    },
+    {
+      "unpavedMeters": [
+        0,
+        1002,
+        2784
+      ],
+      "meters": [
+        16200,
+        16700,
+        17400
+      ],
+      "order": [
+        2,
+        1,
+        0
+      ]
+    },
+    {
+      "unpavedMeters": [
+        0,
+        0
+      ],
+      "meters": [
+        8300,
+        8100
+      ],
+      "order": [
+        1,
+        0
+      ]
+    },
+    {
+      "unpavedMeters": [
+        0,
+        20000
+      ],
+      "meters": [
+        10000,
+        30000
+      ],
+      "order": [
+        0,
+        1
+      ]
     }
   ]
 }

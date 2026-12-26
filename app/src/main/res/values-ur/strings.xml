@@ -73,11 +73,14 @@
   <string name="action_follow_route">راستے پر چلیں</string>
   <string name="action_stop_following">راستے پر چلنا بند کریں</string>
   <string name="label_snap_to_paths">راستوں سے ملائیں</string>
-  <string name="route_straight_notice">روٹنگ دستیاب نہیں، سیدھی لکیریں استعمال ہو رہی ہیں۔ دوبارہ کوشش کے لیے ٹیپ کریں۔</string>
+  <string name="route_straight_notice">کنکشن نہیں، سیدھی لکیریں استعمال ہو رہی ہیں۔ دوبارہ کوشش کے لیے ٹیپ کریں۔</string>
   <string name="route_privacy_note">راستے کے پوائنٹس اور تلاشیں ان سروسز کو بھیجی جاتی ہیں:</string>
   <string name="routes_empty">ابھی کوئی محفوظ راستہ نہیں۔</string>
   <string name="route_import_failed">اس فائل میں کوئی راستہ نہیں ملا۔</string>
-  <string name="route_no_path_notice">اس راستے کے ایک حصے کے لیے کوئی راہ نہیں ملی۔ اسے سیدھی لکیر کے طور پر دکھایا گیا ہے۔</string>
+  <string name="route_no_path_notice">کوئی راہ دستیاب نہیں۔ کسی پوائنٹ کو منتقل یا حذف کریں۔</string>
+  <string name="route_too_far_notice">یہ پوائنٹ ایک دوسرے سے بہت دور ہیں۔ درمیان میں ایک پوائنٹ شامل کریں۔</string>
+  <string name="route_unavailable_notice">روٹنگ سروس جواب نہیں دے رہی۔ دوبارہ کوشش کے لیے ٹیپ کریں۔</string>
+  <string name="route_straight_legend">نقطے دار: سیدھی لکیر، راہ نہیں</string>
   <string name="route_search_hint">جگہ یا پتہ تلاش کریں</string>
   <string name="route_search_empty">کوئی جگہ نہیں ملی۔</string>
   <string name="route_search_failed">تلاش دستیاب نہیں۔ اپنا کنکشن چیک کریں۔</string>

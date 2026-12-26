@@ -73,11 +73,14 @@
   <string name="action_follow_route">Jarraitu ibilbidea</string>
   <string name="action_stop_following">Utzi ibilbidea jarraitzeari</string>
   <string name="label_snap_to_paths">Lerrokatu bideekin</string>
-  <string name="route_straight_notice">Bideratzea ez dago erabilgarri, lerro zuzenak erabiltzen dira. Sakatu berriro saiatzeko.</string>
+  <string name="route_straight_notice">Konexiorik ez, lerro zuzenak erabiltzen dira. Sakatu berriro saiatzeko.</string>
   <string name="route_privacy_note">Ibilbideko puntuak eta bilaketak zerbitzu hauetara bidaltzen dira:</string>
   <string name="routes_empty">Oraindik ez dago gordetako ibilbiderik.</string>
   <string name="route_import_failed">Ez da ibilbiderik aurkitu fitxategi honetan.</string>
-  <string name="route_no_path_notice">Ez da biderik aurkitu ibilbidearen zati baterako. Lerro zuzen gisa erakusten da.</string>
+  <string name="route_no_path_notice">Ez dago biderik erabilgarri. Mugitu edo ezabatu puntu bat.</string>
+  <string name="route_too_far_notice">Puntu hauek urrunegi daude elkarrengandik. Gehitu puntu bat tartean.</string>
+  <string name="route_unavailable_notice">Bideratze-zerbitzuak ez du erantzuten. Sakatu berriro saiatzeko.</string>
+  <string name="route_straight_legend">Puntukatua: lerro zuzena, ez bidea</string>
   <string name="route_search_hint">Bilatu tokia edo helbidea</string>
   <string name="route_search_empty">Ez da tokirik aurkitu.</string>
   <string name="route_search_failed">Bilaketa ez dago erabilgarri. Egiaztatu konexioa.</string>

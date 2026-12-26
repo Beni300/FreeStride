@@ -81,11 +81,14 @@
   <string name="action_follow_route">Follow Route</string>
   <string name="action_stop_following">Stop following route</string>
   <string name="label_snap_to_paths">Snap to paths</string>
-  <string name="route_straight_notice">Routing unavailable, using straight lines. Tap to retry.</string>
+  <string name="route_straight_notice">No connection, using straight lines. Tap to retry.</string>
   <string name="route_privacy_note">Route points and searches are sent to these services:</string>
   <string name="routes_empty">No saved routes yet.</string>
   <string name="route_import_failed">No route found in this file.</string>
-  <string name="route_no_path_notice">No path found for part of this route. It is shown as a straight line.</string>
+  <string name="route_no_path_notice">No path available. Move or delete a point.</string>
+  <string name="route_too_far_notice">These points are too far apart. Add a point in between.</string>
+  <string name="route_unavailable_notice">The routing service is not answering. Tap to retry.</string>
+  <string name="route_straight_legend">Dotted: a straight line, not a path</string>
   <string name="route_search_hint">Search place or address</string>
   <string name="route_search_empty">No places found.</string>
   <string name="route_search_failed">Search is unavailable. Check your connection.</string>

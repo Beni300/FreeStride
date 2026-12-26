@@ -73,11 +73,14 @@
   <string name="action_follow_route">Følg rute</string>
   <string name="action_stop_following">Stop med at følge ruten</string>
   <string name="label_snap_to_paths">Følg stier</string>
-  <string name="route_straight_notice">Ruteberegning utilgængelig, lige linjer bruges. Tryk for at prøve igen.</string>
+  <string name="route_straight_notice">Ingen forbindelse, lige linjer bruges. Tryk for at prøve igen.</string>
   <string name="route_privacy_note">Rutepunkter og søgninger sendes til disse tjenester:</string>
   <string name="routes_empty">Ingen gemte ruter endnu.</string>
   <string name="route_import_failed">Ingen rute fundet i denne fil.</string>
-  <string name="route_no_path_notice">Der blev ikke fundet en sti for en del af ruten. Den vises som en lige linje.</string>
+  <string name="route_no_path_notice">Ingen sti tilgængelig. Flyt eller slet et punkt.</string>
+  <string name="route_too_far_notice">Punkterne ligger for langt fra hinanden. Tilføj et punkt imellem.</string>
+  <string name="route_unavailable_notice">Rutetjenesten svarer ikke. Tryk for at prøve igen.</string>
+  <string name="route_straight_legend">Prikket: en lige linje, ikke en sti</string>
   <string name="route_search_hint">Søg efter sted eller adresse</string>
   <string name="route_search_empty">Ingen steder fundet.</string>
   <string name="route_search_failed">Søgning er ikke tilgængelig. Tjek din forbindelse.</string>

@@ -61,7 +61,7 @@ final class RoutePlanningTests: XCTestCase {
         XCTAssertEqual(others, [])
     }
 
-    func testOneUnreachableStopOnlyStraightensItsOwnLegs() async throws {
+    func testOneUnreachableStopOnlyLosesItsOwnLegs() async throws {
         let services = services(FakeRouter(badLatitude: 48.02))
         let legs = try await services.route(walk, [a, b, c, at(48.03, 2), at(48.04, 2)])
         XCTAssertEqual(legs.map(\.kind), [.snapped, .noPath, .noPath, .snapped])
@@ -80,12 +80,139 @@ final class RoutePlanningTests: XCTestCase {
         XCTAssertEqual(online.map(\.kind), [.snapped])
     }
 
-    func testABusyOrBrokenServerIsNotMistakenForAMissingPath() async throws {
-        for (code, body) in [(429, #"{"error":"slow down"}"#), (200, "<html>busy</html>")] {
+    func testOnlyAMissingNetworkGivesAStraightLine() async throws {
+        let answers: [(Int, String, LegKind)] = [
+            (400, #"{"error_code":170}"#, .noPath), (400, #"{"error_code":171}"#, .noPath),
+            (400, #"{"error_code":442}"#, .noPath), (400, #"{"error_code":154}"#, .tooFar),
+            (429, #"{"error":"slow down"}"#, .unavailable), (502, "", .unavailable),
+            (200, "<html>busy</html>", .unavailable), (400, "{}", .unavailable),
+        ]
+        for (code, body, kind) in answers {
             let services = RouteServices(minRoutingGap: .zero, fetch: { _, _ in HttpReply(code: code, body: Data(body.utf8)) })
             let legs = try await services.route(walk, [a, b])
-            XCTAssertEqual(legs.map(\.kind), [.offline])
+            XCTAssertEqual(legs.map(\.kind), [kind], "\(code) \(body)")
         }
+        let errors: [(URLError.Code, LegKind)] = [
+            (.timedOut, .unavailable), (.cannotConnectToHost, .unavailable), (.notConnectedToInternet, .offline),
+            (.networkConnectionLost, .offline), (.cannotFindHost, .offline),
+        ]
+        for (code, kind) in errors {
+            let services = RouteServices(minRoutingGap: .zero, fetch: { _, _ in throw URLError(code) })
+            let legs = try await services.route(walk, [a, b])
+            XCTAssertEqual(legs.map(\.kind), [kind], "\(code)")
+        }
+    }
+
+    func testGapsAreNeitherDrawnNorMeasured() {
+        let (d, e) = (at(48.03, 2), at(48.04, 2))
+        let legs = [RouteLeg([a, b], .snapped), RouteLeg([b, c], .noPath), RouteLeg([c, d], .fixed), RouteLeg([d, e], .offline)]
+        XCTAssertEqual(RoutePlanning.runs(of: legs, where: \.isPath), [[a, b], [c, d]])
+        XCTAssertEqual(RoutePlanning.runs(of: legs, where: \.isStraight), [[d, e]])
+        let measured = RoutePlanning.meters([a, b]) + RoutePlanning.meters([c, d, e])
+        XCTAssertEqual(RoutePlanning.meters(of: legs), measured, accuracy: 1e-6)
+        XCTAssertEqual(RoutePlanning.meters(of: [legs[1]]), 0)
+        XCTAssertEqual(RoutePlanning.join([legs[1]]), [])
+    }
+
+    // MARK: Ferries
+
+    private func json(_ request: RouteServices.RouteRequest) throws -> [String: Any] {
+        try XCTUnwrap(try JSONSerialization.jsonObject(with: JSONEncoder().encode(request)) as? [String: Any])
+    }
+
+    func testEveryRequestForbidsFerriesAndCarTrains() throws {
+        for sport in [SportType.run, .ride, .walk, .hike] {
+            for surface in SurfacePreference.allCases {
+                for avoidsBusy in [false, true] {
+                    let preferences = RoutePreferences(surface: surface, avoidsBusyRoads: avoidsBusy)
+                    let costing = Costing(sport: sport, preferences: preferences)
+                    for isLoose in [false, true] { // also for loops and drawings
+                        let request = try json(RouteServices.RouteRequest(costing, [a, b, c, a], isLoose: isLoose))
+                        let all = try XCTUnwrap(request["costing_options"] as? [String: [String: Any]])
+                        let options = try XCTUnwrap(all[costing.name])
+                        XCTAssertEqual(options["exclude_ferries"] as? Bool, true)
+                        XCTAssertEqual(options["use_ferry"] as? Double, 0)
+                        XCTAssertEqual(options["use_rail_ferry"] as? Double, 0)
+                        let stops = try XCTUnwrap(request["locations"] as? [[String: Any]])
+                        XCTAssertEqual(stops.compactMap { $0["search_filter"] as? [String: Bool] }, Array(repeating: ["exclude_ferry": true], count: 4))
+                        XCTAssertEqual(request["directions_type"] as? String, "maneuvers", "else nobody notices a car train")
+                    }
+                }
+            }
+        }
+    }
+
+    /// One way per entry: nil uses no ferry, else the text in its leg says so.
+    private func ferryServices(_ ferries: [String?]) -> RouteServices {
+        RouteServices(minRoutingGap: .zero, fetch: { _, body in
+            let request = try JSONDecoder().decode(FakeRouter.Request.self, from: body ?? Data())
+            let stops = request.locations.map { Coordinate(latitude: $0.lat, longitude: $0.lon) }
+            let trips = try ferries.enumerated().map { index, ferry -> String in
+                let legs = try zip(stops, stops.dropFirst()).map { from, to -> String in
+                    let bend = Coordinate(latitude: from.latitude, longitude: from.longitude + 0.001 * Double(index + 1))
+                    let shape = try JSONEncoder().encode(Polyline.encode([from, bend, to], factor: 1e6))
+                    return "{\(ferry.map { $0 + "," } ?? "")\"shape\":\(String(decoding: shape, as: UTF8.self))}"
+                }
+                return "\"trip\":{\"legs\":[\(legs.joined(separator: ","))]}"
+            }
+            let others = trips.dropFirst().map { "{\($0)}" }.joined(separator: ",")
+            return HttpReply(code: 200, body: Data("{\(trips[0]),\"alternates\":[\(others)]}".utf8))
+        })
+    }
+
+    func testAWayOverAFerryIsNoWay() async throws {
+        let boat = #""summary":{"has_ferry":true}"#
+        let carTrain = #""summary":{"has_ferry":false},"maneuvers":[{"type":1},{"type":28},{"type":29}]"#
+        for ferry in [boat, carTrain] {
+            let only = ferryServices([ferry])
+            let none = try await only.route(walk, [a, b])
+            XCTAssertEqual(none, [.straight(from: a, to: b, .noPath)])
+            let loop = try await only.loop(walk, from: a, heading: 0, meters: 10_000)
+            XCTAssertEqual(loop, [])
+            let services = ferryServices([ferry, nil, ferry, nil])
+            let best = try await services.route(ride, [a, b])
+            XCTAssertEqual(best.map(\.kind), [.snapped])
+            XCTAssertEqual(best[0].points[1].longitude, 2.002, accuracy: 1e-9, "the first way on land")
+            let ways = await services.alternatives(ride, from: a, to: b)
+            XCTAssertEqual(ways.count, 2)
+        }
+    }
+
+    // MARK: Unpaved ground
+
+    func testTheMostUnpavedWayComesFirst() async throws {
+        let unpaved = Costing(sport: .ride, preferences: RoutePreferences(surface: .unpaved, avoidsBusyRoads: true))
+        XCTAssertEqual(unpaved.options["bicycle_type"], .text("Mountain"))
+        XCTAssertEqual(unpaved.options["avoid_bad_surfaces"], .number(0))
+        XCTAssertEqual(unpaved.options["use_roads"], .number(0))
+        XCTAssertEqual(unpaved.options["use_hills"], .number(1))
+        /// The way that bends the most is the one off the road.
+        func services(canMeasure: Bool = true) -> RouteServices {
+            let router = FakeRouter(alternates: 2)
+            return RouteServices(minRoutingGap: .zero, fetch: { url, body in
+                guard url.hasSuffix("trace_attributes") else { return try await router.answer(body) }
+                guard canMeasure else { return HttpReply(code: 500, body: Data()) }
+                struct Trace: Decodable { let encoded_polyline: String }
+                let shape = try JSONDecoder().decode(Trace.self, from: body ?? Data()).encoded_polyline
+                let isOffRoad = Polyline.decode(shape, factor: 1e6)[1].longitude > 2.0035
+                let edge: [String: Any] = [
+                    "surface": isOffRoad ? "gravel" : "paved", "use": "track", "begin_shape_index": 0, "end_shape_index": 2,
+                ]
+                return HttpReply(code: 200, body: try JSONSerialization.data(withJSONObject: ["shape": shape, "edges": [edge]]))
+            })
+        }
+        func bends(_ legs: [RouteLeg]) -> [Double] { legs.map { ($0.points[1].longitude * 1000).rounded() / 1000 } }
+        for costing in [unpaved, Costing(sport: .hike, preferences: RoutePreferences(surface: .unpaved))] {
+            let ranked = services()
+            let best = try await ranked.route(costing, [a, b])
+            XCTAssertEqual(bends(best), [2.004])
+            let ways = await ranked.alternatives(costing, from: a, to: b)
+            XCTAssertEqual(bends(ways), [2.004, 2.001, 2.002])
+        }
+        let other = try await services().route(ride, [a, b])
+        XCTAssertEqual(bends(other), [2.001], "other surfaces keep the best way of the server")
+        let unmeasured = try await services(canMeasure: false).route(unpaved, [a, b])
+        XCTAssertEqual(bends(unmeasured), [2.001])
     }
 
     func testMoreStopsThanOneRequestAllowsKeepEveryLeg() async throws {
@@ -252,16 +379,15 @@ final class RoutePlanningTests: XCTestCase {
         XCTAssertTrue(Freehand.isStroke([CGPoint(x: 10, y: 10), CGPoint(x: 60, y: 12), CGPoint(x: 11, y: 10)]))
     }
 
-    private func ways(along line: [Coordinate], _ server: FakeRouter) async throws -> (isAnswered: Bool, [[RouteLeg]]) {
+    private func ways(along line: [Coordinate], _ server: FakeRouter) async throws -> [[RouteLeg]] {
         let found = Collector()
-        let isAnswered = try await services(server).ways(walk, along: line) { await found.add($0) }
-        return (isAnswered, await found.ways)
+        try await services(server).ways(walk, along: line) { await found.add($0) }
+        return await found.ways
     }
 
     func testADrawnLoopGetsSeveralWays() async throws {
         let server = FakeRouter()
-        let (isAnswered, ways) = try await ways(along: drawnRing, server)
-        XCTAssertTrue(isAnswered)
+        let ways = try await ways(along: drawnRing, server)
         XCTAssertEqual(ways.count, 3)
         for way in ways {
             XCTAssertEqual(way.first?.points.first, way.last?.points.last)
@@ -275,7 +401,7 @@ final class RoutePlanningTests: XCTestCase {
     func testAStraightDrawingOffersTheAlternativesOfTheServer() async throws {
         let line = (0...20).map { at(48 + Double($0) * 0.0005, 2) }
         let server = FakeRouter(alternates: 2)
-        let (_, ways) = try await ways(along: line, server)
+        let ways = try await ways(along: line, server)
         XCTAssertEqual(ways.count, 3)
         let requests = await server.requests
         XCTAssertEqual(requests.count, 1)
@@ -285,16 +411,14 @@ final class RoutePlanningTests: XCTestCase {
         // Only the corner itself is out of reach
         let line = drawnCorner + [at(48.0102, 2.0153)]
         let corner = Freehand.stops(along: line, maxCount: 10)[1]
-        let (isAnswered, ways) = try await ways(along: line, FakeRouter(badLatitude: corner.latitude))
-        XCTAssertTrue(isAnswered)
+        let ways = try await ways(along: line, FakeRouter(badLatitude: corner.latitude))
         XCTAssertEqual(ways.count, 1)
         XCTAssertEqual(ways.first?.count, 1)
         XCTAssertEqual(ways.first?.first?.kind, .snapped)
     }
 
-    func testADrawingWithoutAnAnswerIsReported() async throws {
-        let (isAnswered, ways) = try await ways(along: drawnRing, FakeRouter(isOnline: false))
-        XCTAssertFalse(isAnswered)
+    func testADrawingWithoutAnAnswerHasNoWays() async throws {
+        let ways = try await ways(along: drawnRing, FakeRouter(isOnline: false))
         XCTAssertTrue(ways.isEmpty)
     }
 

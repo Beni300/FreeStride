@@ -29,13 +29,16 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.util.Locale
 
 class RoutePlanningTest {
     private val a = 48.0 to 2.0
     private val b = 48.01 to 2.0
     private val c = 48.02 to 2.01
-    private val noTiles: suspend (String) -> IntArray = { throw IOException("offline") }
+    private val noTiles: suspend (String) -> IntArray = { throw UnknownHostException("offline") }
 
     private val walk = RouteServices.costing(SportType.WALK, RoutePreferences())
     private val ride = RouteServices.costing(SportType.RIDE, RoutePreferences())
@@ -168,7 +171,7 @@ class RoutePlanningTest {
         val locations = bodies[0].getJSONArray("locations")
         assertEquals("break_through", locations.getJSONObject(1).getString("type"))
         assertTrue(!locations.getJSONObject(0).has("type"))
-        assertNull(RouteServices(0L, noTiles) { _, _ -> throw IOException("offline") }.loop(walk, a, 0, 10_000.0))
+        assertNull(RouteServices(0L, noTiles) { _, _ -> throw UnknownHostException("offline") }.loop(walk, a, 0, 10_000.0))
         assertEquals(emptyList<RouteLeg>(), RouteServices(0L, noTiles) { _, _ -> HttpReply(400, """{"error_code":171}""") }.loop(walk, a, 0, 10_000.0))
     }
 
@@ -202,10 +205,113 @@ class RoutePlanningTest {
         assertEquals(listOf(null, null, null, null), listOf("", "-3", "abc", "1.2.3").map { parseNumber(it) })
     }
 
+    /** The kind of a leg when the server gives this answer. */
+    private fun kindFor(answer: () -> HttpReply): LegKind = runBlocking {
+        RouteServices(0L, noTiles) { _, _ -> answer() }.route(walk, listOf(a, b)).single().kind
+    }
+
     @Test
-    fun aBusyServerIsNotMistakenForAMissingPath() = runBlocking {
-        val services = RouteServices(0L, noTiles) { _, _ -> HttpReply(429, """{"error":"slow down"}""") }
-        assertEquals(LegKind.OFFLINE, services.route(walk, listOf(a, b)).single().kind)
+    fun onlyAMissingNetworkGivesAStraightLine() {
+        for (code in listOf(170, 171, 442)) assertEquals(LegKind.NO_PATH, kindFor { HttpReply(400, """{"error_code":$code}""") })
+        assertEquals(LegKind.TOO_FAR, kindFor { HttpReply(400, """{"error_code":154}""") })
+        val unusable = listOf(HttpReply(429, """{"error":"slow down"}"""), HttpReply(502, ""), HttpReply(200, "<html>busy</html>"), HttpReply(400, "{}"))
+        unusable.forEach { reply -> assertEquals("${reply.code}", LegKind.UNAVAILABLE, kindFor { reply }) }
+        assertEquals(LegKind.UNAVAILABLE, kindFor { throw SocketTimeoutException() })
+        assertEquals(LegKind.OFFLINE, kindFor { throw UnknownHostException() })
+        assertEquals(LegKind.OFFLINE, kindFor { throw ConnectException("Network is unreachable") })
+        assertEquals("a kind is a gap or a straight line, never both", emptyList<LegKind>(), LegKind.entries.filter { it.isGap && it.isStraight })
+    }
+
+    @Test
+    fun gapsAreNeitherDrawnNorMeasured() {
+        val d = 48.03 to 2.0
+        val e = 48.04 to 2.0
+        fun leg(p: LatLon, q: LatLon, kind: LegKind) = RouteLeg(listOf(p, q), kind)
+        val legs = listOf(leg(a, b, LegKind.SNAPPED), leg(b, c, LegKind.NO_PATH), leg(c, d, LegKind.FIXED), leg(d, e, LegKind.OFFLINE))
+        assertEquals(listOf(listOf(a, b), listOf(c, d)), RoutePlanning.runs(legs) { it == LegKind.SNAPPED || it == LegKind.FIXED })
+        assertEquals(listOf(listOf(d, e)), RoutePlanning.runs(legs) { it.isStraight })
+        val measured = listOf(listOf(a, b), listOf(c, d, e)).sumOf { RoutePlanning.cumulativeMeters(it).last() }
+        assertEquals(measured, RoutePlanning.lengthMeters(legs), 1e-6)
+        assertEquals(0.0, RoutePlanning.lengthMeters(listOf(legs[1])), 0.0)
+        assertEquals(emptyList<LatLon>(), RoutePlanning.joinLegs(listOf(legs[1])))
+    }
+
+    @Test
+    fun everyRequestForbidsFerriesAndCarTrains() {
+        for (sport in listOf(SportType.RUN, SportType.RIDE, SportType.WALK, SportType.HIKE)) for (surface in SurfacePreference.entries)
+            for (avoidBusy in listOf(false, true)) for (isLoop in listOf(false, true)) {
+                val costing = RouteServices.costing(sport, RoutePreferences(surface, avoidBusy))
+                val request = RouteServices.routeRequest(costing, listOf(a, b, c, a), isLoop)
+                val options = request.getJSONObject("costing_options").getJSONObject(costing.name)
+                assertEquals(true, options.get("exclude_ferries"))
+                assertEquals(0.0, options.getDouble("use_ferry"), 0.0)
+                assertEquals(0.0, options.getDouble("use_rail_ferry"), 0.0)
+                val stops = request.getJSONArray("locations")
+                assertTrue((0 until stops.length()).all { stops.getJSONObject(it).getJSONObject("search_filter").getBoolean("exclude_ferry") })
+                assertEquals("without them nobody notices a car train", "maneuvers", request.getString("directions_type"))
+            }
+    }
+
+    /** One way per entry of [ferries]: null uses no ferry, else the text in its leg says so. */
+    private fun ferryServer(vararg ferries: String?): HttpFetch = { _, body ->
+        val stops = JSONObject(body!!).getJSONArray("locations")
+            .let { all -> List(all.length()) { all.getJSONObject(it).getDouble("lat") to all.getJSONObject(it).getDouble("lon") } }
+        val trips = ferries.mapIndexed { i, ferry ->
+            JSONObject().put("trip", JSONObject().put("legs", JSONArray(stops.zipWithNext { p, q ->
+                JSONObject(ferry ?: "{}").put("shape", PolylineEncoder.encode(listOf(p, p.first to p.second + 0.001 * (i + 1), q), factor = 1e6))
+            })))
+        }
+        HttpReply(200, trips.first().put("alternates", JSONArray(trips.drop(1))).toString())
+    }
+
+    @Test
+    fun aWayOverAFerryIsNoWay() = runBlocking {
+        val boat = """{"summary":{"has_ferry":true}}"""
+        val carTrain = """{"summary":{"has_ferry":false},"maneuvers":[{"type":1},{"type":28},{"type":29}]}"""
+        for (ferry in listOf(boat, carTrain)) {
+            val only = RouteServices(0L, noTiles, ferryServer(ferry))
+            assertEquals(listOf(RouteLeg.straight(a, b, LegKind.NO_PATH)), only.route(walk, listOf(a, b)))
+            assertEquals("no loop either", emptyList<RouteLeg>(), only.loop(walk, a, 0, 10_000.0))
+            val services = RouteServices(0L, noTiles, ferryServer(ferry, null, ferry, null))
+            val best = services.route(ride, listOf(a, b)).single()
+            assertEquals(LegKind.SNAPPED, best.kind)
+            assertEquals("the first way on land", 2.002, best.points[1].second, 1e-9)
+            assertEquals(2, services.alternatives(ride, a, b).size)
+        }
+    }
+
+    @Test
+    fun theMostUnpavedWayComesFirstUnlessItIsALongDetour() = runBlocking {
+        assertEquals(listOf(1, 0), RoutePlanning.unpavedOrder(listOf(10_000.0, 12_000.0), listOf(500.0, 6_000.0)))
+        assertEquals("one percent is not worth half the way again", listOf(0, 1), RoutePlanning.unpavedOrder(listOf(10_000.0, 15_000.0), listOf(500.0, 900.0)))
+        assertEquals("the order of the server decides ties", listOf(0, 1, 2), RoutePlanning.unpavedOrder(List(3) { 10_000.0 }, List(3) { 0.0 }))
+
+        val unpaved = RouteServices.costing(SportType.RIDE, RoutePreferences(SurfacePreference.UNPAVED, avoidBusyRoads = true))
+        assertEquals("Mountain", unpaved.options["bicycle_type"])
+        assertEquals(listOf(0.0, 0.0, 1.0), listOf("avoid_bad_surfaces", "use_roads", "use_hills").map { unpaved.options[it] })
+        // The way that bends the most is the one off the road
+        var canMeasure = true
+        val router = fakeServer(mutableListOf(), alternates = 2)
+        fun services() = RouteServices(0L, noTiles) { url, body ->
+            if ("trace_attributes" !in url) router(url, body)
+            else if (!canMeasure) HttpReply(500, "")
+            else {
+                val shape = JSONObject(body!!).getString("encoded_polyline")
+                val surface = if (PolylineEncoder.decode(shape, 1e6)[1].second > 2.0035) "gravel" else "paved"
+                HttpReply(200, JSONObject().put("shape", shape).put(
+                    "edges", JSONArray("""[{"surface":"$surface","use":"track","begin_shape_index":0,"end_shape_index":2}]""")
+                ).toString())
+            }
+        }
+        fun bends(legs: List<RouteLeg>) = legs.map { it.points[1].second }
+        for (costing in listOf(unpaved, RouteServices.costing(SportType.HIKE, RoutePreferences(SurfacePreference.UNPAVED)))) {
+            val ranked = services()
+            assertEquals(listOf(2.004), bends(ranked.route(costing, listOf(a, b))))
+            assertEquals(listOf(2.004, 2.001, 2.002), bends(ranked.alternatives(costing, a, b)))
+        }
+        assertEquals("other surfaces keep the best way of the server", listOf(2.001), bends(services().route(ride, listOf(a, b))))
+        canMeasure = false
+        assertEquals(listOf(2.001), bends(services().route(unpaved, listOf(a, b))))
     }
 
     @Test
@@ -239,7 +345,7 @@ class RoutePlanningTest {
     }
 
     @Test
-    fun oneUnreachableStopOnlyStraightensItsOwnLegs() = runBlocking {
+    fun oneUnreachableStopOnlyLosesItsOwnLegs() = runBlocking {
         val services = RouteServices(0L, noTiles, fakeServer(mutableListOf(), badLat = 48.02))
         val d = 48.03 to 2.0
         val e = 48.04 to 2.0
@@ -255,18 +361,11 @@ class RoutePlanningTest {
     fun offlineGivesStraightLinesAndIsNotCached() = runBlocking {
         var online = false
         val server = fakeServer(mutableListOf())
-        val services = RouteServices(0L, noTiles) { url, body -> if (online) server(url, body) else throw IOException("offline") }
+        val services = RouteServices(0L, noTiles) { url, body -> if (online) server(url, body) else throw UnknownHostException("offline") }
         assertEquals(listOf(RouteLeg.straight(a, b, LegKind.OFFLINE)), services.route(walk, listOf(a, b)))
         assertNull(services.elevationProfile(listOf(a, b)))
         online = true
         assertEquals(LegKind.SNAPPED, services.route(walk, listOf(a, b)).single().kind)
-    }
-
-    @Test
-    fun aBrokenReplyFallsBackToStraightLines() = runBlocking {
-        val services = RouteServices(0L, noTiles) { _, _ -> HttpReply(200, "<html>busy</html>") }
-        assertEquals(LegKind.OFFLINE, services.route(walk, listOf(a, b)).single().kind)
-        assertNull(services.elevationProfile(listOf(a, b)))
     }
 
     @Test

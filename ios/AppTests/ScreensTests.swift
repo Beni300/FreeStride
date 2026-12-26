@@ -113,10 +113,10 @@ final class ScreensTests: XCTestCase {
         }
         XCTAssertEqual(try XCTUnwrap(recorder.workout).distanceMeters, 308, accuracy: 5)
         // Runs past the end of the guide
-        recorder.follow([
+        recorder.follow([RouteLeg([
             Coordinate(latitude: 48.8585, longitude: 2.3490), Coordinate(latitude: 48.8585, longitude: 2.3524),
             Coordinate(latitude: 48.8572, longitude: 2.3524),
-        ])
+        ], .snapped)])
         millis += 2000
         let beyond = Coordinate(latitude: 48.8566, longitude: 2.35244)
         source.onFixes([Fix(coordinate: beyond, timestampMillis: millis, accuracyMeters: 5, speedMps: 3.5)])
@@ -214,6 +214,21 @@ final class ScreensTests: XCTestCase {
                 && $0.state.currentSurfaceMix != nil
             }
             try takeScreenshots(of: page(planner), name: "planner-details", looks: [look], after: 5)
+        }
+
+        // Beside a path: a straight line drawn on purpose, and a gap
+        let water = 48.8560
+        for (name, looks) in [("planner-straight", ["light", "dark"]), ("planner-no-path", ["light", "dark"])] {
+            for look in looks {
+                let planner = RoutePlanner(sport: .hike, store: MemoryRoutes(), services: .fake(FakeRouter(water: water)), location: start)
+                planner.addWaypoint(start)
+                planner.addWaypoint(Coordinate(latitude: 48.8600, longitude: 2.3520))
+                wait(for: planner) { !$0.state.isRouting }
+                if name == "planner-straight" { planner.setSnapsToPaths(false) }
+                planner.setDestination(Coordinate(latitude: water, longitude: 2.3600))
+                wait(for: planner) { !$0.state.isRouting }
+                try takeScreenshots(of: page(planner), name: name, looks: [look], after: 5)
+            }
         }
 
         let looper = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)

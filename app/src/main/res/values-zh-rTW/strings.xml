@@ -73,11 +73,14 @@
   <string name="action_follow_route">跟隨路線</string>
   <string name="action_stop_following">停止跟隨路線</string>
   <string name="label_snap_to_paths">貼合道路</string>
-  <string name="route_straight_notice">無法規劃路線，已改用直線。輕觸即可重試。</string>
+  <string name="route_straight_notice">沒有網路連線，已改用直線。輕觸即可重試。</string>
   <string name="route_privacy_note">路線點和搜尋內容會傳送至以下服務：</string>
   <string name="routes_empty">尚無已儲存的路線。</string>
   <string name="route_import_failed">這個檔案中沒有路線。</string>
-  <string name="route_no_path_notice">此路線有一部分找不到道路，已顯示為直線。</string>
+  <string name="route_no_path_notice">沒有可用的道路。請移動或刪除一個點。</string>
+  <string name="route_too_far_notice">這些點相距太遠。請在中間新增一個點。</string>
+  <string name="route_unavailable_notice">路線規劃服務沒有回應。輕觸即可重試。</string>
+  <string name="route_straight_legend">點狀線：直線，並非道路</string>
   <string name="route_search_hint">搜尋地點或地址</string>
   <string name="route_search_empty">找不到地點。</string>
   <string name="route_search_failed">無法搜尋。請檢查網路連線。</string>

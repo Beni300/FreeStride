@@ -73,11 +73,14 @@
   <string name="action_follow_route">Slijedi rutu</string>
   <string name="action_stop_following">Prestani slijediti rutu</string>
   <string name="label_snap_to_paths">Poravnaj s putovima</string>
-  <string name="route_straight_notice">Izračun rute nije dostupan, koriste se ravne linije. Dodirnite za ponovni pokušaj.</string>
+  <string name="route_straight_notice">Nema veze, koriste se ravne linije. Dodirnite za ponovni pokušaj.</string>
   <string name="route_privacy_note">Točke rute i pretraživanja šalju se ovim uslugama:</string>
   <string name="routes_empty">Još nema spremljenih ruta.</string>
   <string name="route_import_failed">U ovoj datoteci nema rute.</string>
-  <string name="route_no_path_notice">Za dio rute nije pronađen put. Prikazan je kao ravna crta.</string>
+  <string name="route_no_path_notice">Nema dostupnog puta. Pomaknite ili izbrišite točku.</string>
+  <string name="route_too_far_notice">Ove su točke predaleko jedna od druge. Dodajte točku između njih.</string>
+  <string name="route_unavailable_notice">Usluga za izračun rute ne odgovara. Dodirnite za ponovni pokušaj.</string>
+  <string name="route_straight_legend">Točkasto: ravna crta, nije put</string>
   <string name="route_search_hint">Traži mjesto ili adresu</string>
   <string name="route_search_empty">Nema pronađenih mjesta.</string>
   <string name="route_search_failed">Pretraživanje nije dostupno. Provjerite vezu.</string>

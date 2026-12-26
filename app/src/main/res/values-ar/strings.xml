@@ -73,11 +73,14 @@
   <string name="action_follow_route">اتباع المسار</string>
   <string name="action_stop_following">إيقاف اتباع المسار</string>
   <string name="label_snap_to_paths">المحاذاة مع الطرق</string>
-  <string name="route_straight_notice">تعذّر حساب المسار، تُستخدم خطوط مستقيمة. انقر لإعادة المحاولة.</string>
+  <string name="route_straight_notice">لا يوجد اتصال، تُستخدم خطوط مستقيمة. انقر لإعادة المحاولة.</string>
   <string name="route_privacy_note">تُرسل نقاط المسار وعمليات البحث إلى هذه الخدمات:</string>
   <string name="routes_empty">لا توجد مسارات محفوظة بعد.</string>
   <string name="route_import_failed">لم يُعثر على مسار في هذا الملف.</string>
-  <string name="route_no_path_notice">لم يُعثر على طريق لجزء من هذا المسار، لذا يظهر كخط مستقيم.</string>
+  <string name="route_no_path_notice">لا يوجد طريق متاح. انقل نقطة أو احذفها.</string>
+  <string name="route_too_far_notice">هذه النقاط متباعدة جدًا. أضف نقطة بينها.</string>
+  <string name="route_unavailable_notice">خدمة حساب المسار لا تستجيب. انقر لإعادة المحاولة.</string>
+  <string name="route_straight_legend">الخط المنقّط: خط مستقيم وليس طريقًا</string>
   <string name="route_search_hint">ابحث عن مكان أو عنوان</string>
   <string name="route_search_empty">لم يُعثر على أماكن.</string>
   <string name="route_search_failed">البحث غير متاح. تحقق من اتصالك.</string>

@@ -73,11 +73,14 @@
   <string name="action_follow_route">Йти за маршрутом</string>
   <string name="action_stop_following">Не йти за маршрутом</string>
   <string name="label_snap_to_paths">Прив’язка до доріг</string>
-  <string name="route_straight_notice">Маршрутизація недоступна, використовуються прямі лінії. Торкніться, щоб повторити.</string>
+  <string name="route_straight_notice">Немає з\'єднання, використовуються прямі лінії. Торкніться, щоб повторити.</string>
   <string name="route_privacy_note">Точки маршруту та пошукові запити надсилаються цим сервісам:</string>
   <string name="routes_empty">Збережених маршрутів ще немає.</string>
   <string name="route_import_failed">У цьому файлі немає маршруту.</string>
-  <string name="route_no_path_notice">Для частини маршруту шлях не знайдено. Її показано прямою лінією.</string>
+  <string name="route_no_path_notice">Немає доступного шляху. Перемістіть або видаліть точку.</string>
+  <string name="route_too_far_notice">Ці точки надто далеко одна від одної. Додайте точку між ними.</string>
+  <string name="route_unavailable_notice">Служба маршрутів не відповідає. Торкніться, щоб повторити.</string>
+  <string name="route_straight_legend">Крапками: пряма лінія, а не шлях</string>
   <string name="route_search_hint">Пошук місця або адреси</string>
   <string name="route_search_empty">Місць не знайдено.</string>
   <string name="route_search_failed">Пошук недоступний. Перевірте з\'єднання.</string>
