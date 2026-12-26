@@ -96,3 +96,72 @@ extension Workout {
         )
     }()
 }
+
+actor MemoryRoutes: RouteStore {
+    private var stored: [PlannedRoute] = []
+    func routes() -> [PlannedRoute] { stored }
+    func save(_ route: PlannedRoute) {
+        stored.removeAll { $0.id == route.id }
+        stored.insert(route, at: 0)
+    }
+    func delete(id: UUID) { stored.removeAll { $0.id == id } }
+}
+
+/// Answers like the routing server. One more point per leg marks it as snapped: east of the line on foot, west by
+/// bike.
+actor FakeRouter {
+    private var isOnline: Bool
+    private var isHeld = false
+    /// The costing for which there are no paths.
+    private let refused: String?
+
+    init(isOnline: Bool = true, refused: String? = nil) {
+        self.isOnline = isOnline
+        self.refused = refused
+    }
+
+    func set(isOnline: Bool) { self.isOnline = isOnline }
+    /// Lets all requests wait.
+    func hold() { isHeld = true }
+    func release() { isHeld = false }
+
+    func answer(_ body: Data?) async throws -> HttpReply {
+        struct Request: Decodable {
+            struct Location: Decodable {
+                let lat: Double
+                let lon: Double
+            }
+            let costing: String
+            let locations: [Location]?
+        }
+        while isHeld { try await Task.sleep(for: .milliseconds(10)) }
+        guard isOnline else { throw URLError(.notConnectedToInternet) }
+        let request = try JSONDecoder().decode(Request.self, from: body ?? Data())
+        // Surfaces are not known here
+        guard let locations = request.locations else { return HttpReply(code: 500, body: Data()) }
+        if request.costing == refused { return HttpReply(code: 400, body: Data(#"{"error_code":442}"#.utf8)) }
+        let stops = locations.map { Coordinate(latitude: $0.lat, longitude: $0.lon) }
+        func trip(_ side: Double) -> [String: Any] {
+            ["legs": zip(stops, stops.dropFirst()).map { from, to in
+                let bend = Coordinate(latitude: from.latitude, longitude: from.longitude + side)
+                return ["shape": Polyline.encode([from, bend, to], factor: 1e6)]
+            }]
+        }
+        let side = request.costing == "bicycle" ? -0.001 : 0.001
+        let others = stops.count == 2 ? [["trip": trip(side * 2)]] : []
+        let reply: [String: Any] = ["trip": trip(side), "alternates": others]
+        return HttpReply(code: 200, body: try JSONSerialization.data(withJSONObject: reply))
+    }
+}
+
+extension RouteServices {
+    /// On hills of up to 200 m, without a network.
+    static func fake(_ server: FakeRouter) -> RouteServices {
+        RouteServices(minRoutingGap: .zero, fetchTile: { _ in
+            (0..<(256 * 256)).map { index in
+                let height = 100 + 100 * sin(Double(index % 256) / 20) * cos(Double(index / 256) / 20)
+                return UInt32(32768 + Int(height)) << 8
+            }
+        }, fetch: { _, body in try await server.answer(body) })
+    }
+}

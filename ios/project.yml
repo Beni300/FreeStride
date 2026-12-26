@@ -48,6 +48,14 @@ targets:
         NSLocationWhenInUseUsageDescription: FreeStride uses your location to record the route, distance and pace of your workouts, also while the screen is off.
         NSLocationTemporaryUsageDescriptionDictionary:
           RecordWorkout: Recording a workout needs your precise location to measure distance and pace.
+        # GPX has no type of its own in iOS
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.topografix.gpx
+            UTTypeDescription: GPX
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [gpx]
+              public.mime-type: [application/gpx+xml]
         CFBundleURLTypes:
           - CFBundleURLName: com.example.freestride
             CFBundleURLSchemes: [freestride]

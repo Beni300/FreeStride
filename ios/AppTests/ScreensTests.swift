@@ -62,7 +62,7 @@ final class ScreensTests: XCTestCase {
         let preferences = try makePreferences()
         let page = RootView(
             preferences: preferences, location: LocationUpdates(), recorder: try makeRecorder(preferences),
-            library: WorkoutLibrary(store: FullDisk())
+            library: WorkoutLibrary(store: FullDisk()), routes: MemoryRoutes()
         )
         try takeScreenshots(of: page, name: "onboarding")
         preferences.completeOnboarding(name: "Alex")
@@ -70,7 +70,7 @@ final class ScreensTests: XCTestCase {
         // With access, the map is shown instead
         for access in LocationAccess.allCases where access != .ready {
             // The tint comes from RootView in the app
-            let page = LocationAccessView(access: access) {}.tint(Theme.current.colors.primary.color)
+            let page = LocationAccessView(access: access) {}.themed(preferences)
             try takeScreenshots(of: page, name: "location-\(access)")
         }
     }
@@ -80,8 +80,8 @@ final class ScreensTests: XCTestCase {
     func testTheMapCanBeShown() throws {
         let preferences = try makePreferences()
         let recorder = try makeRecorder(preferences)
-        let page = RecordView(preferences: preferences, recorder: recorder, canRecord: true) { _ in }
-            .tint(Theme.current.colors.primary.color)
+        let page = RecordView(preferences: preferences, recorder: recorder, routes: MemoryRoutes(), canRecord: true) { _ in }
+            .themed(preferences)
         try takeScreenshots(of: page, name: "record", after: 5)
         for layer in [MapLayer.terrain, .satellite] {
             preferences.mapLayer = layer
@@ -105,15 +105,20 @@ final class ScreensTests: XCTestCase {
             source.onFixes([Fix(coordinate: place, timestampMillis: millis, accuracyMeters: 5, speedMps: 3.5)])
         }
         XCTAssertEqual(try XCTUnwrap(recorder.workout).distanceMeters, 308, accuracy: 5)
+        // Runs past the end of the guide
+        recorder.follow([
+            Coordinate(latitude: 48.8585, longitude: 2.3490), Coordinate(latitude: 48.8585, longitude: 2.3524),
+            Coordinate(latitude: 48.8572, longitude: 2.3524),
+        ])
 
-        let page = RecordView(preferences: preferences, recorder: recorder, canRecord: true) { _ in }
-            .tint(Theme.current.colors.primary.color)
+        let page = RecordView(preferences: preferences, recorder: recorder, routes: MemoryRoutes(), canRecord: true) { _ in }
+            .themed(preferences)
         try takeScreenshots(of: page, name: "recording", after: 5)
         recorder.pause()
         try takeScreenshots(of: page, name: "recording-paused", looks: ["light", "dark"], after: 5)
         let paused = try XCTUnwrap(recorder.workout)
         let sheet = SaveWorkoutView(workout: paused, recorder: recorder, useMiles: false) { _ in }
-            .tint(Theme.current.colors.primary.color)
+            .themed(preferences)
         try takeScreenshots(of: sheet, name: "save")
         try takeScreenshots(of: sheet.hungarian, name: "save-hungarian", looks: ["light"])
         try takeScreenshots(of: page.hungarian, name: "recording-hungarian", looks: ["light"], after: 5)
@@ -131,12 +136,12 @@ final class ScreensTests: XCTestCase {
         XCTAssertEqual(library.activities?.count, 2)
 
         let feed = NavigationStack { FeedView(library: library, useMiles: false) {} }
-            .tint(Theme.current.colors.primary.color)
+            .themed(preferences)
         try takeScreenshots(of: feed, name: "feed")
         try takeScreenshots(of: feed.hungarian, name: "feed-hungarian", looks: ["light"])
 
         let stats = NavigationStack { StatsView(library: library, useMiles: false) }
-            .tint(Theme.current.colors.primary.color)
+            .themed(preferences)
         try takeScreenshots(of: stats, name: "stats", after: 1)
         try takeScreenshots(of: stats.defaultScrollAnchor(.bottom), name: "stats-bottom", looks: ["light"], after: 1)
         try takeScreenshots(of: stats.hungarian, name: "stats-hungarian", looks: ["light"], after: 1)
@@ -145,7 +150,7 @@ final class ScreensTests: XCTestCase {
             NavigationStack {
                 WorkoutDetailView(id: workout.activity.id, library: library, preferences: preferences, isNew: false)
             }
-            .tint(Theme.current.colors.primary.color)
+            .themed(preferences)
         }
         let run = detail(of: .sampleRun)
         try takeScreenshots(of: run, name: "workout", after: 5)
@@ -168,10 +173,83 @@ final class ScreensTests: XCTestCase {
         }
     }
 
+    /// Paths and hills are made up; only the map itself needs the network.
+    func testThePlannerCanBeShown() throws {
+        let preferences = try makePreferences()
+        let start = Coordinate(latitude: 48.8530, longitude: 2.3380)
+        func wait(for planner: RoutePlanner, until condition: (RoutePlanner) -> Bool) {
+            let end = Date(timeIntervalSinceNow: 20)
+            while !condition(planner), end > .now { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+            XCTAssertTrue(condition(planner))
+        }
+        func page(_ planner: RoutePlanner) -> some View {
+            PlannerView(planner: planner, preferences: preferences) { _, _ in }.themed(preferences)
+        }
+
+        let planner = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)
+        try takeScreenshots(of: page(planner), name: "planner-empty", after: 4)
+
+        // Closing the page stops its planner, so each picture starts with a new one
+        for look in ["light", "dark", "large-text", "right-to-left"] {
+            let planner = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)
+            planner.addWaypoint(start)
+            planner.addWaypoint(Coordinate(latitude: 48.8600, longitude: 2.3520))
+            planner.setShowsDetails(true)
+            wait(for: planner) { $0.state.climbing != nil && $0.state.currentAlternatives.count == 2 }
+            try takeScreenshots(of: page(planner), name: "planner-details", looks: [look], after: 5)
+        }
+
+        let looper = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)
+        looper.addWaypoint(start)
+        looper.createLoops(LoopTarget(distanceMeters: 5000, climbMeters: 900), RoutePreferences())
+        wait(for: looper) { $0.state.loopSearch == nil }
+        try takeScreenshots(of: page(looper), name: "planner-loops", looks: ["light"], after: 5)
+
+        for style in AppearanceStyle.allCases {
+            preferences.appearanceStyle = style
+            for (layer, accent) in [(MapLayer.satellite, AccentColor.orange), (.standard, .electricBlue)] {
+                preferences.mapLayer = layer
+                preferences.accentColor = accent
+                let planner = RoutePlanner(sport: .ride, store: MemoryRoutes(), services: .fake(FakeRouter()))
+                planner.addWaypoint(start)
+                planner.addWaypoint(Coordinate(latitude: 48.8600, longitude: 2.3520))
+                wait(for: planner) { $0.state.climbing != nil }
+                let name = "planner-\(style)-\(layer)"
+                try takeScreenshots(of: page(planner), name: name, looks: ["light", "dark"], after: 5)
+            }
+        }
+    }
+
+    func testThePanelsOfThePlannerCanBeShown() throws {
+        let preferences = try makePreferences()
+        let panel = LoopPanel(
+            draft: RouteDraft(sport: .ride), useMiles: false, maxHeight: 460, hasStart: true, startHere: {},
+            create: { _, _ in }, close: {}
+        )
+        .padding()
+        .themed(preferences)
+        try takeScreenshots(of: panel, name: "loop-panel")
+        try takeScreenshots(of: panel.hungarian, name: "loop-panel-hungarian", looks: ["light"])
+
+        let planner = RoutePlanner(sport: .hike, store: MemoryRoutes(), services: .fake(FakeRouter()))
+        try takeScreenshots(of: RouteOptionsView(planner: planner).themed(preferences), name: "route-options")
+        let isSaved = expectation(description: "saved")
+        Task {
+            planner.setSnapsToPaths(false)
+            planner.addWaypoint(Coordinate(latitude: 48.8530, longitude: 2.3380))
+            planner.addWaypoint(Coordinate(latitude: 48.8600, longitude: 2.3520))
+            _ = await planner.save(name: "Along the Seine")
+            isSaved.fulfill()
+        }
+        wait(for: [isSaved], timeout: 10)
+        let routes = SavedRoutesView(planner: planner, useMiles: false) { _ in }.themed(preferences)
+        try takeScreenshots(of: routes, name: "saved-routes")
+    }
+
     func testTheProfileCanBeShown() throws {
         let preferences = try makePreferences()
         let page = NavigationStack { ProfileView(preferences: preferences) }
-            .tint(Theme.current.colors.primary.color)
+            .themed(preferences)
         try takeScreenshots(of: page, name: "profile")
         try takeScreenshots(of: page.hungarian, name: "profile-hungarian", looks: ["light"])
     }
@@ -179,9 +257,9 @@ final class ScreensTests: XCTestCase {
     /// MapLibre shows an empty map if it cannot read the style.
     func testMapStylesAreValidJSON() throws {
         for layer in MapLayer.allCases {
-            XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(layer.flyoverStyle.utf8)))
+            XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(layer.flyoverStyle(accent: .lime).utf8)))
             for isDark in [true, false] {
-                XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(layer.style(isDark: isDark).utf8)))
+                XCTAssertNoThrow(try JSONSerialization.jsonObject(with: Data(layer.style(isDark: isDark, accent: .lime).utf8)))
             }
         }
     }
@@ -192,7 +270,12 @@ final class ScreensTests: XCTestCase {
         for icon in icons + [
             "location.slash", "location", "location.fill", "square.3.stack.3d", "play.fill", "pause.fill", "stop.fill",
             "airplane", "arrow.up.left.and.arrow.down.right", "checkmark.circle.fill", "exclamationmark.triangle",
-            "line.3.horizontal.decrease", "trash", "xmark",
+            "line.3.horizontal.decrease", "trash", "xmark", "arrow.clockwise", "arrow.left.arrow.right",
+            "arrow.triangle.2.circlepath", "arrow.up.arrow.down", "arrow.uturn.backward", "arrow.uturn.left", "bookmark",
+            "checkmark", "chevron.backward", "chevron.down", "chevron.up", "ellipsis", "exclamationmark.triangle.fill",
+            "keyboard.chevron.compact.down", "location.north.fill", "magnifyingglass",
+            "point.topleft.down.to.point.bottomright.curvepath", "scribble.variable", "slider.horizontal.3",
+            "square.and.arrow.down", "square.and.arrow.up", "wifi.slash", "xmark.circle.fill",
         ] {
             XCTAssertNotNil(UIImage(systemName: icon), icon)
         }

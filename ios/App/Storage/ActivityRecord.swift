@@ -85,18 +85,23 @@ enum SchemaV1: VersionedSchema {
 typealias ActivityRecord = SchemaV1.ActivityRecord
 
 enum StoreMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self] }
-    static var stages: [MigrationStage] { [] }
+    static var schemas: [any VersionedSchema.Type] { [SchemaV1.self, SchemaV2.self] }
+    static var stages: [MigrationStage] { [.lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self)] }
 }
 
 extension ModelContainer {
-    static func freeStride(inMemory: Bool = false) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: SchemaV1.self)
+    /// `url` is for tests.
+    static func freeStride(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
+        let schema = Schema(versionedSchema: SchemaV2.self)
         // The automatic choices follow the entitlements: adding an App Group for the widgets later would move
         // the store, and iCloud would upload the workouts.
-        let configuration = ModelConfiguration(
-            schema: schema, isStoredInMemoryOnly: inMemory, groupContainer: .none, cloudKitDatabase: .none
-        )
+        let configuration = if let url {
+            ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        } else {
+            ModelConfiguration(
+                schema: schema, isStoredInMemoryOnly: inMemory, groupContainer: .none, cloudKitDatabase: .none
+            )
+        }
         return try ModelContainer(for: schema, migrationPlan: StoreMigrationPlan.self, configurations: [configuration])
     }
 }

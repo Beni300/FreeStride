@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 // TODO(ios-port): open freestride://record links, with the widget that sends them.
@@ -7,13 +8,16 @@ struct FreeStrideApp: App {
     @State private var location: LocationUpdates
     @State private var recorder: WorkoutRecorder
     @State private var library: WorkoutLibrary
+    private let routes: any RouteStore
 
     init() {
         let preferences = Preferences()
         let location = LocationUpdates()
         let store: SwiftDataActivityStore
         do {
-            store = SwiftDataActivityStore(modelContainer: try .freeStride())
+            let container = try ModelContainer.freeStride()
+            store = SwiftDataActivityStore(modelContainer: container)
+            routes = SwiftDataRouteStore(modelContainer: container)
         } catch {
             // Without its store the app could only lose workouts. The files stay as they are.
             fatalError("The workouts cannot be opened: \(error)")
@@ -26,7 +30,9 @@ struct FreeStrideApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(preferences: preferences, location: location, recorder: recorder, library: library)
+            RootView(
+                preferences: preferences, location: location, recorder: recorder, library: library, routes: routes
+            )
         }
     }
 }

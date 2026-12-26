@@ -19,7 +19,7 @@ public enum Freehand {
         return points.contains { hypot($0.x - first.x, $0.y - first.y) >= 24 }
     }
 
-    static func isLoop(_ line: [Coordinate]) -> Bool {
+    public static func isLoop(_ line: [Coordinate]) -> Bool {
         guard line.count >= 4, let first = line.first, let last = line.last else { return false }
         return Geodesy.sphericalMeters(from: first, to: last) <= closingShare * RoutePlanning.meters(line)
     }

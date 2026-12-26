@@ -43,7 +43,7 @@ struct RecordPanel: View {
         }
         .padding()
         .frame(maxWidth: .infinity)
-        .background(.regularMaterial, in: .rect(cornerRadius: Theme.current.radii.large))
+        .glass(.rect(cornerRadius: Theme.current.radii.large), .panel)
         .sensoryFeedback(.impact, trigger: recorder.workout?.status)
     }
 

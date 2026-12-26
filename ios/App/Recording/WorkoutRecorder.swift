@@ -12,6 +12,12 @@ final class WorkoutRecorder {
     /// The app was closed during this workout, so the user has to decide what happens with it.
     private(set) var wasInterrupted = false
     private(set) var isSaving = false
+    /// The planned route to follow, or empty. As on Android it is only in memory, and has no part in the recording.
+    private(set) var guide: [Coordinate] = []
+    /// Where the workout is relative to the guide.
+    private(set) var course = RouteNavigator.Result()
+    /// Goes up with each alert about leaving the guide.
+    private(set) var courseAlerts = 0
 
     @ObservationIgnored private let store: any ActivityStore
     @ObservationIgnored private let preferences: Preferences
@@ -19,6 +25,7 @@ final class WorkoutRecorder {
     @ObservationIgnored private let journal: RecordingJournal
     @ObservationIgnored private let clock: () -> Int64
     @ObservationIgnored private let wallClock: () -> Int64
+    @ObservationIgnored private var navigator = RouteNavigator()
     @ObservationIgnored private var updatesSince: Int64 = 0
 
     /// `clock` never jumps and also runs while the device sleeps; `wallClock` is the time of day.
@@ -85,6 +92,13 @@ final class WorkoutRecorder {
         clear()
     }
 
+    /// An empty route ends following.
+    func follow(_ route: [Coordinate]) {
+        guide = route
+        navigator = RouteNavigator()
+        course = RouteNavigator.Result()
+    }
+
     /// The time since the last event is unknown, so the workout continues as paused from there.
     private func recover() {
         let events = journal.read()
@@ -104,7 +118,16 @@ final class WorkoutRecorder {
         for fix in fixes where fix.timestampMillis >= updatesSince {
             guard let status = workout?.status, status != .paused else { return }
             record(.fix(fix, isAutoPauseEnabled: preferences.isAutoPauseEnabled, now: clock()))
+            checkCourse(of: fix)
         }
+    }
+
+    private func checkCourse(of fix: Fix) {
+        // An inaccurate reading would raise false alarms
+        guard guide.count >= 2, let accuracy = fix.accuracyMeters, Double(accuracy) <= Double(LiveWorkout.maxAccuracyMeters)
+        else { return }
+        course = navigator.evaluate(fix.coordinate, route: guide, now: clock())
+        if course.shouldAlert { courseAlerts += 1 }
     }
 
     /// All changes go through the journal, so that it always describes the whole workout.
@@ -122,5 +145,6 @@ final class WorkoutRecorder {
         journal.delete()
         workout = nil
         wasInterrupted = false
+        course = RouteNavigator.Result()
     }
 }

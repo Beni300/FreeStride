@@ -36,6 +36,45 @@ final class ActivityStoreTests: XCTestCase {
         return try GpxReader.read(Data(xml.utf8), now: 0)
     }
 
+    /// As written by the first version of the app, which had no planned routes.
+    func testAnOlderStoreKeepsItsWorkoutsAndTakesRoutes() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appending(path: "old.store")
+        let workout = makeWorkout()
+        do {
+            let schema = Schema(versionedSchema: SchemaV1.self)
+            let old = try ModelContainer(
+                for: schema, configurations: [ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)]
+            )
+            try await SwiftDataActivityStore(modelContainer: old).save(workout)
+        }
+        let container = try ModelContainer.freeStride(url: url)
+        let kept = try await SwiftDataActivityStore(modelContainer: container).workout(id: workout.activity.id)
+        XCTAssertEqual(kept, workout)
+
+        let routes = SwiftDataRouteStore(modelContainer: container)
+        var route = PlannedRoute(
+            name: "Lake", sport: .hike, waypoints: "w", legs: "l", elevations: "", distanceMeters: 1,
+            elevationGainMeters: 2, createdAtMillis: 3
+        )
+        try await routes.save(route)
+        route.name = "Lake and back"
+        route.settings = "{}"
+        try await routes.save(route)
+        let newer = PlannedRoute(
+            name: "New", sport: .run, waypoints: "", legs: "", elevations: "", distanceMeters: 0,
+            elevationGainMeters: 0, createdAtMillis: 4
+        )
+        try await routes.save(newer)
+        var stored = try await routes.routes()
+        XCTAssertEqual(stored, [newer, route])
+        try await routes.delete(id: newer.id)
+        stored = try await routes.routes()
+        XCTAssertEqual(stored, [route])
+    }
+
     func testSavedWorkoutComesBackUnchanged() async throws {
         let store = try makeStore()
         let older = makeWorkout()

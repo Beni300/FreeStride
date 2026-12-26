@@ -273,6 +273,23 @@
     }
    }
   },
+  "Hide Keyboard" : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Hide Keyboard"
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Billentyűzet elrejtése"
+     }
+    }
+   }
+  },
   "Map Library License" : {
    "extractionState" : "manual",
    "localizations" : {
@@ -643,6 +660,40 @@
      "stringUnit" : {
       "state" : "translated",
       "value" : "Sebesség"
+     }
+    }
+   }
+  },
+  "The route could not be deleted. Please try again." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "The route could not be deleted. Please try again."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Az útvonalat nem sikerült törölni. Próbáld újra."
+     }
+    }
+   }
+  },
+  "The route could not be saved. Please try again." : {
+   "extractionState" : "manual",
+   "localizations" : {
+    "en" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "The route could not be saved. Please try again."
+     }
+    },
+    "hu" : {
+     "stringUnit" : {
+      "state" : "translated",
+      "value" : "Az útvonalat nem sikerült menteni. Próbáld újra."
      }
     }
    }

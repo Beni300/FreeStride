@@ -13,14 +13,21 @@ struct RouteMapView: UIViewRepresentable {
     @Binding var isFollowing: Bool
     /// For a saved workout: marks the start and the finish, and shows the whole route after every new value.
     var overview: Int?
+    /// A planned route, drawn below the recorded one and unlike it.
+    var guide: [Coordinate] = []
+    /// Only in the planner.
+    var editing: MapEditing?
 
     func makeCoordinator() -> Coordinator {
         Coordinator(isFollowing: $isFollowing)
     }
 
     func makeUIView(context: Context) -> MLNMapView {
-        let style = layer.style(isDark: context.environment.colorScheme == .dark)
+        let style = layer.style(
+            isDark: context.environment.colorScheme == .dark, accent: context.environment.accent
+        )
         context.coordinator.style = style
+        context.coordinator.luminance = context.environment.mapLuminance
         let map = SizedMapView(frame: .zero, styleJSON: style)
         map.delegate = context.coordinator
         map.minimumZoomLevel = 3
@@ -39,22 +46,32 @@ struct RouteMapView: UIViewRepresentable {
         map.attributionButton.isHidden = true
         map.compassViewPosition = .topLeft
         map.onLayout = { [weak map, coordinator = context.coordinator] in
-            if let map { coordinator.showOverview(on: map, animated: false) }
+            guard let map else { return }
+            coordinator.showOverview(on: map, animated: false)
+            coordinator.editor?.fitIfNeeded(coordinator.guide)
         }
+        if let editing { context.coordinator.editor = MapEditor(editing, on: map) }
         return map
     }
 
     func updateUIView(_ map: MLNMapView, context: Context) {
-        let style = layer.style(isDark: context.environment.colorScheme == .dark)
+        let style = layer.style(
+            isDark: context.environment.colorScheme == .dark, accent: context.environment.accent
+        )
         if context.coordinator.style != style {
             context.coordinator.style = style
             map.styleJSON = style
         }
         let hasNewOverview = context.coordinator.overview != overview
         context.coordinator.overview = overview
-        if context.coordinator.points != points {
+        if context.coordinator.points != points || context.coordinator.guide != guide {
             context.coordinator.points = points
+            context.coordinator.guide = guide
             context.coordinator.drawRoute(on: map)
+        }
+        if let editing, let editor = context.coordinator.editor {
+            editor.update(editing)
+            editor.fitIfNeeded(guide)
         }
         if hasNewOverview {
             context.coordinator.showOverview(on: map, animated: !context.environment.accessibilityReduceMotion)
@@ -70,7 +87,10 @@ struct RouteMapView: UIViewRepresentable {
     final class Coordinator: NSObject, MLNMapViewDelegate {
         var style = ""
         var points: [TrackPoint] = []
+        var guide: [Coordinate] = []
         var overview: Int?
+        var editor: MapEditor?
+        weak var luminance: MapLuminance?
         private var shownOverview: Int?
         private let isFollowing: Binding<Bool>
 
@@ -84,28 +104,20 @@ struct RouteMapView: UIViewRepresentable {
             let lines = TrackLines(points)
             style.draw(lines.runs, in: "runs")
             style.draw(lines.lifts, in: "lifts")
-            if overview != nil, let start = points.first, let finish = points.last {
-                style.draw(start.coordinate, in: "start")
-                style.draw(finish.coordinate, in: "finish")
-            }
+            style.draw([guide], in: "guide")
+            // The planner marks the ends with its waypoints
+            var ends = editor == nil ? guide : []
+            if overview != nil { ends = points.map(\.coordinate) }
+            style.draw(ends.first, in: "start")
+            style.draw(ends.first == ends.last ? nil : ends.last, in: "finish")
         }
 
         /// Waits until the map has a size.
         func showOverview(on map: MLNMapView, animated: Bool) {
-            guard overview != shownOverview, !map.bounds.isEmpty, let first = points.first else { return }
+            guard overview != shownOverview, !map.bounds.isEmpty,
+                  let bounds = MLNCoordinateBounds(points.map(\.coordinate))
+            else { return }
             shownOverview = overview
-            var (south, north) = (first.coordinate.latitude, first.coordinate.latitude)
-            var (west, east) = (first.coordinate.longitude, first.coordinate.longitude)
-            for point in points {
-                south = min(south, point.coordinate.latitude)
-                north = max(north, point.coordinate.latitude)
-                west = min(west, point.coordinate.longitude)
-                east = max(east, point.coordinate.longitude)
-            }
-            let bounds = MLNCoordinateBounds(
-                sw: CLLocationCoordinate2D(latitude: south, longitude: west),
-                ne: CLLocationCoordinate2D(latitude: north, longitude: east)
-            )
             // Leaves room for the buttons and the attribution
             let padding = UIEdgeInsets(top: 40, left: 40, bottom: 44, right: 64)
             map.setVisibleCoordinateBounds(bounds, edgePadding: padding, animated: animated, completionHandler: nil)
@@ -113,8 +125,44 @@ struct RouteMapView: UIViewRepresentable {
 
         /// MapLibre calls its delegate on the main thread. Every new style starts without a route.
         nonisolated func mapView(_ mapView: MLNMapView, didFinishLoading style: MLNStyle) {
-            MainActor.assumeIsolated { drawRoute(on: mapView) }
+            MainActor.assumeIsolated {
+                mapView.style?.setImage(Self.arrow, forName: "arrow")
+                drawRoute(on: mapView)
+                editor?.drawMarks()
+            }
         }
+
+        nonisolated func mapViewDidBecomeIdle(_ mapView: MLNMapView) {
+            MainActor.assumeIsolated { luminance?.update(from: mapView) }
+        }
+
+        nonisolated func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
+            MainActor.assumeIsolated { editor?.editing.onCenter(Coordinate(mapView.centerCoordinate)) }
+        }
+
+        nonisolated func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {
+            guard let place = userLocation?.location?.coordinate else { return }
+            let location = Coordinate(place)
+            MainActor.assumeIsolated { editor?.editing.onLocation(location) }
+        }
+
+        /// Points along the line, which shows the direction of a route.
+        private static let arrow: UIImage = {
+            let size = CGSize(width: 14, height: 14)
+            return UIGraphicsImageRenderer(size: size).image { _ in
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: 12, y: 7))
+                path.addLine(to: CGPoint(x: 3, y: 2))
+                path.addLine(to: CGPoint(x: 3, y: 12))
+                path.close()
+                path.lineWidth = 2.5
+                path.lineJoinStyle = .round
+                UIColor.white.setStroke()
+                path.stroke()
+                Theme.current.brand.obsidian.uiColor.setFill()
+                path.fill()
+            }
+        }()
 
         nonisolated func mapView(_ mapView: MLNMapView, didChange mode: MLNUserTrackingMode, animated: Bool) {
             let follows = mode != .none
@@ -144,6 +192,31 @@ extension CLLocationCoordinate2D {
     }
 }
 
+extension Coordinate {
+    init(_ place: CLLocationCoordinate2D) {
+        self.init(latitude: place.latitude, longitude: place.longitude)
+    }
+}
+
+extension MLNCoordinateBounds {
+    /// Around all places, and never closer than a few streets. Nil without any.
+    init?(_ places: [Coordinate]) {
+        guard let first = places.first else { return nil }
+        var (south, north) = (first.latitude - 0.001, first.latitude + 0.001)
+        var (west, east) = (first.longitude - 0.001, first.longitude + 0.001)
+        for place in places {
+            south = min(south, place.latitude)
+            north = max(north, place.latitude)
+            west = min(west, place.longitude)
+            east = max(east, place.longitude)
+        }
+        self.init(
+            sw: CLLocationCoordinate2D(latitude: south, longitude: west),
+            ne: CLLocationCoordinate2D(latitude: north, longitude: east)
+        )
+    }
+}
+
 extension MLNStyle {
     func draw(_ lines: [[Coordinate]], in source: String) {
         let shape = MLNMultiPolyline(polylines: lines.map { line in
@@ -153,9 +226,13 @@ extension MLNStyle {
         (self.source(withIdentifier: source) as? MLNShapeSource)?.shape = shape
     }
 
-    func draw(_ place: Coordinate, in source: String) {
-        let shape = MLNPointFeature()
-        shape.coordinate = CLLocationCoordinate2D(place)
+    /// Nil removes it.
+    func draw(_ place: Coordinate?, in source: String) {
+        let shape = place.map { place in
+            let shape = MLNPointFeature()
+            shape.coordinate = CLLocationCoordinate2D(place)
+            return shape
+        }
         (self.source(withIdentifier: source) as? MLNShapeSource)?.shape = shape
     }
 }
@@ -206,9 +283,14 @@ extension MapLayer {
     }
 
     /// A style of the MapLibre style specification, as JSON.
-    func style(isDark: Bool) -> String {
+    func style(isDark: Bool, accent: AccentPalette) -> String {
         let colors = Theme.current.map
+        let obsidian = Theme.current.brand.obsidian
         func hex(_ token: Theme.ColorToken) -> String { String(format: "#%06X", token.light) }
+        let sources = [
+            "guide", "runs", "lifts", "start", "finish", "waypoints", "pin", "cursor", "drawing",
+        ].map { #""\#($0)": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }"# }
+            .joined(separator: ",\n")
         // Turns the light tiles dark: inverted, with the hues turned back and a blue tint. The values come closest
         // to the colour filter of Android. Satellite pictures stay as they are.
         let isFiltered = isDark && self != .satellite
@@ -220,10 +302,7 @@ extension MapLayer {
           "version": 8,
           "sources": {
             "tiles": \(tileSource),
-            "runs": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } },
-            "lifts": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } },
-            "start": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } },
-            "finish": { "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } }
+            \(sources)
           },
           "layers": [
             {
@@ -236,6 +315,27 @@ extension MapLayer {
               "paint": { "background-color": "#0080FF", "background-opacity": \(isFiltered ? 0.11 : 0) }
             },
             {
+              "id": "guide-edges", "type": "line", "source": "guide",
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { "line-color": "\(hex(obsidian))", "line-opacity": 0.55, "line-width": 7 }
+            },
+            {
+              "id": "guide", "type": "line", "source": "guide",
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { "line-color": "#FFFFFF", "line-opacity": 0.92, "line-width": 5 }
+            },
+            {
+              "id": "guide-dashes", "type": "line", "source": "guide",
+              "paint": { "line-color": "\(accent.onLight.hex)", "line-width": 2.5, "line-dasharray": [2.4, 2.4] }
+            },
+            {
+              "id": "guide-arrows", "type": "symbol", "source": "guide",
+              "layout": {
+                "symbol-placement": "line", "symbol-spacing": 90, "icon-image": "arrow",
+                "icon-allow-overlap": true, "icon-ignore-placement": true
+              }
+            },
+            {
               "id": "lifts", "type": "line", "source": "lifts",
               "layout": { "line-cap": "round" },
               "paint": { "line-color": "#64748B", "line-width": 3, "line-dasharray": [2, 2] }
@@ -243,12 +343,12 @@ extension MapLayer {
             {
               "id": "run-edges", "type": "line", "source": "runs",
               "layout": { "line-cap": "round", "line-join": "round" },
-              "paint": { "line-color": "\(hex(colors.liveDot))", "line-width": 8 }
+              "paint": { "line-color": "\(hex(obsidian))", "line-opacity": 0.72, "line-width": 7 }
             },
             {
               "id": "runs", "type": "line", "source": "runs",
               "layout": { "line-cap": "round", "line-join": "round" },
-              "paint": { "line-color": "\(hex(colors.routeCore))", "line-width": 3 }
+              "paint": { "line-color": "\(accent.vivid.hex)", "line-width": 4 }
             },
             {
               "id": "finish", "type": "circle", "source": "finish",
@@ -262,6 +362,36 @@ extension MapLayer {
               "paint": {
                 "circle-radius": 7, "circle-color": "\(hex(colors.start))",
                 "circle-stroke-width": 2.5, "circle-stroke-color": "#FFFFFF"
+              }
+            },
+            {
+              "id": "drawing", "type": "line", "source": "drawing",
+              "layout": { "line-cap": "round", "line-join": "round" },
+              "paint": { "line-color": "\(accent.onLight.hex)", "line-width": 4 }
+            },
+            {
+              "id": "waypoints", "type": "circle", "source": "waypoints",
+              "paint": {
+                "circle-radius": ["case", ["to-boolean", ["get", "large"]], 13, 8.5],
+                "circle-color": [
+                  "match", ["get", "role"], "start", "\(hex(colors.start))", "finish", "\(hex(colors.finish))",
+                  "\(accent.onLight.hex)"
+                ],
+                "circle-stroke-width": 2.5, "circle-stroke-color": "#FFFFFF"
+              }
+            },
+            {
+              "id": "pin", "type": "circle", "source": "pin",
+              "paint": {
+                "circle-radius": 11, "circle-color": "\(accent.vivid.hex)",
+                "circle-stroke-width": 3, "circle-stroke-color": "#FFFFFF"
+              }
+            },
+            {
+              "id": "cursor", "type": "circle", "source": "cursor",
+              "paint": {
+                "circle-radius": 8, "circle-color": "\(hex(obsidian))",
+                "circle-stroke-width": 3, "circle-stroke-color": "#FFFFFF"
               }
             }
           ]
