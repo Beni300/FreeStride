@@ -1,16 +1,29 @@
 package com.example.freestride
 
 import com.example.freestride.data.model.SportType
+import com.example.freestride.ui.planner.parseNumber
+import com.example.freestride.util.ElevationSummary
+import com.example.freestride.util.HttpFetch
 import com.example.freestride.util.HttpReply
 import com.example.freestride.util.LatLon
 import com.example.freestride.util.LegKind
+import com.example.freestride.util.LoopPlanning
+import com.example.freestride.util.LoopTarget
+import com.example.freestride.util.PlaceSearch
 import com.example.freestride.util.PolylineEncoder
+import com.example.freestride.util.RouteAlternative
 import com.example.freestride.util.RouteCodec
 import com.example.freestride.util.RouteGpx
 import com.example.freestride.util.RouteLeg
 import com.example.freestride.util.RoutePlanning
+import com.example.freestride.util.RoutePreferences
 import com.example.freestride.util.RouteServices
+import com.example.freestride.util.SurfaceMix
+import com.example.freestride.util.SurfacePreference
+import com.example.freestride.util.SurfaceType
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,45 +37,215 @@ class RoutePlanningTest {
     private val c = 48.02 to 2.01
     private val noTiles: suspend (String) -> IntArray = { throw IOException("offline") }
 
-    /** Answers like the routing server: 400 if a stop is [badLat], else one dog-leg per pair of stops. */
-    private fun fakeServer(urls: MutableList<String>, badLat: String? = null): suspend (String) -> HttpReply = { url ->
-        urls += url
-        val stops = url.substringAfter("driving/").substringBefore('?').split(';')
-        if (badLat != null && stops.any { it.endsWith(",$badLat") }) {
-            HttpReply(400, """{"code":"NoSegment"}""")
-        } else {
-            val points = stops.map { s -> s.split(',').let { it[1].toDouble() to it[0].toDouble() } }
-            val legs = points.zipWithNext { p, q ->
-                val mid = (p.first + q.first) / 2 to p.second + 0.001
-                val g = listOf(listOf(p, mid), listOf(mid, q), listOf(q, q))
-                    .joinToString(",") { """{"geometry":"${PolylineEncoder.encode(it).replace("\\", "\\\\")}"}""" }
-                """{"steps":[$g]}"""
-            }
-            HttpReply(200, """{"code":"Ok","routes":[{"legs":[${legs.joinToString(",")}]}]}""")
+    private val walk = RouteServices.costing(SportType.WALK, RoutePreferences())
+    private val ride = RouteServices.costing(SportType.RIDE, RoutePreferences())
+
+    /** Answers like the routing server: 400 if a stop is at [badLat], else one dog-leg per pair of stops. */
+    private fun fakeServer(bodies: MutableList<JSONObject>, badLat: Double? = null, alternates: Int = 0): HttpFetch = { _, body ->
+        val request = JSONObject(body!!).also { bodies += it }
+        val stops = request.getJSONArray("locations").let { all ->
+            List(all.length()) { all.getJSONObject(it).getDouble("lat") to all.getJSONObject(it).getDouble("lon") }
+        }
+        fun trip(bend: Double) = JSONObject().put(
+            "legs",
+            JSONArray(stops.zipWithNext { p, q ->
+                val mid = (p.first + q.first) / 2 to p.second + bend
+                JSONObject().put("shape", PolylineEncoder.encode(listOf(p, mid, q), factor = 1e6))
+            })
+        )
+        when {
+            stops.size > 10 -> HttpReply(400, """{"error_code":150}""")
+            stops.any { it.first == badLat } -> HttpReply(400, """{"error_code":171}""")
+            else -> HttpReply(
+                200,
+                JSONObject().put("trip", trip(0.001))
+                    .put("alternates", JSONArray(List(alternates) { JSONObject().put("trip", trip(0.002 * (it + 1))) }))
+                    .toString()
+            )
         }
     }
 
     @Test
     fun snapsEachLegAndAnswersRepeatsFromTheCache() = runBlocking {
-        val urls = mutableListOf<String>()
-        val services = RouteServices(0L, noTiles, fakeServer(urls))
-        val legs = services.route(SportType.RUN, listOf(a, b, c))
+        val bodies = mutableListOf<JSONObject>()
+        val services = RouteServices(0L, noTiles, fakeServer(bodies))
+        val legs = services.route(walk, listOf(a, b, c))
         assertEquals(listOf(LegKind.SNAPPED, LegKind.SNAPPED), legs.map { it.kind })
-        assertEquals(3, legs[0].points.size)
-        assertEquals(legs, services.route(SportType.HIKE, listOf(a, b, c)))
-        assertEquals("walking sports share one profile", 1, urls.size)
-        services.route(SportType.RIDE, listOf(a, b))
-        assertTrue(urls.last().contains("routed-bike"))
+        assertEquals(listOf(a, 48.005 to 2.001, b), legs[0].points)
+        assertEquals(legs, services.route(RouteServices.costing(SportType.RUN, RoutePreferences()), listOf(a, b, c)))
+        assertEquals("running and walking share their paths", 1, bodies.size)
+        services.route(ride, listOf(a, b))
+        assertEquals("bicycle", bodies.last().getString("costing"))
+    }
+
+    @Test
+    fun everyOfferedPreferenceAsksForOtherPaths() {
+        for (sport in listOf(SportType.RUN, SportType.HIKE, SportType.RIDE)) {
+            val offered = RouteServices.surfaceChoices(sport, isLoop = false).flatMap { surface ->
+                listOf(false, true).filter { !it || RouteServices.canAvoidBusyRoads(sport, surface) }
+                    .map { RouteServices.costing(sport, RoutePreferences(surface, it)) }
+            }
+            assertEquals("no switch without an effect for $sport", offered.size, offered.distinct().size)
+        }
+        val request = RouteServices.routeRequest(RouteServices.costing(SportType.RIDE, RoutePreferences(SurfacePreference.PAVED_PATH)), listOf(a, b))
+        val options = request.getJSONObject("costing_options").getJSONObject("bicycle")
+        assertEquals("Road", options.getString("bicycle_type"))
+        assertEquals(0.0, options.getDouble("use_roads"), 0.0)
+    }
+
+    @Test
+    fun offersTheOtherWaysBetweenTwoStops() = runBlocking {
+        val services = RouteServices(0L, noTiles, fakeServer(mutableListOf(), alternates = 2))
+        val best = services.route(walk, listOf(a, b)).single()
+        val ways = services.alternatives(walk, a, b)
+        assertEquals(best, ways.first())
+        assertEquals("the same way is not offered twice", 3, ways.distinct().size)
+        assertEquals(emptyList<RouteLeg>(), services.alternatives(ride, a, b))
+    }
+
+    @Test
+    fun addsUpSurfacesAndBusyRoads() = runBlocking {
+        val line = listOf(a, b, 48.03 to 2.0)
+        val reply = JSONObject().put("shape", PolylineEncoder.encode(line, factor = 1e6)).put(
+            "edges",
+            JSONArray(
+                """[{"surface":"paved_smooth","use":"road","road_class":"primary","begin_shape_index":0,"end_shape_index":1},
+                    {"surface":"compacted","use":"track","road_class":"service_other","begin_shape_index":1,"end_shape_index":2}]"""
+            )
+        ).toString()
+        var requests = 0
+        val services = RouteServices(0L, noTiles) { _, _ -> requests++; HttpReply(200, reply) }
+        val mix = services.surfaceMix(walk, line)!!
+        assertEquals(1_112.0, mix.meters.getValue(SurfaceType.PAVED_ROAD), 2.0)
+        assertEquals(2_224.0, mix.meters.getValue(SurfaceType.GRAVEL), 3.0)
+        assertEquals(mix.meters.getValue(SurfaceType.PAVED_ROAD), mix.busyMeters, 0.01)
+        services.surfaceMix(walk, line)
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun loopsAreClosedAndTouchTheStart() {
+        val ring = LoopPlanning.circle(a, 90, 10_000.0)
+        assertEquals(6, ring.size)
+        assertEquals(a, ring.first())
+        assertEquals(a, ring.last())
+        assertTrue("the loop lies east of the start", ring.drop(1).dropLast(1).all { it.second > a.second })
+        val fine = LoopPlanning.circle(a, 90, 10_000.0, count = 200)
+        assertEquals(10_000.0, RoutePlanning.cumulativeMeters(fine).last(), 20.0)
+        assertTrue("no longitude past 180", LoopPlanning.circle(0.0 to 179.99, 90, 60_000.0).all { it.second in -180.0..180.0 })
+    }
+
+    @Test
+    fun deadEndsAreCutOffTheLoop() {
+        fun leg(vararg points: LatLon) = RouteLeg(points.toList(), LegKind.SNAPPED)
+        val via = 48.0 to 2.05
+        val d = 48.01 to 2.05
+        val trimmed = LoopPlanning.trimSpurs(listOf(leg(a, b, d, via), leg(via, d, c), leg(c, a)))
+        assertEquals(listOf(listOf(a, b, d), listOf(d, c), listOf(c, a)), trimmed.map { it.points })
+        assertEquals("a whole leg can be a dead end", listOf(listOf(a, b), listOf(b, c)), LoopPlanning.trimSpurs(listOf(leg(a, b), leg(b, d), leg(d, b, c))).map { it.points })
+        // The way in passes the via, turns around a small block behind it, and comes back past the via without a point there
+        val (e, f, g) = listOf(48.0101 to 2.0501, 48.0112 to 2.0501, 48.0112 to 2.0512)
+        val between = 48.01005 to 2.05005
+        val withTurn = LoopPlanning.trimSpurs(listOf(leg(a, b, d, between), leg(between, e, f, g, e, d, c), leg(c, a)))
+        assertEquals(listOf(listOf(a, b, d), listOf(d, c), listOf(c, a)), withTurn.map { it.points })
+        assertEquals(1.0, LoopPlanning.repeatedShare(listOf(a, b, a)), 1e-9)
+        assertEquals(0.0, LoopPlanning.repeatedShare(listOf(a, b, c, a)), 1e-9)
+    }
+
+    @Test
+    fun aLoopOfTheWrongLengthIsCorrectedOnce() = runBlocking {
+        val bodies = mutableListOf<JSONObject>()
+        val services = RouteServices(0L, noTiles) { _, body ->
+            val stops = JSONObject(body!!).also { bodies += it }.getJSONArray("locations")
+                .let { all -> List(all.length()) { all.getJSONObject(it).getDouble("lat") to all.getJSONObject(it).getDouble("lon") } }
+            // Straight lines, so every loop is shorter than the usual detour expects
+            val legs = stops.zipWithNext { p, q -> JSONObject().put("shape", PolylineEncoder.encode(listOf(p, q), factor = 1e6)) }
+            HttpReply(200, JSONObject().put("trip", JSONObject().put("legs", JSONArray(legs))).toString())
+        }
+        val loop = services.loop(walk, a, 0, 10_000.0)!!
+        assertEquals(10_000.0, loop.sumOf { RoutePlanning.cumulativeMeters(it.points).last() }, 100.0)
+        assertEquals(2, bodies.size)
+        val locations = bodies[0].getJSONArray("locations")
+        assertEquals("break_through", locations.getJSONObject(1).getString("type"))
+        assertTrue(!locations.getJSONObject(0).has("type"))
+        assertNull(RouteServices(0L, noTiles) { _, _ -> throw IOException("offline") }.loop(walk, a, 0, 10_000.0))
+        assertEquals(emptyList<RouteLeg>(), RouteServices(0L, noTiles) { _, _ -> HttpReply(400, """{"error_code":171}""") }.loop(walk, a, 0, 10_000.0))
+    }
+
+    @Test
+    fun theNextHeadingLearnsFromMeasuredClimbs() {
+        val forecast = LoopPlanning.forecastCircles(a, 10_000.0).keys.associateWith { it * 1.0 } // 0 to 330 m
+        assertEquals("no target tries all sides", 0, LoopPlanning.nextHeading(emptySet(), null, null, emptyMap()))
+        assertEquals(330, LoopPlanning.nextHeading(emptySet(), 900.0, forecast, emptyMap()))
+        assertEquals("only half of the forecast came true", 210, LoopPlanning.nextHeading(setOf(300), 100.0, forecast, mapOf(300 to 150.0)))
+    }
+
+    @Test
+    fun loopsAreRankedByWhatWasAskedFor() {
+        fun loop(meters: Double, climb: Double, trail: Double) = RouteAlternative(
+            listOf(a, b, a), listOf(RouteLeg(listOf(a, 48.0 + meters / 111_195.0 to 2.0), LegKind.SNAPPED)),
+            ElevationSummary(climb, climb), SurfaceMix(mapOf(SurfaceType.TRAIL to trail * meters))
+        )
+        val flat = loop(10_000.0, 20.0, 0.1)
+        val hilly = loop(9_500.0, 300.0, 0.2)
+        val trail = loop(10_800.0, 100.0, 0.9)
+        val tooLong = loop(20_000.0, 300.0, 1.0)
+        val all = listOf(tooLong, trail, hilly, flat)
+        assertEquals(listOf(flat, hilly, trail, tooLong), LoopPlanning.rank(all, LoopTarget(10_000.0), SurfacePreference.MIXED))
+        assertEquals(hilly, LoopPlanning.rank(all, LoopTarget(10_000.0, 320.0), SurfacePreference.MIXED).first())
+        assertEquals(trail, LoopPlanning.rank(all, LoopTarget(10_000.0), SurfacePreference.TRAIL).first())
+    }
+
+    @Test
+    fun numbersAreReadInEveryScript() {
+        assertEquals(listOf(12.5, 12.5, 12.5, 7.0), listOf("12.5", "12,5", "\u0661\u0662\u066b\u0665", " 7 ").map { parseNumber(it) })
+        assertEquals(listOf(null, null, null, null), listOf("", "-3", "abc", "1.2.3").map { parseNumber(it) })
+    }
+
+    @Test
+    fun aBusyServerIsNotMistakenForAMissingPath() = runBlocking {
+        val services = RouteServices(0L, noTiles) { _, _ -> HttpReply(429, """{"error":"slow down"}""") }
+        assertEquals(LegKind.OFFLINE, services.route(walk, listOf(a, b)).single().kind)
+    }
+
+    @Test
+    fun readsPlacesAndMergesDuplicates() {
+        fun place(lat: Double, info: String) = """{"geometry":{"coordinates":[2.37,$lat]},"properties":{$info}}"""
+        val station = """"name":"Gare de Lyon","city":"Paris","state":"Ile-de-France","country":"France""""
+        val body = """{"features":[${place(48.844, station)},${place(48.845, station)},
+            ${place(48.8, """"street":"Rue de Lyon","housenumber":"4","city":"Paris","country":"France"""")},${place(1.0, """"country":"France"""")}]}"""
+        val places = PlaceSearch.parse(body)
+        assertEquals(listOf("Gare de Lyon" to "Paris, France", "Rue de Lyon 4" to "Paris, France"), places.map { it.name to it.detail })
+        assertEquals(48.844 to 2.37, places[0].point)
+    }
+
+    @Test
+    fun deletingAndMovingStopsKeepsTheOtherLegs() {
+        val legs = listOf(RouteLeg(listOf(a, b), LegKind.SNAPPED), RouteLeg(listOf(b, c), LegKind.FIXED))
+        val d = 48.03 to 2.0
+        val fresh = { p: LatLon, q: LatLon -> RouteLeg.straight(p, q, LegKind.PENDING) }
+        assertEquals(listOf(fresh(d, b), legs[1]), RoutePlanning.relink(listOf(a, b, c), legs, listOf(d, b, c), fresh))
+        assertEquals(listOf(fresh(a, c)), RoutePlanning.relink(listOf(a, b, c), legs, listOf(a, c), fresh))
+        assertEquals("a drawn line is never split", 1, RoutePlanning.insertIndex(listOf(a, b, c), legs, 48.015 to 2.005))
+        assertEquals(3, RoutePlanning.insertIndex(listOf(a, b, c), legs.map { it.copy(kind = LegKind.FIXED) }, d))
+    }
+
+    @Test
+    fun aSpotOnTheElevationProfileIsFoundOnTheRoute() {
+        val half = RoutePlanning.pointAt(listOf(a, 48.001 to 2.0, b), 0.5)!!
+        assertEquals("by distance, not by point", 48.005, half.first, 1e-6)
+        assertEquals(15.0, RoutePlanning.elevationAt(listOf(0.0, 10.0, 20.0), 0.75), 1e-9)
+        assertEquals(20.0, RoutePlanning.elevationAt(listOf(0.0, 10.0, 20.0), 1.0), 1e-9)
     }
 
     @Test
     fun oneUnreachableStopOnlyStraightensItsOwnLegs() = runBlocking {
-        val services = RouteServices(0L, noTiles, fakeServer(mutableListOf(), badLat = "48.02000"))
+        val services = RouteServices(0L, noTiles, fakeServer(mutableListOf(), badLat = 48.02))
         val d = 48.03 to 2.0
         val e = 48.04 to 2.0
-        val legs = services.route(SportType.RUN, listOf(a, b, c, d, e))
+        val legs = services.route(walk, listOf(a, b, c, d, e))
         assertEquals(
-            listOf(LegKind.SNAPPED, LegKind.STRAIGHT, LegKind.STRAIGHT, LegKind.SNAPPED),
+            listOf(LegKind.SNAPPED, LegKind.NO_PATH, LegKind.NO_PATH, LegKind.SNAPPED),
             legs.map { it.kind }
         )
         assertEquals(listOf(b, c), legs[1].points)
@@ -72,24 +255,24 @@ class RoutePlanningTest {
     fun offlineGivesStraightLinesAndIsNotCached() = runBlocking {
         var online = false
         val server = fakeServer(mutableListOf())
-        val services = RouteServices(0L, noTiles) { if (online) server(it) else throw IOException("offline") }
-        assertEquals(listOf(RouteLeg.straight(a, b, LegKind.OFFLINE)), services.route(SportType.RUN, listOf(a, b)))
+        val services = RouteServices(0L, noTiles) { url, body -> if (online) server(url, body) else throw IOException("offline") }
+        assertEquals(listOf(RouteLeg.straight(a, b, LegKind.OFFLINE)), services.route(walk, listOf(a, b)))
         assertNull(services.elevationProfile(listOf(a, b)))
         online = true
-        assertEquals(LegKind.SNAPPED, services.route(SportType.RUN, listOf(a, b)).single().kind)
+        assertEquals(LegKind.SNAPPED, services.route(walk, listOf(a, b)).single().kind)
     }
 
     @Test
     fun aBrokenReplyFallsBackToStraightLines() = runBlocking {
-        val services = RouteServices(0L, noTiles) { HttpReply(200, "<html>busy</html>") }
-        assertEquals(LegKind.OFFLINE, services.route(SportType.RUN, listOf(a, b)).single().kind)
+        val services = RouteServices(0L, noTiles) { _, _ -> HttpReply(200, "<html>busy</html>") }
+        assertEquals(LegKind.OFFLINE, services.route(walk, listOf(a, b)).single().kind)
         assertNull(services.elevationProfile(listOf(a, b)))
     }
 
     @Test
     fun moreStopsThanOneRequestAllowsKeepEveryLeg() = runBlocking {
         val stops = List(26) { 48.0 + it * 0.01 to 2.0 }
-        val legs = RouteServices(0L, noTiles, fakeServer(mutableListOf())).route(SportType.RUN, stops)
+        val legs = RouteServices(0L, noTiles, fakeServer(mutableListOf())).route(walk, stops)
         assertEquals(25, legs.size)
         assertEquals(stops.last(), legs.last().points.last())
     }
@@ -99,8 +282,10 @@ class RoutePlanningTest {
         val before = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
-            val url = RouteServices.routingUrl("routed-foot", listOf(48.5 to 2.25, -1.0 to -3.5))
-            assertTrue(url, url.contains("/2.25000,48.50000;-3.50000,-1.00000?"))
+            val body = RouteServices.routeRequest(walk, listOf(48.5 to 2.25, -1.0 to -3.5)).toString()
+            assertTrue(body, body.contains("48.5") && body.contains("-3.5"))
+            val url = PlaceSearch.searchUrl("K\u00f6ln Dom", 48.5 to 2.25, "ar")
+            assertTrue(url, url.endsWith("?q=K%C3%B6ln+Dom&limit=10&lang=default&lat=48.50&lon=2.25"))
             assertTrue(RouteGpx.build("x", "RUN", listOf(a, b), listOf(1.5, 2.0)).contains("""lat="48.000000""""))
             assertEquals(listOf(1.5, 2.0), RouteCodec.decodeElevations(RouteCodec.encodeElevations(listOf(1.5, 2.0))))
         } finally {
@@ -174,7 +359,7 @@ class RoutePlanningTest {
         val urls = mutableListOf<String>()
         // Terrarium colours: red * 256 + green + blue / 256 - 32768. Here every tile is 1,234.5 m high.
         val plateau = IntArray(256 * 256) { (0xFF shl 24) or (132 shl 16) or (210 shl 8) or 128 }
-        val services = RouteServices(0L, { urls += it; plateau }) { throw IOException("no routing") }
+        val services = RouteServices(0L, { urls += it; plateau }) { _, _ -> throw IOException("no routing") }
         val heights = services.elevationProfile(listOf(a, b, c))!!
         assertTrue(heights.all { it == 1_234.5 })
         assertEquals(urls.distinct(), urls)

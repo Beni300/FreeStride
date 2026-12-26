@@ -16,7 +16,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         OfflineRegionEntity::class,
         PlannedRouteEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 abstract class FreeStrideDatabase : RoomDatabase() {
@@ -123,6 +123,12 @@ abstract class FreeStrideDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE planned_routes ADD COLUMN settings TEXT")
+            }
+        }
+
         fun getInstance(context: Context): FreeStrideDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -130,7 +136,7 @@ abstract class FreeStrideDatabase : RoomDatabase() {
                     FreeStrideDatabase::class.java,
                     "freestride.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                     .build()
                     .also { INSTANCE = it }
             }

@@ -8,7 +8,10 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-/** [waypoints], [legs] and [elevations] are written and read by `RouteCodec`. */
+/**
+ * [waypoints], [legs], [elevations] and [settings] are written and read by `RouteCodec`.
+ * [settings] is null for imported routes and those saved before version 6.
+ */
 @Entity(tableName = "planned_routes")
 data class PlannedRouteEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -19,7 +22,8 @@ data class PlannedRouteEntity(
     val elevations: String,
     val distanceMeters: Double,
     val elevationGainMeters: Double,
-    val createdAtMillis: Long
+    val createdAtMillis: Long,
+    val settings: String? = null
 )
 
 @Dao

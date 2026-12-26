@@ -50,9 +50,7 @@ import com.example.freestride.ui.record.RecordScreen
 import com.example.freestride.ui.record.RecordViewModel
 import com.example.freestride.ui.stats.StatsScreen
 import com.example.freestride.ui.stats.StatsViewModel
-import com.example.freestride.ui.theme.GlassRenderMode
 import com.example.freestride.ui.theme.LiquidGlassBackdropCache
-import com.example.freestride.ui.theme.LocalGlassRenderMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -131,11 +129,7 @@ private fun FreeStrideNavGraph(
         }
     }
 
-    val contentStatusBarMod = if (LocalGlassRenderMode.current != GlassRenderMode.STANDARD_SOLID) {
-        Modifier.windowInsetsPadding(WindowInsets.statusBars)
-    } else {
-        Modifier
-    }
+    val contentStatusBarMod = Modifier.windowInsetsPadding(WindowInsets.statusBars)
 
     val detailEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> androidx.compose.animation.EnterTransition = {
         slideInVertically(
@@ -327,6 +321,7 @@ private fun FreeStrideNavGraph(
                         routeDao = appContainer.database.plannedRouteDao(),
                         privacyZoneDao = appContainer.database.privacyZoneDao(),
                         services = appContainer.routeServices,
+                        placeSearch = appContainer.placeSearch,
                         userPreferencesRepository = appContainer.userPreferencesRepository,
                         trackingStateHolder = appContainer.trackingStateHolder,
                         guideRoute = appContainer.targetBreadcrumbRoute

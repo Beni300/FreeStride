@@ -4,7 +4,8 @@ import kotlin.math.roundToLong
 
 object PolylineEncoder {
 
-    fun encode(points: List<Pair<Double, Double>>, maxPoints: Int = 500): String {
+    /** [factor] is 1e5 everywhere in the app; the routing server uses 1e6. */
+    fun encode(points: List<Pair<Double, Double>>, maxPoints: Int = 500, factor: Double = 1e5): String {
         if (points.isEmpty()) return ""
         val sampled = decimate(points, maxPoints)
         val result = StringBuilder()
@@ -12,8 +13,8 @@ object PolylineEncoder {
         var prevLng = 0L
 
         for ((lat, lng) in sampled) {
-            val latE5 = (lat * 1e5).roundToLong()
-            val lngE5 = (lng * 1e5).roundToLong()
+            val latE5 = (lat * factor).roundToLong()
+            val lngE5 = (lng * factor).roundToLong()
             encodeValue(latE5 - prevLat, result)
             encodeValue(lngE5 - prevLng, result)
             prevLat = latE5
@@ -22,7 +23,7 @@ object PolylineEncoder {
         return result.toString()
     }
 
-    fun decode(encoded: String): List<Pair<Double, Double>> {
+    fun decode(encoded: String, factor: Double = 1e5): List<Pair<Double, Double>> {
         if (encoded.isEmpty()) return emptyList()
         val points = mutableListOf<Pair<Double, Double>>()
         var index = 0
@@ -38,7 +39,7 @@ object PolylineEncoder {
             lng += lngResult.first
             index = lngResult.second
 
-            points.add(Pair(lat / 1e5, lng / 1e5))
+            points.add(Pair(lat / factor, lng / factor))
         }
         return points
     }

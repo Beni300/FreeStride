@@ -220,20 +220,21 @@ class GoldenFixturesTest {
         if (writing) file.writeText(actual.toString(2) + "\n")
         assertSame(file.path, JSONObject(file.readText()), actual)
     }
+}
 
-    private fun assertSame(path: String, expected: Any, actual: Any) {
-        when (expected) {
-            is JSONObject -> {
-                val keys = expected.keys().asSequence().toSet()
-                assertEquals(path, keys, (actual as JSONObject).keys().asSequence().toSet())
-                keys.forEach { assertSame("$path $it", expected[it], actual[it]) }
-            }
-            is JSONArray -> {
-                assertEquals(path, expected.length(), (actual as JSONArray).length())
-                for (i in 0 until expected.length()) assertSame("$path [$i]", expected[i], actual[i])
-            }
-            is Number -> assertEquals(path, expected.toDouble(), (actual as Number).toDouble(), 1e-9 * maxOf(1.0, abs(expected.toDouble())))
-            else -> assertEquals(path, expected, actual)
+/** Compares JSON values, and numbers with room for the last digit. */
+internal fun assertSame(path: String, expected: Any, actual: Any) {
+    when (expected) {
+        is JSONObject -> {
+            val keys = expected.keys().asSequence().toSet()
+            assertEquals(path, keys, (actual as JSONObject).keys().asSequence().toSet())
+            keys.forEach { assertSame("$path $it", expected[it], actual[it]) }
         }
+        is JSONArray -> {
+            assertEquals(path, expected.length(), (actual as JSONArray).length())
+            for (i in 0 until expected.length()) assertSame("$path [$i]", expected[i], actual[i])
+        }
+        is Number -> assertEquals(path, expected.toDouble(), (actual as Number).toDouble(), 1e-9 * maxOf(1.0, abs(expected.toDouble())))
+        else -> assertEquals(path, expected, actual)
     }
 }

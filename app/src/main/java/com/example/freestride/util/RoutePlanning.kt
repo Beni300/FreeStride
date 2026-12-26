@@ -1,7 +1,9 @@
 package com.example.freestride.util
 
 import com.example.freestride.data.model.SportType
+import org.json.JSONObject
 import java.util.Locale
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 typealias LatLon = Pair<Double, Double>
@@ -9,7 +11,8 @@ typealias LatLon = Pair<Double, Double>
 enum class LegKind(val code: Char) {
     PENDING('P'), // straight for now, waiting for the routing service
     SNAPPED('S'),
-    STRAIGHT('L'), // straight on purpose: snapping is off, or there is no path nearby
+    STRAIGHT('L'), // straight on purpose: snapping is off
+    NO_PATH('N'), // straight because this sport and these preferences have no path here
     OFFLINE('O'), // straight because the routing service could not be reached; worth a retry
     FIXED('F') // imported geometry, never re-routed
 }
@@ -97,8 +100,45 @@ object RoutePlanning {
         }
     }
 
-    fun elevationGainMeters(elevations: List<Double>): Double =
-        WorkoutMetricsCalculator.calculateElevationSummary(elevations, ELEVATION_HYSTERESIS_METERS).gainMeters
+    fun elevationGainMeters(elevations: List<Double>): Double = climbing(elevations).gainMeters
+
+    fun climbing(elevations: List<Double>): ElevationSummary =
+        WorkoutMetricsCalculator.calculateElevationSummary(elevations, ELEVATION_HYSTERESIS_METERS)
+
+    /** The place at [fraction] (0 to 1) of the way along [points]. */
+    fun pointAt(points: List<LatLon>, fraction: Double): LatLon? {
+        if (points.size < 2) return points.firstOrNull()
+        val along = cumulativeMeters(points)
+        val at = along.last() * fraction.coerceIn(0.0, 1.0)
+        return interpolate(along, DoubleArray(points.size) { points[it].first }, at) to
+            interpolate(along, DoubleArray(points.size) { points[it].second }, at)
+    }
+
+    /** Height at [fraction] of the way along evenly spaced [elevations]. */
+    fun elevationAt(elevations: List<Double>, fraction: Double): Double {
+        val at = fraction.coerceIn(0.0, 1.0) * elevations.lastIndex
+        val i = floor(at).toInt().coerceAtMost(elevations.lastIndex)
+        val next = (i + 1).coerceAtMost(elevations.lastIndex)
+        return elevations[i] + (elevations[next] - elevations[i]) * (at - i)
+    }
+
+    /** Legs for [new] stops: a leg whose two ends did not change keeps its path, the rest come from [newLeg]. */
+    fun relink(old: List<LatLon>, legs: List<RouteLeg>, new: List<LatLon>, newLeg: (LatLon, LatLon) -> RouteLeg): List<RouteLeg> {
+        val spare = old.zipWithNext().zip(legs).toMutableList()
+        return new.zipWithNext { from, to ->
+            val i = spare.indexOfFirst { it.first == from to to }
+            if (i >= 0) spare.removeAt(i).second else newLeg(from, to)
+        }
+    }
+
+    /** Where a new stop adds the least detour. Never inside an imported or drawn line, which it would replace. */
+    fun insertIndex(waypoints: List<LatLon>, legs: List<RouteLeg>, stop: LatLon): Int {
+        fun meters(a: LatLon, b: LatLon) = WorkoutMetricsCalculator.haversineMeters(a.first, a.second, b.first, b.second)
+        val leg = legs.indices.filter { legs[it].kind != LegKind.FIXED }.minByOrNull { i ->
+            meters(waypoints[i], stop) + meters(stop, waypoints[i + 1]) - meters(waypoints[i], waypoints[i + 1])
+        } ?: return waypoints.size
+        return leg + 1
+    }
 
     /** Flat-ground time plus climbing time (Naismith's rule, with speeds per sport). */
     fun estimateDurationMillis(sport: SportType, distanceMeters: Double, gainMeters: Double): Long {
@@ -128,4 +168,22 @@ object RouteCodec {
         elevations.joinToString(",") { String.format(Locale.US, "%.1f", it) }
 
     fun decodeElevations(text: String): List<Double> = text.split(",").mapNotNull { it.toDoubleOrNull() }
+
+    fun encodeSettings(preferences: RoutePreferences, loop: LoopTarget?): String = JSONObject()
+        .put("surface", preferences.surface.name)
+        .put("avoidBusyRoads", preferences.avoidBusyRoads)
+        .apply {
+            if (loop != null) put("loopMeters", loop.distanceMeters)
+            if (loop?.climbMeters != null) put("climbMeters", loop.climbMeters)
+        }
+        .toString()
+
+    /** Null and unreadable [text] mean the defaults: routes saved before version 6 have none. */
+    fun decodeSettings(text: String?): Pair<RoutePreferences, LoopTarget?> {
+        val json = runCatching { JSONObject(text!!) }.getOrNull() ?: return RoutePreferences() to null
+        val surface = SurfacePreference.entries.firstOrNull { it.name == json.optString("surface") } ?: SurfacePreference.MIXED
+        val loopMeters = json.optDouble("loopMeters")
+        val loop = if (loopMeters > 0.0) LoopTarget(loopMeters, json.optDouble("climbMeters").takeIf { it >= 0.0 }) else null
+        return RoutePreferences(surface, json.optBoolean("avoidBusyRoads")) to loop
+    }
 }

@@ -4,6 +4,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.drawable.GradientDrawable
 import android.view.MotionEvent
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,17 +67,26 @@ import com.example.freestride.ui.theme.LocalGlassRenderMode
 import com.example.freestride.ui.theme.StartGreen
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.tileprovider.tilesource.TileSourcePolicy
 import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
+import org.osmdroid.util.PointReducer
+import org.osmdroid.util.TileSystem
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.Overlay
 import org.osmdroid.views.overlay.Polyline
+import org.osmdroid.views.overlay.milestones.MilestoneManager
+import org.osmdroid.views.overlay.milestones.MilestonePathDisplayer
+import org.osmdroid.views.overlay.milestones.MilestonePixelDistanceLister
 
 val MeaningfulTilePolicy = TileSourcePolicy(
     2,
@@ -208,6 +220,67 @@ private fun routeLine(mapView: MapView, color: Color, widthPx: Float) = Polyline
     outlinePaint.isAntiAlias = true
 }
 
+/** Arrow heads along a line that show which way it runs. */
+private fun directionArrows(color: Color, sizePx: Float): MilestoneManager {
+    val arrow = Path().apply {
+        moveTo(sizePx, 0f)
+        lineTo(-sizePx * 0.7f, -sizePx * 0.8f)
+        lineTo(-sizePx * 0.7f, sizePx * 0.8f)
+        close()
+    }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color.toArgb() }
+    return MilestoneManager(MilestonePixelDistanceLister(90.0, 260.0), MilestonePathDisplayer(0.0, true, arrow, paint))
+}
+
+/** One finger draws [line]; a second finger drops it and leaves the touch to the map. */
+private class DrawingOverlay(
+    private val line: Polyline,
+    private val onDrawn: (List<Pair<Double, Double>>) -> Unit
+) : Overlay() {
+    private val points = ArrayList<GeoPoint>()
+    private var isDrawing = false
+
+    override fun onTouchEvent(event: MotionEvent, map: MapView): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                points.clear()
+                isDrawing = true
+                add(event, map)
+            }
+            MotionEvent.ACTION_MOVE -> if (isDrawing) add(event, map)
+            MotionEvent.ACTION_UP -> if (isDrawing) {
+                // Thinning measures from the line between both ends, which a closed loop does not have
+                if (points.size > 2 && points.first() == points.last()) points.removeAt(points.lastIndex)
+                // Drops points that are less than about 2 px off the line
+                val tolerance = 2 * TileSystem.GroundResolution(map.mapCenter.latitude, map.zoomLevelDouble) / METERS_PER_DEGREE
+                val thinned = if (points.size > 2) PointReducer.reduceWithTolerance(points, tolerance) else points
+                val drawn = thinned.map { it.latitude to it.longitude }
+                reset(map)
+                if (drawn.distinct().size >= 2) onDrawn(drawn)
+                return true
+            }
+            else -> reset(map)
+        }
+        return isDrawing
+    }
+
+    private fun add(event: MotionEvent, map: MapView) {
+        val at = map.projection.fromPixels(event.x.toInt(), event.y.toInt())
+        points.add(GeoPoint(at.latitude, at.longitude))
+        line.setPoints(points)
+        map.invalidate()
+    }
+
+    private fun reset(map: MapView) {
+        isDrawing = false
+        points.clear()
+        line.setPoints(points)
+        map.invalidate()
+    }
+}
+
+private const val METERS_PER_DEGREE = 111_195.0
+
 @Composable
 fun OsmMapView(
     routePoints: List<Pair<Double, Double>>,
@@ -222,9 +295,20 @@ fun OsmMapView(
     recenterTrigger: Int = 0,
     claimTouches: Boolean = false,
     fitTargetTrigger: Int = 0,
+    /** Pixels at the top and bottom that panels cover when the target route is fitted. */
+    fitCovered: () -> Pair<Int, Int> = { 0 to 0 },
     waypoints: List<Pair<Double, Double>> = emptyList(),
     onMapTap: ((Double, Double) -> Unit)? = null,
-    onWaypointMoved: (Int, Double, Double) -> Unit = { _, _, _ -> }
+    onWaypointMoved: (Int, Double, Double) -> Unit = { _, _, _ -> },
+    onWaypointTap: (Int) -> Unit = {},
+    selectedWaypoint: Int? = null,
+    /** A place to show; the camera goes there each time it changes. */
+    pin: Pair<Double, Double>? = null,
+    /** A spot on the route that follows a finger, so it is read outside of composition. */
+    cursor: () -> Pair<Double, Double>? = { null },
+    /** While set, one finger draws a line and two fingers move the map. */
+    onDrawn: ((List<Pair<Double, Double>>) -> Unit)? = null,
+    onCameraMoved: (Double, Double) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -233,6 +317,10 @@ fun OsmMapView(
     val latestTrigger by rememberUpdatedState(recenterTrigger)
     val latestOnMapTap by rememberUpdatedState(onMapTap)
     val latestOnWaypointMoved by rememberUpdatedState(onWaypointMoved)
+    val latestOnWaypointTap by rememberUpdatedState(onWaypointTap)
+    val latestOnDrawn by rememberUpdatedState(onDrawn)
+    val latestOnCameraMoved by rememberUpdatedState(onCameraMoved)
+    val latestCursor by rememberUpdatedState(cursor)
     val accent = LocalAccent.current
 
     // Keep map tiles and route geometry strictly LTR even in RTL locales
@@ -283,6 +371,8 @@ fun OsmMapView(
                 routeLine(mapView, Color.White.copy(alpha = 0.92f), 12f),
                 routeLine(mapView, accent.onLight, 6f).apply {
                     outlinePaint.pathEffect = DashPathEffect(floatArrayOf(16f, 16f), 0f)
+                    // Mutable: the map empties this list when it closes
+                    setMilestoneManagers(mutableListOf(directionArrows(Color.White, 17f), directionArrows(BrandObsidian, 12f)))
                 }
             )
         }
@@ -300,15 +390,24 @@ fun OsmMapView(
         }
 
         // Kept across updates so a drag in progress survives a redraw
-        val waypointMarkers = remember(mapView, waypoints, accent) {
-            val isLoop = waypoints.size > 2 && waypoints.first() == waypoints.last()
-            (if (isLoop) waypoints.dropLast(1) else waypoints).mapIndexed { index, point ->
+        val waypointMarkers = remember(mapView, waypoints, selectedWaypoint, accent) {
+            // A loop or an out-and-back passes the same point twice, which needs only one marker
+            waypoints.distinct().map { point ->
+                val index = waypoints.indexOf(point)
+                val color = when {
+                    index == 0 -> StartGreen
+                    index == waypoints.lastIndex -> FinishCoral
+                    else -> accent.onLight
+                }
                 Marker(mapView).apply {
                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                     position = GeoPoint(point.first, point.second)
-                    icon = createDotDrawable(context, if (index == 0) StartGreen.toArgb() else accent.onLight.toArgb(), sizeDp = 22)
+                    icon = createDotDrawable(context, color.toArgb(), sizeDp = if (index == selectedWaypoint) 32 else 22)
                     setInfoWindow(null)
-                    setOnMarkerClickListener { _, _ -> true }
+                    setOnMarkerClickListener { _, _ ->
+                        latestOnWaypointTap(index)
+                        true
+                    }
                     isDraggable = true
                     setOnMarkerDragListener(object : Marker.OnMarkerDragListener {
                         override fun onMarkerDragStart(marker: Marker) = Unit
@@ -318,6 +417,41 @@ fun OsmMapView(
                     })
                 }
             }
+        }
+
+        val dot = { color: Color, sizeDp: Int ->
+            Marker(mapView).apply {
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                icon = createDotDrawable(context, color.toArgb(), sizeDp = sizeDp)
+                setInfoWindow(null)
+            }
+        }
+        val guideStartMarker = remember(mapView) { dot(StartGreen, 16) }
+        val guideFinishMarker = remember(mapView) { dot(FinishCoral, 16) }
+        val pinMarker = remember(mapView, accent) { dot(accent.vivid, 28) }
+        val cursorMarker = remember(mapView, accent) { dot(BrandObsidian, 20).apply { isEnabled = false } }
+        val drawingLine = remember(mapView, accent) { routeLine(mapView, accent.onLight, 10f) }
+        val drawingOverlay = remember(mapView, drawingLine) { DrawingOverlay(drawingLine) { latestOnDrawn?.invoke(it) } }
+
+        // Moved without a full update, which would rebuild every overlay on each step of the finger
+        LaunchedEffect(mapView, cursorMarker) {
+            snapshotFlow { latestCursor() }.collect { at ->
+                cursorMarker.isEnabled = at != null
+                if (at != null) cursorMarker.position = GeoPoint(at.first, at.second)
+                mapView.invalidate()
+            }
+        }
+        DisposableEffect(mapView) {
+            val listener = object : MapListener {
+                override fun onScroll(event: ScrollEvent?) = report()
+                override fun onZoom(event: ZoomEvent?) = report()
+                private fun report(): Boolean {
+                    latestOnCameraMoved(mapView.mapCenter.latitude, mapView.mapCenter.longitude)
+                    return false
+                }
+            }
+            mapView.addMapListener(listener)
+            onDispose { mapView.removeMapListener(listener) }
         }
 
         val startMarker = remember(mapView) {
@@ -354,6 +488,7 @@ fun OsmMapView(
                 var lastRecenterTrigger = recenterTrigger
                 var lastRouteSize = -1
                 var lastFitTargetTrigger = 0
+                var lastPin = pin
                 var lastLines: List<Any> = emptyList()
                 var lastMapLayer: MapLayer? = mapLayer
             }
@@ -399,6 +534,13 @@ fun OsmMapView(
                         it.setPoints(targetGeoPoints)
                         map.overlays.add(it)
                     }
+                    // The planner's own points already mark the ends
+                    if (waypoints.isEmpty()) {
+                        guideStartMarker.position = targetGeoPoints.first()
+                        guideFinishMarker.position = targetGeoPoints.last()
+                        if (targetGeoPoints.first() != targetGeoPoints.last()) map.overlays.add(guideFinishMarker)
+                        map.overlays.add(guideStartMarker)
+                    }
                 }
 
                 // Dimmed dashed ski lift segments
@@ -440,19 +582,39 @@ fun OsmMapView(
                 // Above the lines, which would otherwise swallow taps, and below the draggable waypoints
                 if (onMapTap != null) map.overlays.add(tapOverlay)
                 map.overlays.addAll(waypointMarkers)
+                if (pin != null) {
+                    pinMarker.position = GeoPoint(pin.first, pin.second)
+                    map.overlays.add(pinMarker)
+                }
+                map.overlays.add(cursorMarker)
+                if (onDrawn != null) {
+                    map.overlays.add(drawingLine)
+                    map.overlays.add(drawingOverlay)
+                }
+
+                if (pin != lastState.lastPin) {
+                    lastState.lastPin = pin
+                    if (pin != null) {
+                        hasCenteredOnce[0] = true
+                        map.controller.animateTo(GeoPoint(pin.first, pin.second), map.zoomLevelDouble.coerceAtLeast(15.0), null)
+                    }
+                }
 
                 if (fitTargetTrigger != lastState.lastFitTargetTrigger && targetGeoPoints.size >= 2) {
                     lastState.lastFitTargetTrigger = fitTargetTrigger
                     hasCenteredOnce[0] = true
                     val bounds = BoundingBox.fromGeoPointsSafe(targetGeoPoints)
-                    // Room below, where the planner's card covers the map
-                    val bbox = BoundingBox(
-                        bounds.latNorth + bounds.latitudeSpan * 0.25,
-                        bounds.lonEast,
-                        bounds.latSouth - bounds.latitudeSpan * 0.9,
-                        bounds.lonWest
-                    )
-                    map.post { runCatching { map.zoomToBoundingBox(bbox, true, 160) } }
+                    map.post { // after layout, when the panels have their size
+                        val (top, bottom) = fitCovered()
+                        val margin = 60
+                        val zoom = MapView.getTileSystem()
+                            .getBoundingBoxZoom(bounds, map.width - 2 * margin, (map.height - top - bottom - 2 * margin).coerceAtLeast(200))
+                            .coerceIn(map.minZoomLevel, 17.0)
+                        val center = bounds.centerWithDateLine
+                        val degreesPerPixel = TileSystem.GroundResolution(center.latitude, zoom) / METERS_PER_DEGREE
+                        val shifted = center.latitude - (bottom - top) / 2.0 * degreesPerPixel
+                        map.controller.animateTo(GeoPoint(shifted.coerceIn(-85.0, 85.0), center.longitude), zoom, null)
+                    }
                 }
 
                 val shouldRecenter = latestTrigger != lastState.lastRecenterTrigger
@@ -482,7 +644,7 @@ fun OsmMapView(
                     }
                 }
 
-                val lines = listOf(routePoints, targetRoutePoints, waypoints, accent)
+                val lines = listOf(routePoints, targetRoutePoints, waypoints, accent, selectedWaypoint ?: -1, pin ?: 0)
                 if (lines != lastState.lastLines) {
                     lastState.lastLines = lines
                     LiquidGlassBackdropCache.refreshBehind(map)

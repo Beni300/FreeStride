@@ -908,10 +908,11 @@ class LiquidGlassView(context: Context) : View(context) {
 
     /**
      * Override `draw` to strictly short-circuit while [LiquidGlassBackdropCache] is capturing `rootView`,
-     * preventing recursive hall-of-mirrors self-capture.
+     * preventing recursive hall-of-mirrors self-capture. Only the capture's software canvas is skipped: Compose may
+     * record the real screen during a capture, and glass left out there stays invisible until something else redraws it.
      */
     override fun draw(canvas: Canvas) {
-        if (LiquidGlassBackdropCache.activeCaptureDepth > 0) return
+        if (LiquidGlassBackdropCache.activeCaptureDepth > 0 && !canvas.isHardwareAccelerated) return
         super.draw(canvas)
     }
 

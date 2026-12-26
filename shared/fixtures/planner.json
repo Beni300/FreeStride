@@ -1,0 +1,1069 @@
+{
+  "settings": [
+    {
+      "loopMeters": null,
+      "surface": "MIXED",
+      "climbMeters": null,
+      "avoidBusyRoads": false,
+      "text": "{\"surface\":\"MIXED\",\"avoidBusyRoads\":false}"
+    },
+    {
+      "loopMeters": null,
+      "surface": "UNPAVED",
+      "climbMeters": null,
+      "avoidBusyRoads": true,
+      "text": "{\"surface\":\"UNPAVED\",\"avoidBusyRoads\":true}"
+    },
+    {
+      "loopMeters": 12500,
+      "surface": "TRAIL",
+      "climbMeters": null,
+      "avoidBusyRoads": false,
+      "text": "{\"loopMeters\":12500,\"surface\":\"TRAIL\",\"avoidBusyRoads\":false}"
+    },
+    {
+      "loopMeters": 16093.44,
+      "surface": "GRAVEL",
+      "climbMeters": 0,
+      "avoidBusyRoads": false,
+      "text": "{\"loopMeters\":16093.44,\"surface\":\"GRAVEL\",\"climbMeters\":0,\"avoidBusyRoads\":false}"
+    },
+    {
+      "loopMeters": null,
+      "surface": "MIXED",
+      "climbMeters": null,
+      "avoidBusyRoads": false,
+      "text": "{\"surface\":\"LAVA\",\"loopMeters\":-1}"
+    },
+    {
+      "loopMeters": null,
+      "surface": "MIXED",
+      "climbMeters": null,
+      "avoidBusyRoads": false,
+      "text": "broken"
+    },
+    {
+      "loopMeters": null,
+      "surface": "MIXED",
+      "climbMeters": null,
+      "avoidBusyRoads": false,
+      "text": null
+    }
+  ],
+  "surfaceTypes": [
+    {
+      "surface": "paved_smooth",
+      "use": "road",
+      "type": "PAVED_ROAD"
+    },
+    {
+      "surface": "paved_smooth",
+      "use": "living_street",
+      "type": "PAVED_ROAD"
+    },
+    {
+      "surface": "paved_smooth",
+      "use": "cycleway",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_smooth",
+      "use": "footway",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_smooth",
+      "use": "path",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_smooth",
+      "use": "track",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_smooth",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "paved",
+      "use": "road",
+      "type": "PAVED_ROAD"
+    },
+    {
+      "surface": "paved",
+      "use": "living_street",
+      "type": "PAVED_ROAD"
+    },
+    {
+      "surface": "paved",
+      "use": "cycleway",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved",
+      "use": "footway",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved",
+      "use": "path",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved",
+      "use": "track",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "paved_rough",
+      "use": "road",
+      "type": "PAVED_ROAD"
+    },
+    {
+      "surface": "paved_rough",
+      "use": "living_street",
+      "type": "PAVED_ROAD"
+    },
+    {
+      "surface": "paved_rough",
+      "use": "cycleway",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_rough",
+      "use": "footway",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_rough",
+      "use": "path",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_rough",
+      "use": "track",
+      "type": "PAVED_PATH"
+    },
+    {
+      "surface": "paved_rough",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "compacted",
+      "use": "road",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "compacted",
+      "use": "living_street",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "compacted",
+      "use": "cycleway",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "compacted",
+      "use": "footway",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "compacted",
+      "use": "path",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "compacted",
+      "use": "track",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "compacted",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "gravel",
+      "use": "road",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "gravel",
+      "use": "living_street",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "gravel",
+      "use": "cycleway",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "gravel",
+      "use": "footway",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "gravel",
+      "use": "path",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "gravel",
+      "use": "track",
+      "type": "GRAVEL"
+    },
+    {
+      "surface": "gravel",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "dirt",
+      "use": "road",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "dirt",
+      "use": "living_street",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "dirt",
+      "use": "cycleway",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "dirt",
+      "use": "footway",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "dirt",
+      "use": "path",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "dirt",
+      "use": "track",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "dirt",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "path",
+      "use": "road",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "path",
+      "use": "living_street",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "path",
+      "use": "cycleway",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "path",
+      "use": "footway",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "path",
+      "use": "path",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "path",
+      "use": "track",
+      "type": "TRAIL"
+    },
+    {
+      "surface": "path",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "road",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "living_street",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "cycleway",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "footway",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "path",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "track",
+      "type": null
+    },
+    {
+      "surface": "impassable",
+      "use": "ferry",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "road",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "living_street",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "cycleway",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "footway",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "path",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "track",
+      "type": null
+    },
+    {
+      "surface": "",
+      "use": "ferry",
+      "type": null
+    }
+  ],
+  "loops": [
+    {
+      "circleMeters": 10000,
+      "heading": 0,
+      "start": [[
+        46.948,
+        7.447
+      ]],
+      "stops": [
+        [
+          46.948,
+          7.447
+        ],
+        [
+          46.9578884,
+          7.4270558
+        ],
+        [
+          46.9738921,
+          7.4346701
+        ],
+        [
+          46.9738921,
+          7.4593299
+        ],
+        [
+          46.9578884,
+          7.4669442
+        ],
+        [
+          46.948,
+          7.447
+        ]
+      ]
+    },
+    {
+      "circleMeters": 60000,
+      "heading": 240,
+      "start": [[
+        -33.86,
+        151.21
+      ]],
+      "stops": [
+        [
+          -33.86,
+          151.21
+        ],
+        [
+          -33.9603473,
+          151.1973374
+        ],
+        [
+          -33.9813541,
+          151.0782678
+        ],
+        [
+          -33.8938875,
+          151.017499
+        ],
+        [
+          -33.8189029,
+          151.0989003
+        ],
+        [
+          -33.86,
+          151.21
+        ]
+      ]
+    },
+    {
+      "circleMeters": 5000,
+      "heading": 90,
+      "start": [[
+        0,
+        179.99
+      ]],
+      "stops": [
+        [
+          0,
+          179.99
+        ],
+        [
+          0.0068063,
+          179.9949451
+        ],
+        [
+          0.0042065,
+          -179.9970536
+        ],
+        [
+          -0.0042065,
+          -179.9970536
+        ],
+        [
+          -0.0068063,
+          179.9949451
+        ],
+        [
+          0,
+          179.99
+        ]
+      ]
+    }
+  ],
+  "trimSpurs": {
+    "legs": [
+      [
+        [
+          48,
+          2
+        ],
+        [
+          48.01,
+          2
+        ],
+        [
+          48.01,
+          2.05
+        ],
+        [
+          48,
+          2.05
+        ]
+      ],
+      [
+        [
+          48,
+          2.05
+        ],
+        [
+          47.9999,
+          2.0501
+        ],
+        [
+          47.9988,
+          2.0501
+        ],
+        [
+          47.9988,
+          2.0512
+        ],
+        [
+          47.9999,
+          2.0501
+        ],
+        [
+          48,
+          2.05
+        ],
+        [
+          48.01,
+          2.05
+        ],
+        [
+          48.02,
+          2.01
+        ]
+      ],
+      [
+        [
+          48.02,
+          2.01
+        ],
+        [
+          48,
+          2
+        ]
+      ]
+    ],
+    "trimmed": [
+      [
+        [
+          48,
+          2
+        ],
+        [
+          48.01,
+          2
+        ],
+        [
+          48.01,
+          2.05
+        ]
+      ],
+      [
+        [
+          48.01,
+          2.05
+        ],
+        [
+          48.02,
+          2.01
+        ]
+      ],
+      [
+        [
+          48.02,
+          2.01
+        ],
+        [
+          48,
+          2
+        ]
+      ]
+    ]
+  },
+  "choices": [
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {"max_hiking_difficulty": 2},
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RUN"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_living_streets": 1
+      },
+      "avoidBusyRoads": true,
+      "isLoop": false,
+      "sport": "RUN"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 2,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RUN"
+    },
+    {
+      "surface": "UNPAVED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RUN"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {"max_hiking_difficulty": 2},
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RUN"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_living_streets": 1
+      },
+      "avoidBusyRoads": true,
+      "isLoop": true,
+      "sport": "RUN"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 2,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RUN"
+    },
+    {
+      "surface": "PAVED_PATH",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RUN"
+    },
+    {
+      "surface": "GRAVEL",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RUN"
+    },
+    {
+      "surface": "TRAIL",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RUN"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "bicycle",
+      "options": {},
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Mountain"
+      },
+      "avoidBusyRoads": true,
+      "isLoop": false,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 1,
+        "bicycle_type": "Road",
+        "avoid_bad_surfaces": 0.9
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "PAVED_PATH",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Road",
+        "avoid_bad_surfaces": 0.9
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "UNPAVED",
+      "costing": "bicycle",
+      "options": {
+        "bicycle_type": "Mountain",
+        "avoid_bad_surfaces": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "UNPAVED",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Mountain",
+        "avoid_bad_surfaces": 0
+      },
+      "avoidBusyRoads": true,
+      "isLoop": false,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "bicycle",
+      "options": {},
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Mountain"
+      },
+      "avoidBusyRoads": true,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 1,
+        "bicycle_type": "Road",
+        "avoid_bad_surfaces": 0.9
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "PAVED_PATH",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Road",
+        "avoid_bad_surfaces": 0.9
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "GRAVEL",
+      "costing": "bicycle",
+      "options": {
+        "bicycle_type": "Mountain",
+        "avoid_bad_surfaces": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "GRAVEL",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Mountain",
+        "avoid_bad_surfaces": 0
+      },
+      "avoidBusyRoads": true,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "TRAIL",
+      "costing": "bicycle",
+      "options": {
+        "bicycle_type": "Mountain",
+        "avoid_bad_surfaces": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "TRAIL",
+      "costing": "bicycle",
+      "options": {
+        "use_roads": 0,
+        "bicycle_type": "Mountain",
+        "avoid_bad_surfaces": 0
+      },
+      "avoidBusyRoads": true,
+      "isLoop": true,
+      "sport": "RIDE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {"max_hiking_difficulty": 2},
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "WALK"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_living_streets": 1
+      },
+      "avoidBusyRoads": true,
+      "isLoop": false,
+      "sport": "WALK"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 2,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "WALK"
+    },
+    {
+      "surface": "UNPAVED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "WALK"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {"max_hiking_difficulty": 2},
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "WALK"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_living_streets": 1
+      },
+      "avoidBusyRoads": true,
+      "isLoop": true,
+      "sport": "WALK"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 2,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "WALK"
+    },
+    {
+      "surface": "PAVED_PATH",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "WALK"
+    },
+    {
+      "surface": "GRAVEL",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "WALK"
+    },
+    {
+      "surface": "TRAIL",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 2,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "WALK"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {"max_hiking_difficulty": 3},
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 0.3,
+        "use_living_streets": 1
+      },
+      "avoidBusyRoads": true,
+      "isLoop": false,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 2,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "UNPAVED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": false,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {"max_hiking_difficulty": 3},
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "MIXED",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 0.3,
+        "use_living_streets": 1
+      },
+      "avoidBusyRoads": true,
+      "isLoop": true,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "PAVED_ROAD",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 2,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "PAVED_PATH",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 0.3,
+        "use_tracks": 0
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "GRAVEL",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "HIKE"
+    },
+    {
+      "surface": "TRAIL",
+      "costing": "pedestrian",
+      "options": {
+        "max_hiking_difficulty": 3,
+        "walkway_factor": 0.3,
+        "use_tracks": 1
+      },
+      "avoidBusyRoads": false,
+      "isLoop": true,
+      "sport": "HIKE"
+    }
+  ]
+}

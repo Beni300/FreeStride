@@ -51,10 +51,13 @@ class MainTabsUiTest {
 
     private fun tab(index: Int) = compose.onNode(hasText(context.getString(bottomNavItems[index].labelRes)) and isSelectable())
 
-    private fun showTabs(direction: LayoutDirection = LayoutDirection.Ltr) = compose.setContent {
+    private fun showTabs(
+        direction: LayoutDirection = LayoutDirection.Ltr,
+        glassMode: GlassRenderMode = GlassRenderMode.FROSTED_FALLBACK
+    ) = compose.setContent {
         CompositionLocalProvider(
             LocalLayoutDirection provides direction,
-            LocalGlassRenderMode provides GlassRenderMode.FROSTED_FALLBACK
+            LocalGlassRenderMode provides glassMode
         ) {
             tabs = rememberMainTabsState()
             val scope = rememberCoroutineScope()
@@ -72,6 +75,13 @@ class MainTabsUiTest {
         assertEquals("pill over tab $index", target.left.value, pill.left.value, 1.dp.value)
         assertEquals("pill at rest is not stretched", target.right.value, pill.right.value, 1.dp.value)
         assertEquals(index.toFloat(), tabs.position, 0f)
+    }
+
+    /** Record's map must reach the top edge; a reserved status bar shows up as a dark band above it. */
+    @Test
+    fun standardTabsReachBehindTheStatusBar() {
+        showTabs(glassMode = GlassRenderMode.STANDARD_SOLID)
+        assertEquals(0f, compose.onNodeWithTag("page0").getUnclippedBoundsInRoot().top.value, 0f)
     }
 
     @Test
