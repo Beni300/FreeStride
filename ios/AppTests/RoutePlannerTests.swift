@@ -219,6 +219,18 @@ final class RoutePlannerTests: XCTestCase {
         XCTAssertTrue(planner.state.isReady)
     }
 
+    func testATapClosesAStretchThatIsTooLong() async throws {
+        let planner = makePlanner(FakeRouter(reach: 0.015))
+        planner.addWaypoint(a)
+        planner.addWaypoint(c)
+        try await waitForPaths(planner)
+        XCTAssertTrue(planner.state.draft.has(.tooFar))
+        planner.addWaypoint(b)
+        try await waitForPaths(planner)
+        XCTAssertEqual(planner.state.draft.waypoints, [a, b, c])
+        XCTAssertTrue(planner.state.isReady)
+    }
+
     func testAnUnusableAnswerIsAGapThatCanBeRetried() async throws {
         let server = FakeRouter(isBusy: true)
         let planner = makePlanner(server)

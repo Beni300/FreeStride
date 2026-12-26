@@ -200,10 +200,13 @@ class RoutePlannerViewModel(
 
     fun toggleSnap() = _state.update { it.copy(snapToPaths = !it.snapToPaths) }
 
-    /** Extends the route. A generated loop stays closed: the point goes where it adds the least detour. */
+    /**
+     * Extends the route. A generated loop stays closed: the point goes where it adds the least detour. So does a point
+     * for a stretch that is too long for the routing service.
+     */
     fun addWaypoint(point: LatLon) = edit { draft ->
         val from = draft.waypoints.lastOrNull()
-        if (draft.loop != null && draft.isLoop) return@edit draft.withStop(point)
+        if (draft.loop != null && draft.isLoop || draft.has(LegKind.TOO_FAR)) return@edit draft.withStop(point)
         draft.copy(
             waypoints = draft.waypoints + point,
             legs = if (from == null) draft.legs else draft.legs + newLeg(from, point)

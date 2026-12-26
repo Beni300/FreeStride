@@ -23,10 +23,10 @@ public actor RouteServices {
     private static let noPathErrors: Set<Int> = [170, 171, 442]
     /// The server's numbers for getting on and off a ferry or a car train.
     private static let ferryManeuvers: Set<Int> = [28, 29]
-    /// Without these there is no way to the server. A time-out or a refusal is a problem of the server itself.
+    /// With these there is no network. A refused, broken or slow connection says nothing about it.
     private static let offlineErrors: Set<URLError.Code> = [
-        .notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed, .dataNotAllowed,
-        .internationalRoamingOff, .callIsActive,
+        .notConnectedToInternet, .cannotFindHost, .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff,
+        .callIsActive,
     ]
     private static let busyRoads: Set<String> = ["motorway", "trunk", "primary", "secondary"]
 

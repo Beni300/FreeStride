@@ -94,7 +94,7 @@ final class RoutePlanningTests: XCTestCase {
         }
         let errors: [(URLError.Code, LegKind)] = [
             (.timedOut, .unavailable), (.cannotConnectToHost, .unavailable), (.notConnectedToInternet, .offline),
-            (.networkConnectionLost, .offline), (.cannotFindHost, .offline),
+            (.networkConnectionLost, .unavailable), (.cannotFindHost, .offline),
         ]
         for (code, kind) in errors {
             let services = RouteServices(minRoutingGap: .zero, fetch: { _, _ in throw URLError(code) })

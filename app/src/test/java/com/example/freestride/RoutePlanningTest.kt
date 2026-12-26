@@ -30,6 +30,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.net.ConnectException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.Locale
@@ -216,7 +217,8 @@ class RoutePlanningTest {
         assertEquals(LegKind.TOO_FAR, kindFor { HttpReply(400, """{"error_code":154}""") })
         val unusable = listOf(HttpReply(429, """{"error":"slow down"}"""), HttpReply(502, ""), HttpReply(200, "<html>busy</html>"), HttpReply(400, "{}"))
         unusable.forEach { reply -> assertEquals("${reply.code}", LegKind.UNAVAILABLE, kindFor { reply }) }
-        assertEquals(LegKind.UNAVAILABLE, kindFor { throw SocketTimeoutException() })
+        val whileOnline = listOf(SocketTimeoutException(), SocketException("Connection reset"), ConnectException("failed to connect: ECONNREFUSED (Connection refused)"))
+        whileOnline.forEach { error -> assertEquals("$error", LegKind.UNAVAILABLE, kindFor { throw error }) }
         assertEquals(LegKind.OFFLINE, kindFor { throw UnknownHostException() })
         assertEquals(LegKind.OFFLINE, kindFor { throw ConnectException("Network is unreachable") })
         assertEquals("a kind is a gap or a straight line, never both", emptyList<LegKind>(), LegKind.entries.filter { it.isGap && it.isStraight })

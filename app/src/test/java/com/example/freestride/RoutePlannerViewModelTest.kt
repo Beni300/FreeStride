@@ -365,6 +365,21 @@ class RoutePlannerViewModelTest {
     }
 
     @Test
+    fun aTapClosesAStretchThatIsTooLong() {
+        // The server refuses the whole way at once
+        val fetch: HttpFetch = { _, body -> if ("48.01" in body!!) answer(body) else HttpReply(400, """{"error_code":154}""") }
+        planner(fetch = fetch) { vm ->
+            vm.addWaypoint(a)
+            vm.addWaypoint(c)
+            assertTrue(vm.await { !it.draft.isRouting }.draft.has(LegKind.TOO_FAR))
+            vm.addWaypoint(b)
+            val draft = vm.await { !it.draft.isRouting }.draft
+            assertEquals(listOf(a, b, c), draft.waypoints)
+            assertTrue(draft.isComplete)
+        }
+    }
+
+    @Test
     fun anUnusableAnswerIsAGapThatCanBeRetried() {
         var isBusy = true
         planner(fetch = { _, body -> if (isBusy) HttpReply(503, "") else answer(body) }) { vm ->

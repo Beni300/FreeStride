@@ -117,12 +117,18 @@ actor FakeRouter {
     private let refused: String?
     /// The latitude to which no path leads.
     private let water: Double?
+    /// The longest way it answers, in degrees of latitude.
+    private let reach: Double
 
-    init(isOnline: Bool = true, isBusy: Bool = false, refused: String? = nil, water: Double? = nil) {
+    init(
+        isOnline: Bool = true, isBusy: Bool = false, refused: String? = nil, water: Double? = nil,
+        reach: Double = .infinity
+    ) {
         self.isOnline = isOnline
         self.isBusy = isBusy
         self.refused = refused
         self.water = water
+        self.reach = reach
     }
 
     func set(isOnline: Bool) { self.isOnline = isOnline }
@@ -148,6 +154,9 @@ actor FakeRouter {
         guard let locations = request.locations else { return try surfaces(along: request.encoded_polyline ?? "") }
         if request.costing == refused || locations.contains(where: { $0.lat == water }) {
             return HttpReply(code: 400, body: Data(#"{"error_code":442}"#.utf8))
+        }
+        if zip(locations, locations.dropFirst()).contains(where: { abs($0.lat - $1.lat) > reach }) {
+            return HttpReply(code: 400, body: Data(#"{"error_code":154}"#.utf8))
         }
         let stops = locations.map { Coordinate(latitude: $0.lat, longitude: $0.lon) }
         func trip(_ side: Double) -> [String: Any] {

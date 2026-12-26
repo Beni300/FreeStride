@@ -86,10 +86,11 @@ final class RoutePlanner: Identifiable {
 
     // MARK: Editing
 
-    /// Extends the route. A generated loop stays closed: the point goes where it adds the least detour.
+    /// Extends the route. A generated loop stays closed: the point goes where it adds the least detour. So does a
+    /// point for a stretch that is too long for the routing service.
     func addWaypoint(_ point: Coordinate) {
         edit { draft in
-            if draft.loop != nil, draft.isLoop {
+            if draft.loop != nil && draft.isLoop || draft.has(.tooFar) {
                 insert(point, into: &draft)
             } else {
                 append(point, to: &draft)

@@ -17,8 +17,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.ConnectException
 import java.net.HttpURLConnection
-import java.net.SocketException
 import java.net.URL
 import java.net.UnknownHostException
 import kotlin.math.PI
@@ -201,12 +201,10 @@ class RouteServices(
         }
     } catch (e: CancellationException) {
         throw e
-    } catch (_: UnknownHostException) {
-        null
-    } catch (_: SocketException) {
-        null // no way to the server, or the connection broke off
-    } catch (_: Exception) {
-        HttpReply(0, "") // a time-out, for example
+    } catch (e: Exception) {
+        // A refused, broken or slow connection says nothing about the network
+        val hasNoNetwork = e is UnknownHostException || e is ConnectException && e.message?.contains("refused", ignoreCase = true) != true
+        if (hasNoNetwork) null else HttpReply(0, "")
     }
 
     /** Evenly spaced heights along [route] in metres above sea level, or null when unavailable. */
