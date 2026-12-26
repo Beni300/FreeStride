@@ -186,6 +186,22 @@ final class RoutePlannerTests: XCTestCase {
         XCTAssertEqual(planner.state.currentAlternatives, [])
     }
 
+    func testSurfacesAreMeasuredOnlyWhereThereArePaths() async throws {
+        let planner = makePlanner()
+        planner.addWaypoint(a)
+        planner.addWaypoint(b)
+        planner.addWaypoint(c)
+        planner.setSnapsToPaths(false)
+        planner.addWaypoint(Coordinate(latitude: 48.03, longitude: 2.01))
+        planner.setShowsDetails(true)
+        try await wait(planner, "surfaces") { $0.state.currentSurfaceMix != nil }
+        let mix = try XCTUnwrap(planner.state.currentSurfaceMix)
+        let known = mix.meters.values.reduce(0, +)
+        XCTAssertGreaterThan(mix.meters[.pavedRoad] ?? 0, 0)
+        XCTAssertGreaterThan(mix.busyMeters, 0)
+        XCTAssertEqual(planner.state.draft.distanceMeters - known, 1112, accuracy: 5, "the straight part is unknown")
+    }
+
     func testASportWithAPathReplacesTheStraightLineOfOneWithout() async throws {
         let planner = makePlanner(FakeRouter(refused: "pedestrian"))
         planner.addWaypoint(a)

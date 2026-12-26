@@ -140,8 +140,16 @@ struct RouteMapView: UIViewRepresentable {
             MainActor.assumeIsolated { luminance?.update(from: mapView) }
         }
 
+        /// The map is not idle for long while it follows a runner.
+        nonisolated func mapViewDidFinishRenderingMap(_ mapView: MLNMapView, fullyRendered: Bool) {
+            MainActor.assumeIsolated { luminance?.update(from: mapView) }
+        }
+
         nonisolated func mapView(_ mapView: MLNMapView, regionDidChangeAnimated animated: Bool) {
-            MainActor.assumeIsolated { editor?.editing.onCenter(Coordinate(mapView.centerCoordinate)) }
+            MainActor.assumeIsolated {
+                editor?.editing.onCenter(Coordinate(mapView.centerCoordinate))
+                luminance?.update(from: mapView)
+            }
         }
 
         nonisolated func mapView(_ mapView: MLNMapView, didUpdate userLocation: MLNUserLocation?) {

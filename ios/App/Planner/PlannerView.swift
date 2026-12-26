@@ -8,6 +8,7 @@ struct PlannerView: View {
     let follow: @MainActor ([Coordinate], SportType) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
     @State private var luminance = MapLuminance()
     @State private var isFollowing = true
     @State private var isSearching = false
@@ -32,21 +33,26 @@ struct PlannerView: View {
         GeometryReader { area in
             ZStack {
                 map.ignoresSafeArea()
-                VStack(spacing: 10) {
+                // In landscape there is no room below each other
+                let isLow = height == .compact
+                let layout = isLow
+                    ? AnyLayout(HStackLayout(alignment: .top, spacing: 12)) : AnyLayout(VStackLayout(spacing: 10))
+                layout {
                     header
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { covered.top = $0 }
-                    Spacer(minLength: 0)
+                    if !isLow { Spacer(minLength: 0) }
                     if !isSearching {
                         VStack(alignment: .trailing, spacing: 10) {
                             MapAttribution(text: preferences.mapLayer.attribution)
-                            panel(maxHeight: area.size.height * 0.6)
+                            panel(maxHeight: isLow ? area.size.height - 50 : area.size.height * 0.6)
                         }
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { covered.bottom = $0 }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { covered.bottom = isLow ? 0 : $0 }
+                        .frame(maxWidth: isLow ? 340 : nil, maxHeight: isLow ? .infinity : nil, alignment: .bottomTrailing)
                     }
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 10)
-                .frame(maxWidth: 560)
+                .frame(maxWidth: isLow ? .infinity : 560, maxHeight: .infinity, alignment: .top)
             }
         }
         .environment(\.mapLuminance, luminance)

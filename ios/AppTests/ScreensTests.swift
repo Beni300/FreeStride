@@ -40,6 +40,10 @@ final class ScreensTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for look in looks {
             let window = UIWindow(windowScene: scene)
+            if look == "landscape" {
+                window.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
+                window.traitOverrides.verticalSizeClass = .compact
+            }
             window.traitOverrides.userInterfaceStyle = look == "dark" ? .dark : .light
             if look == "large-text" {
                 window.traitOverrides.preferredContentSizeCategory = .accessibilityExtraExtraExtraLarge
@@ -111,6 +115,10 @@ final class ScreensTests: XCTestCase {
             Coordinate(latitude: 48.8585, longitude: 2.3490), Coordinate(latitude: 48.8585, longitude: 2.3524),
             Coordinate(latitude: 48.8572, longitude: 2.3524),
         ])
+        millis += 2000
+        let beyond = Coordinate(latitude: 48.8566, longitude: 2.35244)
+        source.onFixes([Fix(coordinate: beyond, timestampMillis: millis, accuracyMeters: 5, speedMps: 3.5)])
+        XCTAssertTrue(recorder.course.isOffCourse)
 
         let page = RecordView(preferences: preferences, recorder: recorder, routes: MemoryRoutes(), canRecord: true) { _ in }
             .themed(preferences)
@@ -188,21 +196,27 @@ final class ScreensTests: XCTestCase {
         }
 
         let planner = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)
-        try takeScreenshots(of: page(planner), name: "planner-empty", after: 4)
+        try takeScreenshots(
+            of: page(planner), name: "planner-empty",
+            looks: ["light", "dark", "large-text", "right-to-left", "landscape"], after: 4
+        )
 
         // Closing the page stops its planner, so each picture starts with a new one
-        for look in ["light", "dark", "large-text", "right-to-left"] {
+        for look in ["light", "dark", "large-text", "right-to-left", "landscape"] {
             let planner = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)
             planner.addWaypoint(start)
             planner.addWaypoint(Coordinate(latitude: 48.8600, longitude: 2.3520))
             planner.setShowsDetails(true)
-            wait(for: planner) { $0.state.climbing != nil && $0.state.currentAlternatives.count == 2 }
+            wait(for: planner) {
+                $0.state.climbing != nil && $0.state.currentAlternatives.count == 2
+                && $0.state.currentSurfaceMix != nil
+            }
             try takeScreenshots(of: page(planner), name: "planner-details", looks: [look], after: 5)
         }
 
         let looper = RoutePlanner(sport: .run, store: MemoryRoutes(), services: .fake(FakeRouter()), location: start)
         looper.addWaypoint(start)
-        looper.createLoops(LoopTarget(distanceMeters: 5000, climbMeters: 900), RoutePreferences())
+        looper.createLoops(LoopTarget(distanceMeters: 5000, climbMeters: 900), RoutePreferences(surface: .trail))
         wait(for: looper) { $0.state.loopSearch == nil }
         try takeScreenshots(of: page(looper), name: "planner-loops", looks: ["light"], after: 5)
 
@@ -255,33 +269,34 @@ final class ScreensTests: XCTestCase {
         try takeScreenshots(of: page.hungarian, name: "profile-hungarian", looks: ["light"])
     }
 
-    /// The ink of the controls depends on it. A dark style without a network is as good as streets.
+    /// The ink of the controls depends on it. Satellite pictures are dark in light mode too, but without a network
+    /// there is only the light background.
     func testTheMapReportsItsLuminance() throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
-        for (scheme, isLight) in [(ColorScheme.dark, false), (.light, true)] {
+        let cases = [
+            (MapLayer.standard, ColorScheme.dark, false), (.standard, .light, true), (.satellite, .light, false),
+        ]
+        for (layer, scheme, isLight) in cases {
             let luminance = MapLuminance()
             let window = UIWindow(windowScene: scene)
             window.rootViewController = UIHostingController(rootView: RouteMapView(
-                layer: .standard, points: [], showsLocation: false, isFollowing: .constant(false)
+                layer: layer, points: [], showsLocation: false, isFollowing: .constant(false)
             )
             .ignoresSafeArea()
             .environment(\.mapLuminance, luminance)
             .environment(\.colorScheme, scheme))
             window.isHidden = false
             defer { window.isHidden = true }
-            let area = CGRect(x: 100, y: 300, width: 200, height: 200)
-            let end = Date(timeIntervalSinceNow: 15)
-            while luminance.average(in: area) == nil, end > .now {
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
-            }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 6))
+            // The lower left corner, where the attribution is
+            let area = CGRect(x: 16, y: 600, width: 100, height: 60)
             let reported = luminance.average(in: area)
             func find(in view: UIView) -> MLNMapView? {
                 view as? MLNMapView ?? view.subviews.lazy.compactMap { find(in: $0) }.first
             }
-            let map = try XCTUnwrap(find(in: window))
-            luminance.update(from: map)
+            luminance.update(from: try XCTUnwrap(find(in: window)))
             let direct = luminance.average(in: area)
-            let what = "\(scheme): reported \(String(describing: reported)), direct \(String(describing: direct))"
+            let what = "\(layer) \(scheme): reported \(reported ?? -1), direct \(direct ?? -1)"
             print("LUMINANCE \(what)")
             XCTAssertEqual(MapLuminance.isLight(try XCTUnwrap(reported, what), before: nil), isLight, what)
         }

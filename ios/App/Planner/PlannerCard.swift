@@ -26,7 +26,9 @@ struct PlannerCard: View {
                     }
                 }
             } else if !isDrawing, state.loopSearch == nil {
-                introduction
+                FittingScroll(maxHeight: maxHeight - 90) {
+                    VStack(alignment: .leading, spacing: 10) { introduction }
+                }
             }
             LoopResults(planner: planner, useMiles: useMiles)
             if state.areAlternativesDrawn, state.draft.loop == nil, !state.currentAlternatives.isEmpty {
@@ -448,11 +450,12 @@ private struct ElevationChart: View {
                 return "\(distance) · \(format(RoutePlanning.elevation(in: elevations, at: at)))"
             } ?? range)
             .font(.caption.monospacedDigit())
+            // The scroll view takes vertical moves over before 14 points
             profile(low: low, high: high)
                 .frame(height: 72)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
                 .contentShape(.rect)
-                .gesture(DragGesture(minimumDistance: 6).updating($finger) { drag, finger, _ in
+                .gesture(DragGesture(minimumDistance: 14).updating($finger) { drag, finger, _ in
                     finger = min(max(drag.location.x / width, 0), 1)
                 })
         }

@@ -133,12 +133,12 @@ actor FakeRouter {
             }
             let costing: String
             let locations: [Location]?
+            let encoded_polyline: String?
         }
         while isHeld { try await Task.sleep(for: .milliseconds(10)) }
         guard isOnline else { throw URLError(.notConnectedToInternet) }
         let request = try JSONDecoder().decode(Request.self, from: body ?? Data())
-        // Surfaces are not known here
-        guard let locations = request.locations else { return HttpReply(code: 500, body: Data()) }
+        guard let locations = request.locations else { return try surfaces(along: request.encoded_polyline ?? "") }
         if request.costing == refused { return HttpReply(code: 400, body: Data(#"{"error_code":442}"#.utf8)) }
         let stops = locations.map { Coordinate(latitude: $0.lat, longitude: $0.lon) }
         func trip(_ side: Double) -> [String: Any] {
@@ -150,6 +150,21 @@ actor FakeRouter {
         let side = request.costing == "bicycle" ? -0.001 : 0.001
         let others = stops.count == 2 ? [["trip": trip(side * 2)]] : []
         let reply: [String: Any] = ["trip": trip(side), "alternates": others]
+        return HttpReply(code: 200, body: try JSONSerialization.data(withJSONObject: reply))
+    }
+}
+
+extension FakeRouter {
+    /// One after the other, from a busy road to a trail.
+    private func surfaces(along shape: String) throws -> HttpReply {
+        let kinds = [("paved_smooth", "road", "primary"), ("paved", "footway", "service_other"),
+                     ("compacted", "track", "service_other"), ("dirt", "path", "service_other")]
+        let edges = (0..<(Polyline.decode(shape, factor: 1e6).count - 1)).map { index -> [String: Any] in
+            let (surface, use, road) = kinds[index % kinds.count]
+            return ["surface": surface, "use": use, "road_class": road, "begin_shape_index": index,
+                    "end_shape_index": index + 1]
+        }
+        let reply: [String: Any] = ["shape": shape, "edges": edges]
         return HttpReply(code: 200, body: try JSONSerialization.data(withJSONObject: reply))
     }
 }
