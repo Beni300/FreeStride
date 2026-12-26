@@ -82,7 +82,7 @@ final class RoutePlanningTests: XCTestCase {
 
     func testABusyOrBrokenServerIsNotMistakenForAMissingPath() async throws {
         for (code, body) in [(429, #"{"error":"slow down"}"#), (200, "<html>busy</html>")] {
-            let services = RouteServices(minRoutingGap: .zero) { _, _ in HttpReply(code: code, body: Data(body.utf8)) }
+            let services = RouteServices(minRoutingGap: .zero, fetch: { _, _ in HttpReply(code: code, body: Data(body.utf8)) })
             let legs = try await services.route(walk, [a, b])
             XCTAssertEqual(legs.map(\.kind), [.offline])
         }
@@ -96,10 +96,10 @@ final class RoutePlanningTests: XCTestCase {
     }
 
     func testACancelledRequestThrowsInsteadOfPretendingToBeOffline() async throws {
-        let services = RouteServices(minRoutingGap: .zero) { _, _ in
+        let services = RouteServices(minRoutingGap: .zero, fetch: { _, _ in
             try await Task.sleep(for: .seconds(30))
             throw URLError(.cancelled)
-        }
+        })
         let task = Task { [walk, a, b] in try await services.route(walk, [a, b]) }
         try await Task.sleep(for: .milliseconds(50))
         task.cancel()
@@ -133,7 +133,7 @@ final class RoutePlanningTests: XCTestCase {
           {"surface":"compacted","use":"track","road_class":"service_other","begin_shape_index":1,"end_shape_index":2}
         ]}
         """
-        let services = RouteServices(minRoutingGap: .zero) { _, _ in HttpReply(code: 200, body: Data(reply.utf8)) }
+        let services = RouteServices(minRoutingGap: .zero, fetch: { _, _ in HttpReply(code: 200, body: Data(reply.utf8)) })
         let found = try await services.surfaceMix(walk, line)
         let mix = try XCTUnwrap(found)
         XCTAssertEqual(mix.meters[.pavedRoad] ?? 0, 1112, accuracy: 2)

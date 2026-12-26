@@ -3,9 +3,15 @@ import Foundation
 /// Tells how far someone is from a planned route, with separate limits for leaving and returning.
 public struct RouteNavigator: Sendable {
     public struct Result: Equatable, Sendable {
-        public var distanceMeters = 0.0
-        public var isOffCourse = false
-        public var shouldAlert = false
+        public var distanceMeters: Double
+        public var isOffCourse: Bool
+        public var shouldAlert: Bool
+
+        public init(distanceMeters: Double = 0, isOffCourse: Bool = false, shouldAlert: Bool = false) {
+            self.distanceMeters = distanceMeters
+            self.isOffCourse = isOffCourse
+            self.shouldAlert = shouldAlert
+        }
     }
 
     private static let offCourseMeters = 40.0
